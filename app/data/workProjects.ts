@@ -4,7 +4,11 @@ export type WorkProject = {
   date: string;
   className: string;
   coverImage: string;
-  /** Looping video fill (`.webm`) — paused on frame 0 until card hover. */
+  /** Looping video fill (`.webm`) — paused on frame 0 until card hover.
+   *  Needs its first frame saved beside it as `<name>-poster.webp` (iPhones
+   *  only show a paused video through its poster):
+   *  ffmpeg -i fill.webm -frames:v 1 frame.png, then resize to 1280px wide
+   *  and save as WebP (quality 75). */
   coverFill?: string;
   href: string;
   featured: boolean;
