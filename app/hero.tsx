@@ -43,7 +43,7 @@ export const Hero = () => {
 
         <div className="flex w-full flex-col items-start gap-10 xl:flex-row xl:gap-20">
           <div className="flex flex-col items-start gap-2">
-            <p className="font-montreal text-base font-medium leading-normal text-darkgrey opacity-60">
+            <p className="font-montreal text-lg font-medium leading-normal text-darkgrey opacity-60">
               Now
             </p>
             <RoleLine role="Product Designer at">
@@ -64,7 +64,7 @@ export const Hero = () => {
           </div>
 
           <div className="flex flex-col items-start gap-2">
-            <p className="font-montreal text-base font-medium leading-normal text-darkgrey opacity-60">
+            <p className="font-montreal text-lg font-medium leading-normal text-darkgrey opacity-60">
               Before
             </p>
             <div className="flex flex-col items-start gap-2">

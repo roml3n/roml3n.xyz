@@ -724,7 +724,7 @@ export function PhotoGlobeOverlay({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-6 text-center font-montreal text-base leading-5 text-white"
+          className="pointer-events-none flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-6 text-center font-montreal text-lg leading-6 text-white"
         >
           <span>Click or flick to swap cards.</span>
           <span className="hidden items-center gap-1.5 md:flex">
