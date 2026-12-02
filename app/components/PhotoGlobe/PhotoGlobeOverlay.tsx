@@ -554,9 +554,16 @@ export function PhotoGlobeOverlay({
         aria-hidden="true"
         className="absolute inset-0 bg-[rgba(5,9,15,0.28)]"
         initial={false}
-        style={{ willChange: "backdrop-filter, opacity" }}
+        // The blur radius stays fixed and only opacity animates. Animating
+        // the radius made the browser re-blur the whole viewport at a new
+        // size every frame; fading a fixed blur is compositor-only and reads
+        // the same.
+        style={{
+          backdropFilter: "blur(8px)",
+          WebkitBackdropFilter: "blur(8px)",
+          willChange: "opacity",
+        }}
         animate={{
-          backdropFilter: backdropVisible ? "blur(8px)" : "blur(0px)",
           opacity: backdropVisible ? 1 : 0,
         }}
         transition={{

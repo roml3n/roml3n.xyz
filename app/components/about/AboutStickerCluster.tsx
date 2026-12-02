@@ -33,12 +33,23 @@ export const AboutStickerCluster = ({ boundsRef }: AboutStickerClusterProps) => 
       const boundsRect = boundsEl.getBoundingClientRect();
       const anchorRect = anchorEl.getBoundingClientRect();
 
-      setAnchor({
+      const next = {
         left: anchorRect.left - boundsRect.left,
         top: anchorRect.top - boundsRect.top,
         width: anchorRect.width,
         height: anchorRect.height,
-      });
+      };
+
+      // Keep the same object when nothing moved so the stickers don't
+      // re-render.
+      setAnchor((prev) =>
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.width === next.width &&
+        prev.height === next.height
+          ? prev
+          : next,
+      );
       setReady(anchorRect.width > 0 && boundsRect.width > 0);
     };
 
@@ -50,14 +61,15 @@ export const AboutStickerCluster = ({ boundsRef }: AboutStickerClusterProps) => 
     const anchorEl = anchorRef.current;
     if (anchorEl) ro.observe(anchorEl);
 
+    // No scroll listener: the anchor is measured relative to its bounds and
+    // both scroll together, so scrolling never changes it. Measuring on every
+    // scroll event forced a layout and re-rendered every sticker.
     window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure);
     };
   }, [boundsRef]);
 

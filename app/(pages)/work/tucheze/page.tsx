@@ -20,6 +20,8 @@ const Tucheze = () => {
       {/* Hero  */}
       <div className="flex flex-col col-span-4 md:col-span-8 lg:col-span-12">
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          preload
           src="/images/work/tucheze/tucheze-hero.webp"
           alt="Two iPhones displaying the Tucheze mobile interface"
           width={1280}
@@ -106,6 +108,7 @@ Enable users to jump instantly between live games, bets, and scores."
       {/* Gallery  */}
       <div className="col-span-4 md:col-span-8 lg:col-span-12 grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 grid-rows-auto gap-2">
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/tucheze/tucheze-img-01.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -113,6 +116,7 @@ Enable users to jump instantly between live games, bets, and scores."
           className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/tucheze/tucheze-img-02.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -120,6 +124,7 @@ Enable users to jump instantly between live games, bets, and scores."
           className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/tucheze/tucheze-img-03.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -127,6 +132,7 @@ Enable users to jump instantly between live games, bets, and scores."
           className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/tucheze/tucheze-img-04.webp"
           alt="screenshot of the finished product"
           width={1280}

@@ -66,6 +66,10 @@ const Footer = () => {
             alt="watercolored image of roman sat in a chair listening to music"
             width={2400}
             height={2400}
+            // Rendered width: 90% / 60% / 50% of <main> (90% / 80% of the
+            // viewport, capped at 1280px). Without this the browser fetched
+            // the 3840px variant on every page.
+            sizes="(min-width: 1600px) 640px, (min-width: 1024px) 40vw, (min-width: 768px) 48vw, 81vw"
             className="pointer-events-none w-full h-auto object-contain"
           />
         </div>

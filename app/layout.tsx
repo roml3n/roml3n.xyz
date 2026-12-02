@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
 import Header from "@/app/components/Header.jsx";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -13,12 +14,12 @@ import CustomCursor from "./components/cursor/CustomCursor";
 const ppNeueMontreal = localFont({
   src: [
     {
-      path: "./fonts/ppneuemontreal-book.otf",
+      path: "./fonts/ppneuemontreal-book.woff2",
       weight: "400",
       style: "normal",
     },
     {
-      path: "./fonts/ppneuemontreal-medium.otf",
+      path: "./fonts/ppneuemontreal-medium.woff2",
       weight: "500",
       style: "normal",
     },
@@ -28,7 +29,7 @@ const ppNeueMontreal = localFont({
 });
 
 const seasonMix = localFont({
-  src: "./fonts/SeasonMix-TRIAL-Regular.otf",
+  src: "./fonts/SeasonMix-TRIAL-Regular.woff2",
   weight: "400",
   style: "normal",
   variable: "--font-season-mix",
@@ -61,26 +62,24 @@ export default async function RootLayout({
 
   return (
     <html lang="en" data-scroll-behavior="smooth">
-      <head>
-        {/* Google tag (gtag.js) */}
-        <script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-Y3VRTMW2YP"
-        ></script>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-Y3VRTMW2YP');
-            `,
-          }}
-        />
-      </head>
       <body
         className={`${ppNeueMontreal.variable} ${seasonMix.variable} antialiased scroll-smooth`}
       >
+        {/* Google tag (gtag.js). Loaded after hydration instead of from
+            <head>, so its ~190KB doesn't compete with the page becoming
+            interactive. The queue below still records the page view. */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-Y3VRTMW2YP"
+          strategy="afterInteractive"
+        />
+        <Script id="gtag-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-Y3VRTMW2YP');
+          `}
+        </Script>
         <Analytics />
         <SpeedInsights />
 

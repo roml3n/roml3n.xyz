@@ -22,6 +22,8 @@ const WayaSSN = () => {
       {/* Hero  */}
       <div className="flex flex-col col-span-4 md:col-span-8 lg:col-span-12">
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          preload
           src="/images/work/waya-ssn/waya-ssn-hero.webp"
           alt="Two iPhones showing the Waya app"
           width={1280}

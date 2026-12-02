@@ -18,6 +18,8 @@ const BigStore = () => {
       {/* Hero  */}
       <div className="flex flex-col col-span-4 md:col-span-8 lg:col-span-12">
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          preload
           src="/images/work/pawa-website/pawa-hero.webp"
           alt="A laptop mockup showing the Pawa IT website"
           width={1280}
@@ -121,6 +123,7 @@ This phase established clear north star metrics and defined the boundaries for t
       >
         <div className="mt-4 flex flex-col gap-2 w-full">
           <Image
+            sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
             src="/images/work/pawa-website/stakeholders-goal-map.webp"
             alt=""
             width={1980}
@@ -145,6 +148,7 @@ I then conducted a heuristic review of the existing site, cataloguing gaps in di
       >
         <div className="mt-4 flex flex-col gap-2 w-full">
           <Image
+            sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
             src="/images/work/pawa-website/heuristic-findings.webp"
             alt=""
             width={1920}
@@ -177,6 +181,7 @@ I then designed a scalable mega menu that exposed key offerings and CTAs at a gl
 
         <div className="mt-4 flex flex-col gap-2 w-full">
           <Image
+            sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
             src="/images/work/pawa-website/mega-menu-interaction.webp"
             alt=""
             width={1920}

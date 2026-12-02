@@ -136,23 +136,40 @@ const CustomCursor = () => {
       setVariant(next);
     };
 
+    // Resolving walks the DOM and can call getComputedStyle (a forced style
+    // recalc), so only re-resolve when the pointer lands on a new element —
+    // not on every move across the same one.
+    let lastTarget: EventTarget | null = null;
+
     const handlePointerMove = (event: PointerEvent) => {
       x.set(event.clientX);
       y.set(event.clientY);
-      commit(resolveCursorTarget(event.target));
+
+      if (event.target !== lastTarget || currentKey === "hidden") {
+        lastTarget = event.target;
+        commit(resolveCursorTarget(event.target));
+      }
     };
 
     const handlePointerOut = (event: PointerEvent) => {
       if (event.relatedTarget instanceof Node) return;
+      lastTarget = null;
       commit({ kind: "hidden" });
+    };
+
+    // Responsive text sizes can change the text-caret height.
+    const handleResize = () => {
+      lastTarget = null;
     };
 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerout", handlePointerOut);
+    window.addEventListener("resize", handleResize);
 
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerout", handlePointerOut);
+      window.removeEventListener("resize", handleResize);
       setVariant({ kind: "hidden" });
     };
   }, [enabled, x, y]);
