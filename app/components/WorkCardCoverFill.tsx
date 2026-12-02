@@ -6,6 +6,14 @@ const isVideoSrc = (src: string) => /\.(webm|mp4|mov)$/i.test(src);
 
 const isInteractiveFillSrc = (src: string) => isVideoSrc(src);
 
+/**
+ * First frame of a fill video, saved next to it as `<name>-poster.webp`.
+ * iOS Safari doesn't paint a paused video's first frame (desktop Chrome
+ * does), so without a poster the card showed a blank background on phones.
+ */
+const posterForVideo = (src: string) =>
+  src.replace(/\.(webm|mp4|mov)$/i, "-poster.webp");
+
 type WorkCardCoverFillProps = {
   coverFill: string;
   isActive?: boolean;
@@ -74,6 +82,7 @@ const WorkCardCoverFill = ({
         muted
         playsInline
         preload="metadata"
+        poster={posterForVideo(coverFill)}
         className="size-full object-cover"
       />
     </div>

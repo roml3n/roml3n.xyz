@@ -71,9 +71,9 @@ const WorkCard = ({
       />
       <div className="flex flex-col gap-1 px-1">
         <h4 className="h4 text-fullgrey w-full !leading-none">{title}</h4>
-        <h5 className="h5 font-medium w-full opacity-60 !leading-tight">
+        <h5 className="h5 font-medium w-full opacity-60 !leading-tight flex flex-wrap items-baseline gap-x-3">
           <span {...cursorCompanyProps(company)}>{company}</span>
-          <br />[ {date} ]
+          <span className="whitespace-nowrap">[ {date} ]</span>
         </h5>
       </div>
       <div className="relative isolate w-full aspect-[16/10] overflow-hidden rounded-xl bg-midgrey">
