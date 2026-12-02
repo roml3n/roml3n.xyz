@@ -63,12 +63,14 @@ const Header = ({ menuCounts }) => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
+  // Lock page scroll while the menu is open. Set on <html>, which owns the
+  // viewport's scrolling; sideways overflow is clipped in globals.css.
   useEffect(() => {
-    document.body.style.overflowX = "hidden";
-    document.body.style.overflowY = menuOpen ? "hidden" : "auto";
+    if (!menuOpen) return;
+    const root = document.documentElement;
+    root.style.overflowY = "hidden";
     return () => {
-      document.body.style.overflowX = "";
-      document.body.style.overflowY = "";
+      root.style.overflowY = "";
     };
   }, [menuOpen]);
 
