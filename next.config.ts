@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  images: {
+    // AVIF first (typically 20–30% smaller than WebP); browsers that can't
+    // decode it get WebP. Each new size is a little slower to generate the
+    // first time, then cached.
+    formats: ["image/avif", "image/webp"],
+  },
 };
 
 export default nextConfig;
