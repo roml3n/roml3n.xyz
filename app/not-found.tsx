@@ -162,18 +162,18 @@ export default function NotFound() {
         <div className="absolute bottom-[220px] w-full pointer-events-auto mt-2 flex flex-col text-fullgrey/80 items-center gap-2">
           <p className="hidden md:block h4">
             Press{" "}
-            <kbd className="mx-1 border border-b-2 border-midgrey px-1 py-[1px] bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center gap-2.5 overflow-hidden text-sm font-medium font-sans text-fullgrey">
+            <kbd className="mx-1 border border-b-2 border-midgrey px-1 py-[1px] bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center gap-2.5 overflow-hidden text-base font-medium font-sans text-fullgrey">
               SPACE
             </kbd>{" "}
             to shoot. Hold for more power.
           </p>
           <p className="hidden md:block h4">
             Use
-            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-sm">
+            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-base">
               ←
             </span>
             and
-            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-sm">
+            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-base">
               →
             </span>
             to move.
@@ -181,18 +181,18 @@ export default function NotFound() {
 
           <p className="md:hidden h4">
             Press{" "}
-            <span className="mx-1 border border-b-2 border-midgrey w-6 h-6 p-1 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-sm">
+            <span className="mx-1 border border-b-2 border-midgrey w-6 h-6 p-1 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-base">
               ✕
             </span>{" "}
             to shoot. Hold for more power.
           </p>
           <p className="md:hidden h4">
             Use
-            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-sm">
+            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-base">
               ←
             </span>
             and
-            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-sm">
+            <span className="mx-1 border border-b-2 border-midgrey w-5 h-5 bg-midgrey/10 rounded-sm border-offset-[-1px] outline-midgrey/60 inline-flex justify-center items-center overflow-hidden text-base">
               →
             </span>
             to move.

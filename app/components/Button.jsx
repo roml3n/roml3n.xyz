@@ -39,13 +39,13 @@ const Button = ({
       className={`${baseLinkClasses} ${variantStyles[variant] || variantStyles.ghost} ${className}`}
     >
       {isGhost ? (
-        <p className="h4 !text-sm sm:!text-base md:!text-lg lg:!text-xl">
+        <p className="h4 !text-base sm:!text-lg md:!text-xl lg:!text-2xl">
           {label}
         </p>
       ) : (
         <>
           <p
-            className={`h4 !text-sm sm:!text-base md:!text-lg lg:!text-xl ${labelStyles[variant] || ""}`}
+            className={`h4 !text-base sm:!text-lg md:!text-xl lg:!text-2xl ${labelStyles[variant] || ""}`}
           >
             {label}
           </p>
