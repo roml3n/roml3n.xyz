@@ -1,129 +1,102 @@
 "use client";
 
-import { forwardRef } from "react";
+import { memo } from "react";
 import Image from "next/image";
-import { motion, useReducedMotion } from "framer-motion";
 
-import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
-
-interface GlobeCardProps {
-  imageAlt: string;
-  imageSrc: string;
-  x: number;
-  y: number;
-  z: number;
-  latitude: number;
-  longitude: number;
-  depth: number;
-  scale: number;
-  selected?: boolean;
-  hidden?: boolean;
-  buttonRef?: React.Ref<HTMLButtonElement>;
-  onClick?: () => void;
+export interface GlobeCardElements {
+  button: HTMLButtonElement;
+  face: HTMLDivElement;
 }
 
-export const GlobeCard = forwardRef<HTMLDivElement, GlobeCardProps>(
-  function GlobeCard(
-    {
-      imageAlt,
-      imageSrc,
-      x,
-      y,
-      z,
-      latitude,
-      longitude,
-      depth,
-      scale,
-      selected = false,
-      hidden = false,
-      buttonRef,
-      onClick,
-    },
-    faceRef,
-  ) {
-    const prefersReducedMotion = useReducedMotion();
-    const motionConfig = usePhotoGlobeMotion();
+interface GlobeCardProps {
+  id: string;
+  imageAlt: string;
+  imageSrc: string;
+  /** Pose for the server render and first paint; the globe's animation loop
+   *  owns `transform`, `box-shadow` and clickability after that. */
+  initialTransform: string;
+  initialShadow: string;
+  initialClickable: boolean;
+  selected?: boolean;
+  hidden?: boolean;
+  register: (id: string, elements: GlobeCardElements | null) => void;
+  onSelect: (id: string) => void;
+}
 
-    const finalScale = Math.min(
-      0.94,
-      scale * (0.82 + depth * 0.12),
-    );
+/**
+ * One photo on the globe. Rendered once: per-frame pose updates are written
+ * to the DOM by `PhotoGlobe`'s animation loop, so these props never change
+ * while the globe spins and the memo keeps React out of the frame budget.
+ */
+export const GlobeCard = memo(function GlobeCard({
+  id,
+  imageAlt,
+  imageSrc,
+  initialTransform,
+  initialShadow,
+  initialClickable,
+  selected = false,
+  hidden = false,
+  register,
+  onSelect,
+}: GlobeCardProps) {
+  return (
+    <button
+      // The browser re-serializes the float-heavy inline transform, so its
+      // text never matches the server's; the animation loop rewrites it on
+      // the first frame anyway.
+      suppressHydrationWarning
+      type="button"
+      data-globe-card=""
+      data-clickable={initialClickable ? "" : undefined}
+      aria-pressed={selected}
+      aria-label={`View ${imageAlt}`}
+      aria-hidden={initialClickable ? undefined : true}
+      tabIndex={initialClickable ? 0 : -1}
+      onClick={(event) => {
+        if (event.currentTarget.hasAttribute("data-clickable")) {
+          onSelect(id);
+        }
+      }}
+      className="globe-card absolute left-1/2 top-1/2 appearance-none border-0 bg-transparent p-0 outline-none focus:outline-none focus-visible:outline-none"
+      style={{
+        transform: initialTransform,
+        transformOrigin: "center",
+        touchAction: "none",
+        visibility: hidden ? "hidden" : "visible",
+        willChange: "transform",
+      }}
+    >
+      <div
+        ref={(face) => {
+          // Child refs attach before the parent's, so reach the button
+          // through the DOM rather than a second ref.
+          const button = face?.parentElement;
 
-    const shadowOpacity = 0.06 + depth * 0.08;
-    const shadowBlur = 16 + depth * 14;
-    const shadowY = 8 + depth * 8;
+          if (face && button instanceof HTMLButtonElement) {
+            register(id, { button, face });
+          }
 
-    const clickable = depth > 0.45;
-
-    return (
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-pressed={selected}
-        aria-label={`View ${imageAlt}`}
-        aria-hidden={clickable ? undefined : true}
-        tabIndex={clickable ? 0 : -1}
-        onClick={clickable ? onClick : undefined}
-        className="absolute left-1/2 top-1/2 appearance-none border-0 bg-transparent p-0 outline-none focus:outline-none focus-visible:outline-none"
+          return () => register(id, null);
+        }}
+        suppressHydrationWarning
+        className="globe-card-face relative h-[72px] w-[54px] overflow-hidden rounded-[1px] border border-black/10"
         style={{
-          transform: `
-            translate(-50%, -50%)
-            translate3d(${x}px, ${y}px, ${z}px)
-            scale(${finalScale})
-          `,
-          zIndex: Math.round(depth * 1000),
-          transformOrigin: "center",
-          transformStyle: "preserve-3d",
-          pointerEvents: clickable ? "auto" : "none",
-          cursor: clickable ? "pointer" : "default",
-          touchAction: "none",
-          visibility: hidden ? "hidden" : "visible",
-          willChange: "transform",
+          borderRadius: 1,
+          boxShadow: initialShadow,
         }}
       >
-        <div
-          style={{
-            transform: `rotateY(${longitude}deg)`,
-            transformStyle: "preserve-3d",
-          }}
-        >
-          <div
-            style={{
-              transform: `rotateX(${-latitude}deg)`,
-              transformStyle: "preserve-3d",
-            }}
-          >
-            <motion.div
-              ref={faceRef}
-              whileHover={
-                clickable && !prefersReducedMotion
-                  ? { scale: motionConfig.globeCard.hoverScale }
-                  : undefined
-              }
-              transition={{
-                duration: motionConfig.globeCard.hoverDuration,
-                ease: [...motionConfig.globeCard.hoverEase],
-              }}
-              className="relative h-[72px] w-[54px] overflow-hidden rounded-[1px] border border-black/10"
-              style={{
-                borderRadius: 1,
-                boxShadow: `0 ${shadowY}px ${shadowBlur}px rgba(0,0,0,${shadowOpacity})`,
-              }}
-            >
-              <div className="relative h-full w-full overflow-hidden rounded-[1px]">
-                <Image
-                  src={imageSrc}
-                  alt={imageAlt}
-                  fill
-                  draggable={false}
-                  className="pointer-events-none select-none object-cover"
-                  sizes="54px"
-                />
-              </div>
-            </motion.div>
-          </div>
+        <div className="relative h-full w-full overflow-hidden rounded-[1px]">
+          <Image
+            src={imageSrc}
+            alt={imageAlt}
+            fill
+            draggable={false}
+            className="pointer-events-none select-none object-cover"
+            sizes="54px"
+          />
         </div>
-      </button>
-    );
-  },
-);
+      </div>
+    </button>
+  );
+});

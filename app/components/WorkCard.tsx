@@ -88,6 +88,8 @@ const WorkCard = ({
           src={coverImage}
           height={1080}
           width={675}
+          // Half of <main> from md up (capped at 1280px), full width below.
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
           alt="screenshot of project"
           className="relative z-[1] size-full object-contain"
         />

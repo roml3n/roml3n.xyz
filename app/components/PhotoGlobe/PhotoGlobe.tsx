@@ -1,9 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { flushSync } from "react-dom";
 
-import { GlobeCard } from "./GlobeCard";
+import { GlobeCard, type GlobeCardElements } from "./GlobeCard";
+import {
+  CLICKABLE_DEPTH,
+  cardPose,
+  cardShadow,
+  cardTransform,
+  rotationBasis,
+  shadowStep,
+} from "./globePose";
 import {
   PhotoGlobeOverlay,
   type RectSnapshot,
@@ -25,6 +40,12 @@ interface Photo {
 const RADIUS = 338;
 const CAMERA_DISTANCE = 820;
 const RAD_TO_DEG = 180 / Math.PI;
+
+interface MountedCard extends GlobeCardElements {
+  /** Last values written to the DOM, so unchanged ones are skipped. */
+  clickable: boolean;
+  shadowStep: number;
+}
 
 interface SelectedPhoto extends Photo {
   closing: boolean;
@@ -58,8 +79,7 @@ export function PhotoGlobe({
     useState<SelectedPhoto | null>(null);
   const [focusRotation, setFocusRotation] =
     useState<GlobeRotation | null>(null);
-  const cardRefs = useRef(new Map<string, HTMLButtonElement>());
-  const faceRefs = useRef(new Map<string, HTMLDivElement>());
+  const mountedCards = useRef(new Map<string, MountedCard>());
   const returningPhotoId = useRef<string | null>(null);
   const [globeHovered, setGlobeHovered] = useState(false);
   const [globeSlotRevealed, setGlobeSlotRevealed] = useState(false);
@@ -72,12 +92,6 @@ export function PhotoGlobe({
 
   const motion = usePhotoGlobeMotion();
 
-  const { rotation, tick } = useGlobeRotation(
-    rotationMode,
-    focusRotation,
-    motion.globeRotation,
-  );
-
   const layout = useMemo(() => {
     return createSphereLayout(
       photos.map((photo) => photo.id),
@@ -85,64 +99,131 @@ export function PhotoGlobe({
     );
   }, [photos]);
 
-  const rotationY = (rotation.y * Math.PI) / 180;
-  const rotationX = (rotation.x * Math.PI) / 180;
-  const yawCos = Math.cos(rotationY);
-  const yawSin = Math.sin(rotationY);
-  const pitchCos = Math.cos(rotationX);
-  const pitchSin = Math.sin(rotationX);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
 
-  const cards = useMemo(() => {
-    return layout
-      .map((point, index) => {
-        const x1 = point.x * yawCos - point.z * yawSin;
-        const z1 = point.x * yawSin + point.z * yawCos;
+  const photoIndexById = useMemo(
+    () => new Map(photos.map((photo, index) => [photo.id, index])),
+    [photos],
+  );
+  const photoIndexByIdRef = useRef(photoIndexById);
+  photoIndexByIdRef.current = photoIndexById;
 
-        const y2 = point.y * pitchCos - z1 * pitchSin;
-        const z2 = point.y * pitchSin + z1 * pitchCos;
+  // Writes every card's pose straight to the DOM. Runs from the rotation
+  // hook's animation loop, so the globe spins without React re-rendering.
+  // Cards keep a fixed DOM order: inside a preserve-3d scene the browser
+  // depth-sorts them itself, so re-sorting (which moved DOM nodes every
+  // frame) and z-index were pure overhead.
+  const applyRotation = useCallback((rotation: GlobeRotation) => {
+    const points = layoutRef.current;
+    const basis = rotationBasis(rotation);
 
-        const latitude =
-          Math.asin(Math.max(-1, Math.min(1, y2 / RADIUS))) * RAD_TO_DEG;
+    for (let index = 0; index < points.length; index += 1) {
+      const point = points[index];
+      const card = mountedCards.current.get(photosRef.current[index].id);
 
-        const longitude = Math.atan2(x1, z2) * RAD_TO_DEG;
+      if (!card) {
+        continue;
+      }
 
-        return {
-          alt: photos[index].alt ?? `Photo ${index + 1}`,
-          id: photos[index].id,
-          imageSrc: photos[index].imageSrc,
-          meta: photos[index].meta,
+      const pose = cardPose(point, basis, RADIUS);
 
-          x: x1,
-          y: y2,
-          z: z2,
+      card.button.style.transform = cardTransform(pose, point.poleScale);
 
-          scale: point.poleScale,
+      const step = shadowStep(pose.depth);
 
-          depth: (z2 + RADIUS) / (RADIUS * 2),
+      if (step !== card.shadowStep) {
+        card.shadowStep = step;
+        card.face.style.boxShadow = cardShadow(step);
+      }
 
-          roll: point.roll,
-          latitude,
-          longitude,
+      const clickable = pose.depth > CLICKABLE_DEPTH;
 
-          order: index,
-        };
-      })
-      .sort((a, b) => {
-        if (Math.abs(a.z - b.z) > 2) {
-          return a.z - b.z;
+      if (clickable !== card.clickable) {
+        card.clickable = clickable;
+        card.button.toggleAttribute("data-clickable", clickable);
+        card.button.tabIndex = clickable ? 0 : -1;
+
+        if (clickable) {
+          card.button.removeAttribute("aria-hidden");
+        } else {
+          card.button.setAttribute("aria-hidden", "true");
         }
+      }
+    }
+  }, []);
 
-        return a.order - b.order;
+  const rotationRef = useGlobeRotation(
+    rotationMode,
+    focusRotation,
+    motion.globeRotation,
+    applyRotation,
+  );
+
+  // Server render / first paint pose. Computed once so React never rewrites
+  // the styles the animation loop now owns.
+  const [initialRotation] = useState<GlobeRotation>(() => ({
+    x: motion.globeRotation.idleTiltX,
+    y: 0,
+  }));
+
+  const initialCards = useMemo(() => {
+    const basis = rotationBasis(initialRotation);
+
+    return layout.map((point) => {
+      const pose = cardPose(point, basis, RADIUS);
+      const step = shadowStep(pose.depth);
+
+      return {
+        clickable: pose.depth > CLICKABLE_DEPTH,
+        shadow: cardShadow(step),
+        shadowStep: step,
+        transform: cardTransform(pose, point.poleScale),
+      };
+    });
+  }, [initialRotation, layout]);
+
+  const initialCardsRef = useRef(initialCards);
+  initialCardsRef.current = initialCards;
+
+  const registerCard = useCallback(
+    (id: string, elements: GlobeCardElements | null) => {
+      if (!elements) {
+        mountedCards.current.delete(id);
+        return;
+      }
+
+      const index = photoIndexByIdRef.current.get(id);
+      const initial =
+        index === undefined ? undefined : initialCardsRef.current[index];
+
+      mountedCards.current.set(id, {
+        ...elements,
+        clickable: initial?.clickable ?? false,
+        shadowStep: initial?.shadowStep ?? -1,
       });
-    // `tick` invalidates this memo when rotation changes each frame.
-  }, [layout, photos, pitchCos, pitchSin, tick, yawCos, yawSin]);
+    },
+    [],
+  );
+
+  /** Current on-screen pose of one card, read on demand (clicks, close). */
+  const poseOf = (id: string) => {
+    const index = photoIndexById.get(id);
+    const point = index === undefined ? undefined : layout[index];
+
+    return point
+      ? cardPose(point, rotationBasis(rotationRef.current), RADIUS)
+      : null;
+  };
 
   useEffect(() => {
     if (selectedPhoto || !returningPhotoId.current) {
       return;
     }
 
-    cardRefs.current.get(returningPhotoId.current)?.focus();
+    mountedCards.current.get(returningPhotoId.current)?.button.focus();
     returningPhotoId.current = null;
   }, [selectedPhoto]);
 
@@ -186,8 +267,8 @@ export function PhotoGlobe({
       return;
     }
 
-    const face = faceRefs.current.get(selectedPhoto.id);
-    const cardPose = cards.find((entry) => entry.id === selectedPhoto.id);
+    const face = mountedCards.current.get(selectedPhoto.id)?.face;
+    const pose = poseOf(selectedPhoto.id);
     const navigated = selectedPhoto.navigatedDuringOpen;
     const measuredRect = face
       ? snapshotRect(face.getBoundingClientRect())
@@ -197,11 +278,61 @@ export function PhotoGlobe({
       ...selectedPhoto,
       closing: true,
       returnRect: measuredRect,
-      returnLatitude: cardPose?.latitude ?? selectedPhoto.originLatitude,
-      returnLongitude: cardPose?.longitude ?? selectedPhoto.originLongitude,
+      returnLatitude: pose?.latitude ?? selectedPhoto.originLatitude,
+      returnLongitude: pose?.longitude ?? selectedPhoto.originLongitude,
       returnToOriginRect: !navigated,
     });
   };
+
+  const openCard = (id: string) => {
+    const index = photoIndexById.get(id);
+    const face = mountedCards.current.get(id)?.face;
+    const pose = poseOf(id);
+
+    if (index === undefined || !face || !pose) {
+      return;
+    }
+
+    const photo = photos[index];
+
+    setFocusRotation(null);
+    setGlobeSlotRevealed(false);
+
+    setSelectedPhoto({
+      closing: false,
+      alt: photo.alt ?? `Photo ${index + 1}`,
+      id: photo.id,
+      imageSrc: photo.imageSrc,
+      meta: photo.meta,
+      navDirection: null,
+      originRect: snapshotRect(face.getBoundingClientRect()),
+      originLatitude: pose.latitude,
+      originLongitude: pose.longitude,
+      originRoll: layout[index].roll,
+      navigatedDuringOpen: false,
+      returnRect: null,
+      returnLatitude: pose.latitude,
+      returnLongitude: pose.longitude,
+      returnToOriginRect: true,
+    });
+  };
+
+  // Stable identity so memoized cards never re-render because of it.
+  const openCardRef = useRef(openCard);
+  openCardRef.current = openCard;
+  const selectCard = useCallback((id: string) => openCardRef.current(id), []);
+
+  const globeStyle = useMemo(
+    () =>
+      ({
+        perspective: `${CAMERA_DISTANCE}px`,
+        transformStyle: "preserve-3d",
+        "--globe-card-hover-scale": motion.globeCard.hoverScale,
+        "--globe-card-hover-duration": `${motion.globeCard.hoverDuration}s`,
+        "--globe-card-hover-ease": `cubic-bezier(${motion.globeCard.hoverEase.join(", ")})`,
+      }) as CSSProperties,
+    [motion.globeCard],
+  );
 
   const handleClosingComplete = () => {
     if (!selectedPhoto) {
@@ -231,71 +362,27 @@ export function PhotoGlobe({
         onPointerLeave={() => {
           setGlobeHovered(false);
         }}
-        style={{
-          perspective: `${CAMERA_DISTANCE}px`,
-          transformStyle: "preserve-3d",
-        }}
+        style={globeStyle}
       >
-        {cards.map((photo) => (
-          <GlobeCard
-            key={photo.id}
-            ref={(element) => {
-              if (element) {
-                faceRefs.current.set(photo.id, element);
-              } else {
-                faceRefs.current.delete(photo.id);
-              }
-            }}
-            buttonRef={(element) => {
-              if (element) {
-                cardRefs.current.set(photo.id, element);
-              } else {
-                cardRefs.current.delete(photo.id);
-              }
-            }}
-            imageAlt={photo.alt}
-            imageSrc={photo.imageSrc}
-            x={photo.x}
-            y={photo.y}
-            z={photo.z}
-            latitude={photo.latitude}
-            longitude={photo.longitude}
-            depth={photo.depth}
-            scale={photo.scale}
-            selected={selectedPhoto?.id === photo.id}
-            hidden={
-              selectedPhoto?.id === photo.id && !globeSlotRevealed
-            }
-            onClick={() => {
-              const face = faceRefs.current.get(photo.id);
+        {layout.map((point, index) => {
+          const photo = photos[index];
 
-              if (!face) {
-                return;
-              }
-
-              setFocusRotation(null);
-              setGlobeSlotRevealed(false);
-
-              setSelectedPhoto({
-                closing: false,
-                alt: photo.alt,
-                id: photo.id,
-                imageSrc: photo.imageSrc,
-                meta: photo.meta,
-                navDirection: null,
-                originRect: snapshotRect(face.getBoundingClientRect()),
-                originLatitude: photo.latitude,
-                originLongitude: photo.longitude,
-                originRoll: photo.roll,
-                navigatedDuringOpen: false,
-                returnRect: null,
-                returnLatitude: photo.latitude,
-                returnLongitude: photo.longitude,
-                returnToOriginRect: true,
-              });
-            }}
-          />
-        ))}
+          return (
+            <GlobeCard
+              key={photo.id}
+              id={photo.id}
+              imageAlt={photo.alt ?? `Photo ${index + 1}`}
+              imageSrc={photo.imageSrc}
+              initialTransform={initialCards[index].transform}
+              initialShadow={initialCards[index].shadow}
+              initialClickable={initialCards[index].clickable}
+              selected={selectedPhoto?.id === photo.id}
+              hidden={selectedPhoto?.id === photo.id && !globeSlotRevealed}
+              register={registerCard}
+              onSelect={selectCard}
+            />
+          );
+        })}
       </div>
 
       {selectedPhoto ? (

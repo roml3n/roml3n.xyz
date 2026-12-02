@@ -23,6 +23,8 @@ const WayaBusiness = () => {
       {/* Hero  */}
       <div className="flex flex-col col-span-4 md:col-span-8 lg:col-span-12">
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          preload
           src="/images/work/waya-business/hero-img.webp"
           alt="A collage of screenshots from the Waya Business web application"
           width={1080}

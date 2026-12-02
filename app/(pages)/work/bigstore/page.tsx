@@ -20,6 +20,8 @@ const BigStore = () => {
       {/* Hero  */}
       <div className="flex flex-col col-span-4 md:col-span-8 lg:col-span-12">
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          preload
           src="/images/work/bigstore/bigstore-hero-red.webp"
           alt="An open MacBook Pro with the bigstore home page open agaisnt a red background"
           width={1280}
@@ -215,6 +217,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
       </div>
 
       <Image
+        sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
         src="/images/work/bigstore/bigstore-img-01.webp"
         alt="screenshot of the finished product"
         width={1280}
@@ -322,6 +325,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
       {/* Gallery  */}
       <div className="col-span-4 md:col-span-8 lg:col-span-12 grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 grid-rows-auto gap-2">
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/bigstore/bigstore-img-02.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -329,6 +333,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/bigstore/bigstore-img-03.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -336,6 +341,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 lg:col-span-6 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
           src="/images/work/bigstore/bigstore-img-04.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -343,6 +349,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 lg:col-span-6 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
           src="/images/work/bigstore/bigstore-img-05.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -350,6 +357,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/bigstore/bigstore-img-06.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -357,6 +365,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 lg:col-span-6 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
           src="/images/work/bigstore/bigstore-img-07.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -364,6 +373,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 lg:col-span-6 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
           src="/images/work/bigstore/bigstore-img-08.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -371,6 +381,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
           src="/images/work/bigstore/bigstore-img-09.webp"
           alt="screenshot of the finished product"
           width={1280}
@@ -378,6 +389,7 @@ I took on the challenge to rethink the platform from the ground up, balancing us
           className="col-span-4 lg:col-span-6 rounded-md"
         />
         <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
           src="/images/work/bigstore/bigstore-img-10.webp"
           alt="screenshot of the finished product"
           width={1280}

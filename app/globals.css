@@ -276,3 +276,26 @@ html.custom-cursor [data-cursor="native"] * {
     animation: none;
   }
 }
+
+/* Photo globe cards. Clickability is toggled by the globe's animation loop
+   via [data-clickable]; hover is plain CSS so no per-card JS animation runs. */
+.globe-card {
+  cursor: default;
+  pointer-events: none;
+}
+
+.globe-card[data-clickable] {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.globe-card-face {
+  transition: transform var(--globe-card-hover-duration, 0.3s)
+    var(--globe-card-hover-ease, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .globe-card[data-clickable]:hover .globe-card-face {
+    transform: scale(var(--globe-card-hover-scale, 1.1));
+  }
+}

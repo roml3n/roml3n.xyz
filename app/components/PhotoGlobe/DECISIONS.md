@@ -1,5 +1,56 @@
 # Decisions
 
+## 2026-12-02
+
+The globe no longer re-renders through React while it spins.
+`useGlobeRotation` takes an `onFrame` callback instead of bumping a `tick`
+state, and `PhotoGlobe` writes each card's pose straight to the DOM from it
+(`globePose.ts` holds the math). `GlobeCard` is memoized and renders once;
+React only re-renders cards when selection changes.
+
+Reason:
+Every animation frame was reconciling ~70 cards (each with a framer-motion
+wrapper and a `next/image`), re-sorting them (which moved DOM nodes) and
+rewriting `zIndex`. Measured in a production build at 4x CPU throttle the
+globe ran at ~11fps with 2.8s of script per 6s; after, script time fell
+~10x and frame pacing is limited only by the compositor.
+
+---
+
+Each card's pose is one transform on the button
+(`translate3d … scale … rotateY … rotateX`) instead of three nested
+`preserve-3d` wrappers, and cards stay in fixed DOM order with no `zIndex`.
+
+Reason:
+The nested transforms compose to the same matrix, so this is the same
+picture with a third of the 3D layers. Inside one `preserve-3d` scene the
+browser depth-sorts cards itself; the manual sort and `zIndex` didn't change
+the output (checked against a pixel reference) but cost style and layer work
+every frame. This supersedes "stable depth sorting" below.
+
+---
+
+The depth-based card shadow is quantized into 12 steps and only written when
+a card crosses a step. Card hover is CSS (`.globe-card` in `globals.css`,
+driven by `--globe-card-hover-*` vars from the motion config) instead of a
+framer-motion `whileHover` on every card. Clickability is a
+`data-clickable` attribute the loop toggles only when it flips.
+
+Reason:
+A box-shadow that changes forces a repaint, so a per-frame shadow on every
+card repainted the whole globe each frame. Steps are 0.007 opacity apart,
+below what's visible.
+
+---
+
+The lightbox backdrop keeps `backdrop-filter: blur(8px)` fixed and animates
+only opacity, instead of animating the blur radius from 0 to 8px.
+
+Reason:
+Animating the radius re-blurs the full viewport at a new size every frame,
+one of the most expensive things a browser can animate. Fading a fixed blur
+is compositor-only and reads the same at this radius and duration.
+
 ## 2026-07-23
 
 Photo cycling (overlay arrows + arrow keys) reuses the paused globe's RAF

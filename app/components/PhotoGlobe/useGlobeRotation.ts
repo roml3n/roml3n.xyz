@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { useReducedMotion } from "framer-motion";
 
 export interface GlobeRotation {
@@ -8,10 +8,11 @@ export interface GlobeRotation {
   y: number;
 }
 
-export interface GlobeRotationState {
-  rotation: GlobeRotation;
-  tick: number;
-}
+/**
+ * Called from the animation loop whenever the rotation changed. Rotation is
+ * applied straight to the DOM from here — React never re-renders per frame.
+ */
+export type GlobeFrameCallback = (rotation: GlobeRotation) => void;
 
 const MAX_SPIN_SPEED = 4.5;
 
@@ -48,13 +49,15 @@ export function useGlobeRotation(
   mode: GlobeRotationMode = "normal",
   focus: GlobeRotation | null = null,
   tuning: PhotoGlobeMotion["globeRotation"] = PHOTO_GLOBE_MOTION.globeRotation,
-): GlobeRotationState {
+  onFrame?: GlobeFrameCallback,
+): MutableRefObject<GlobeRotation> {
   const prefersReducedMotion = useReducedMotion();
 
   const frame = useRef<number | null>(null);
   const modeRef = useRef(mode);
   const focusRef = useRef(focus);
   const tuningRef = useRef(tuning);
+  const onFrameRef = useRef(onFrame);
 
   const rotation = useRef<GlobeRotation>({
     x: tuning.idleTiltX,
@@ -85,11 +88,13 @@ export function useGlobeRotation(
     until: 0,
   });
 
-  const [tick, rerender] = useState(0);
-
   useEffect(() => {
     tuningRef.current = tuning;
   }, [tuning]);
+
+  useEffect(() => {
+    onFrameRef.current = onFrame;
+  }, [onFrame]);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -202,6 +207,10 @@ export function useGlobeRotation(
   }, [prefersReducedMotion]);
 
   useEffect(() => {
+    // Paint the resting pose once even when the loop below never runs
+    // (reduced motion), so cards are placed from the first client frame.
+    onFrameRef.current?.(rotation.current);
+
     if (prefersReducedMotion) {
       return;
     }
@@ -233,7 +242,7 @@ export function useGlobeRotation(
           rotation.current.x += deltaX * t.focusFollow;
           target.current.x = rotation.current.x;
           target.current.y = rotation.current.y;
-          rerender((v) => (v + 1) % 100000);
+          onFrameRef.current?.(rotation.current);
         }
 
         frame.current = requestAnimationFrame(animate);
@@ -319,7 +328,7 @@ export function useGlobeRotation(
         }
       }
 
-      rerender((v) => (v + 1) % 100000);
+      onFrameRef.current?.(rotation.current);
 
       frame.current = requestAnimationFrame(animate);
     };
@@ -333,8 +342,5 @@ export function useGlobeRotation(
     };
   }, [prefersReducedMotion]);
 
-  return {
-    rotation: rotation.current,
-    tick,
-  };
+  return rotation;
 }
