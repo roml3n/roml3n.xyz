@@ -24,7 +24,9 @@ const RoleLine = ({
   children: React.ReactNode;
 }) => {
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    // Wraps so the logos + company name drop to a second line on narrow
+    // screens instead of pushing the page wider than the viewport.
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <p className="whitespace-nowrap font-montreal text-lg font-medium leading-normal text-fullgrey">
         {role}
       </p>

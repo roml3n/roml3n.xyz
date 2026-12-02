@@ -370,12 +370,14 @@ export function PhotoGlobeOverlay({
   }, [mounted, phase]);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
+    // Lock on <html>: it owns the viewport's scrolling (see globals.css).
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
 
-    document.body.style.overflow = "hidden";
+    root.style.overflow = "hidden";
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      root.style.overflow = previousOverflow;
     };
   }, []);
 

@@ -30,11 +30,12 @@ const CaseImageCarousel = ({ images, caption }: CaseImageCarouselProps) => {
       if (e.key === "Escape") setActiveIndex(null);
     };
 
-    document.body.style.overflow = "hidden";
+    // Lock on <html>: it owns the viewport's scrolling (see globals.css).
+    document.documentElement.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
 
     return () => {
-      document.body.style.overflow = "";
+      document.documentElement.style.overflow = "";
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [activeIndex]);
