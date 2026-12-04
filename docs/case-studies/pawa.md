@@ -15,8 +15,8 @@
 
 **Meta row:**
 - Role: Lead Product Designer
-- Team: ❓ (e.g. "Me + Head of Marketing + 2 engineers")
-- Timeline: ❓
+- Team: Solo designer, partnered with the Head of Marketing
+- Timeline: 6 weeks
 - Status: Live ↗ pawait.africa
 
 **Hero image:** `pawa-hero-img.webp`
@@ -35,7 +35,7 @@
 
 Pawa IT helps African businesses adopt Google Cloud, Workspace, ChromeOS and Android Enterprise. Over the past year, its focus had shifted toward **AI solutions and new cloud offerings**. The website hadn't caught up.
 
-I was brought in to lead the redesign **end-to-end**: discovery, information architecture, brand refresh, UI, prototyping and dev handoff. ❓ I worked with [who] and handed off to [who].
+As the **only designer**, I owned the redesign **end-to-end in 6 weeks**: discovery, information architecture, brand refresh, UI, prototyping and dev handoff. I partnered closely with the **Head of Marketing**, who owned the business goals while I owned the experience.
 
 ---
 
@@ -120,7 +120,7 @@ I built an **iconography and technical illustration system from scratch in Figma
 ❓ **Need from Rome.** Options to choose from, or write your own:
 - *Breadth vs. focus:* "Pawa sells 15+ products, but I chose to lead with AI and let the rest live in the mega menu. Some product teams lost homepage space."
 - *Animation vs. performance:* "The particle hero was heavier than a static image. I kept it but ❓ (lazy-loaded / reduced on mobile)."
-- *Speed vs. research depth:* "With [X weeks], I validated with internal sessions instead of external users, and leaned on analytics after launch."
+- *Speed vs. research depth:* "With 6 weeks and no research budget, I validated with internal sessions instead of external users, and leaned on analytics after launch."
 
 ---
 
