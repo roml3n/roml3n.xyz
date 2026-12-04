@@ -1,6 +1,7 @@
 # Pawa IT website: copy draft v1
 
-> Status: **draft, waiting on Rome's answers**. Anything marked ❓ is a fact I can't invent. Everything else comes from the current page, tightened up.
+> Status: **v1 implemented** in `app/(pages)/work/pawa-website/page.tsx`. The code is now the source of truth for the copy.
+> Rome answered: solo designer, 6 weeks, with the Head of Marketing. The other ❓ items were skipped. Workarounds used: the tradeoff is speed vs. research depth; the outcome uses the +20% traffic target from the goal map; no pull quote; the third lesson comes from the validation sessions.
 > Images use files that already exist in `public/images/work/pawa-website/`.
 
 ---
