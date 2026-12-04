@@ -1,25 +1,36 @@
 import React from "react";
 
-interface CaseSectionProps {
-  title?: string;
+type CaseSectionProps = {
+  title?: React.ReactNode;
   description?: React.ReactNode;
   children?: React.ReactNode;
-}
+  className?: React.ReactNode;
+};
 
-const CaseSection: React.FC<CaseSectionProps> = ({
+const CaseSection = ({
   title,
   description,
   children,
-}) => {
+  className,
+}: CaseSectionProps) => {
   return (
-    <div className="w-full flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="h2">{title}</h2>
-        <p className="h4 whitespace-pre-line">{description}</p>
-      </div>
-
-      <div className="flex flex-col gap-4 md:gap-6 w-full">{children}</div>
-    </div>
+    <section
+      className={`w-full grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-x-4 md:gap-x-6 gap-y-9 md:gap-y-16 col-span-4 md:col-span-8 lg:col-span-12 ${className}`}
+    >
+      {(title || description) && (
+        <div className="flex flex-col gap-4 col-span-4 md:col-span-6 lg:col-span-8 md:col-start-2 lg:col-start-3">
+          {title ? <h3 className="h3 opacity-70">{title}</h3> : null}
+          {description ? (
+            <h5 className="h5 !font-normal whitespace-pre-line">{description}</h5>
+          ) : null}
+        </div>
+      )}
+      {children ? (
+        <div className="flex flex-col gap-6 col-span-4 md:col-span-8 lg:col-span-12">
+          {children}
+        </div>
+      ) : null}
+    </section>
   );
 };
 

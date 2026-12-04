@@ -1,152 +1,404 @@
-"use client";
 import React from "react";
 import Image from "next/image";
-import Footer from "@/app/components/Footer";
 
 //sections
-import ProjectInfo from "@/app/(pages)/work/projectInfo";
-import CaseSection from "@/app/(pages)/work/caseSection";
-import InterviewCard from "@/app/components/ui/InterviewCard";
-import WorkProblemsCard from "@/app/components/ui/WorkProblemsCard";
-import Divider from "@/app/components/ui/Divider";
-import Hero from "@/app/(pages)/work/bigstore/Hero";
-import ImagesSection from "@/app/(pages)/work/bigstore/ImagesSection";
+import Button from "@/app/components/Button";
+import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
+import CaseIntroSection from "@/app/(pages)/work/CaseIntroSection";
+import { IconBrandFigma } from "@tabler/icons-react";
 
 const BigStore = () => {
   return (
-    <section className="m-auto items-center w-full gap-16">
-      <main className="flex flex-col mt-10 md:mt-24 items-center">
-        <Hero />
+    <section className="content-start w-full min-h-[calc(100dvh-23rem)] mt-24 grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 grid-rows-auto gap-x-4 md:gap-x-6 gap-y-9 md:gap-y-16 relative justify-center self-center">
+      <div className="row-span-1 col-span-4 md:col-span-8 lg:col-span-6  flex flex-col gap-1">
+        <h2 className="page-heading">
+          Redesigning e-commerce to boost loyalty, sales, and satisfaction
+        </h2>
+        <h2 className="page-heading-sub"> [ product design ] </h2>
+      </div>
 
-        {/* Case Section */}
-        <section className="relative flex flex-col gap-6 w-screen bg-fullwhite py-12 items-center justify-center">
-          {/* 80% Wrapper */}
-          <div className="`wrapper` w-[90%] md:w-[80%] max-w-screen-lg mx-auto flex flex-col gap-16 -mb-12">
-            <ProjectInfo
-              Overview="Redesign Bigstore’s web app to streamline the shopping experience,
-            fixing any issues and generating more sales."
-              Role="Lead Designer"
-              Timeline="2 months"
-              Team={`Hempstone Maroria (Project Lead)\nGerald Kamau (Lead Engineer)`}
-            />
-            <Divider />
-            <CaseSection
-              title="Ask and ye shall be answered..."
-              description="I conducted four interviews, with respondents answering more than 10 open ended questions. This process helped unmask users’ pain points and frustrations with the existing website, unlocking invaluable insights that would be the driving force of the design journey."
-            >
-              <div className="flex flex-col md:flex-row w-full gap-5">
-                <InterviewCard
-                  imgSrc="/images/work/bigstore/gerald-avatar.png"
-                  name="Gerald"
-                  role="Software Engineer"
-                  quote='"The scarcity of payment options was a major inconvenience! I had to scramble and find another payment method, which slowed down the process. Offering more payment options...would definitely improve my experience."'
-                />
-                <InterviewCard
-                  imgSrc="/images/work/bigstore/beatrice-avatar.png"
-                  name="Beatrice"
-                  role="Customer Specialist"
-                  quote="&quot;It's frustrating that I can't see item reviews. Seeing other people's experiences and opinions help me build trust and makes me feel more confident about spending my money. Without reviews, I'd be hesitant to buy.&quot;"
-                />
-              </div>
-            </CaseSection>
-            <Divider />
-            <CaseSection
-              title="A few problems became clear"
-              description="The feedback collected from the research phase brought to light several key issues that needed attention."
-            >
-              <div className="grid grid-cols-1 grid-rows-3 md:grid-cols-2 md:grid-rows-2 gap-4">
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/descriptions.svg"
-                  problem="Product descriptions"
-                  description={[
-                    "Users struggled to find product features and specifications leading to confusion and hesitation to purchase.",
-                    "Low-quality or inadequate product images make it difficult to assess item details and features accurately.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/reviews.svg"
-                  problem="Product reviews"
-                  description={[
-                    "Users struggled to find product features and specifications leading to confusion and hesitation to purchase. Low-quality or inadequate product images make it difficult to assess item details and features accurately.",
-                  ]}
-                />
+      {/* Hero  */}
+      <div className="flex flex-col col-span-4 md:col-span-8 lg:col-span-12">
+        <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          preload
+          src="/images/work/bigstore/bigstore-hero-red.webp"
+          alt="An open MacBook Pro with the bigstore home page open agaisnt a red background"
+          width={1280}
+          height={720}
+          className="w-full mb-4"
+        />
+        <div className="flex justify-between w-full">
+        <h5 className="h5 font-medium opacity-40 whitespace-pre-line">
+          {" "}
+          {`The CB Group \n [ 07.2023 ]`}{" "}
+        </h5> <div className="flex flex-col gap-4 col-span-2">
+        <div className="flex gap-4"><Button
+          variant="primary"
+          label="Visit live site"
+          url="https://bigstore.africa/"
+        />
+        <Button
+          variant="secondary"
+          label="View in Figma"
+          url="https://www.figma.com/design/sfeDE3gipPzbHZU4fUUZwq/%F0%9F%9F%A2-bigstore---bigstore-website--deprecated-?node-id=0-1&t=0LF9XFvv1wJVYFzy-1"
+        /></div></div>
+      </div>
+      </div>
 
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/checkout.svg"
-                  problem="Checkout & payments"
-                  description={[
-                    "Confusing forms and unnecessary information requests created a frustrating and time-consuming experience.",
-                    "Users felt restricted and inconvenienced if their preferred payment methods were unavailable.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/tracking.svg"
-                  problem="Order tracking"
-                  description={[
-                    "Lack of real-time updates or detailed information leaves users anxious and unsure about their orders.",
-                    "Unclear return processes discourage purchases and create negative brand perception.",
-                  ]}
-                />
-              </div>
-            </CaseSection>
+      {/* Intro  */}
+      <CaseIntroSection
+        intro={`Shoppers were dropping off before completing purchases because key information was hidden, forms were confusing, and payment options were limited. Bigstore's digital experience was losing customers, and the team needed a redesign that actually made buying easy and enjoyable.
 
-            <div className="w-full relative pb-[72.97%]">
+I took on the challenge to rethink the platform from the ground up, balancing usability with a fresh, modern look that could drive engagement and sales.`}
+        role={["Product Designer (solo)"]}
+        timeline={["Jul 2023"]}
+        type={["Web", "E-commerce", "B2C"]}
+        tools={[{ label: "Figma", icon: IconBrandFigma }]}
+        problem={{
+          title: "Problems",
+          description: (
+            <>
+              Shoppers were{" "}
+              <strong className="font-semibold">
+                dropping off before completing purchases
+              </strong>{" "}
+              &mdash; product details and reviews were hard to find, checkout
+              forms were confusing, and payment options and order tracking
+              were limited.
+            </>
+          ),
+        }}
+        solution={{
+          title: "Solution",
+          description: (
+            <>
+              I redesigned{" "}
+              <strong className="font-semibold">
+                product details, reviews, checkout, and order tracking
+              </strong>{" "}
+              with clear descriptions, verified reviews, streamlined forms
+              with upfront pricing, and{" "}
+              <strong className="font-semibold">real-time tracking</strong>{" "}
+              to remove friction at every step.
+            </>
+          ),
+        }}
+        results={{
+          title: "Results",
+          description: (
+            <>
+              Delivered a{" "}
+              <strong className="font-semibold">
+                redesigned end-to-end shopping experience
+              </strong>{" "}
+              that removed the friction causing drop-off, giving Bigstore a
+              smoother, more trustworthy path from browsing to checkout.
+            </>
+          ),
+        }}
+      />
+
+      {/* Interviews  */}
+      <div className="flex flex-col col-span-4 md:col-span-6 lg:col-span-8 md:col-start-2 lg:col-start-3">
+        <h3 className="h3 opacity-60">Listening to users</h3>
+        <p className="h5">
+          To understand the real frustrations, I interviewed four users, asking
+          open-ended questions about their shopping habits, pain points, and
+          expectations. These conversations revealed patterns that would guide
+          every design decision.{" "}
+        </p>
+        <div className="flex gap-4 w-full">
+          <div className="flex flex-col rounded-sm gap-4 p-4 justify-start bg-[#f5f5f5]">
+            <div className="flex items-center gap-2">
               <Image
-                src="/images/work/bigstore/laptop-diagonal.png"
-                fill
-                alt="Image of bigstore"
-                className="object-cover"
+                src="/images/work/bigstore/gerald-avatar.webp"
+                alt="Memoji icon of interviewee one"
+                height={32}
+                width={32}
               />
+              <h4 className="h4">User insight #1</h4>
             </div>
-
-            <CaseSection title="Modern problems require modern solutions">
-              <div className="grid grid-cols-1 grid-rows-3 md:grid-cols-2 md:grid-rows-2 gap-4">
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/descriptions.svg"
-                  problem="Product descriptions"
-                  description={[
-                    "Craft clear and concise product descriptions with key features, benefits and specifications for easy scanning.",
-                    "Utilize high-quality visuals to showcase products with zoom functionality and multiple angles.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/reviews.svg"
-                  problem="Product reviews"
-                  description={[
-                    "Integrate user ratings with ability to filter to show only specific ratings.",
-                    "Encourage user reviews with photos or videos and display verified reviews prominently alongside products.",
-                  ]}
-                />
-
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/checkout.svg"
-                  problem="Checkout & payments"
-                  description={[
-                    "Eliminate unnecessary steps and consolidate requests into logical stages.",
-                    "Display all fees upfront to avoid surprises at checkout.",
-                    "Expand payment options integrating alternative payment methods for greater convenience.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/tracking.svg"
-                  problem="Order tracking"
-                  description={[
-                    "Implement real-time order tracking by offering detailed updates with map tracking and estimated delivery dates to keep users informed.",
-                    "Simplify return policies by making them clear, user-friendly, and transparent to build trust and encourage purchases.",
-                  ]}
-                />
-              </div>
-            </CaseSection>
-            <div className="flex flex-col items-center">
-              {" "}
-              <ImagesSection />
-              <div className="gradient w-screen h-64 bg-gradient-to-b from-transparent to-almostwhite"></div>
-            </div>
+            <h5 className="h5 w-full opacity-70">
+              "The scarcity of payment options was a major inconvenience! I had
+              to scramble and find another method, which slowed everything down.
+              More options would make shopping easier."
+            </h5>
           </div>
-        </section>
-      </main>
+          <div className="flex flex-col rounded-sm gap-4 p-4 justify-start bg-[#f5f5f5]">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/beatrice-avatar.webp"
+                alt="Memoji icon of interviewee one"
+                height={32}
+                width={32}
+              />
+              <h4 className="h4">User insight #2</h4>
+            </div>
+            <h5 className="h5 w-full opacity-70">
+              "I can’t see item reviews easily. Knowing what others think builds
+              trust. Without that, I hesitate to buy."
+            </h5>
+          </div>
+        </div>
+      </div>
 
-      <Footer />
+      {/* Problems  */}
+      <div className="flex flex-col col-span-4 md:col-span-6 lg:col-span-8 md:col-start-2 lg:col-start-3">
+        <h3 className="h3 opacity-60">A few problems became clear</h3>
+        <p className="h5">
+          The feedback collected from the research phase brought to light
+          several key issues that needed attention.
+        </p>
+        <div className="flex flex-col bg-[radial-gradient(circle_at_center,_#FFF0E8_20%,_#fff_50%)] md:grid md:grid-cols-2 grid-rows-2 gap-4 w-full">
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start border border-transparent bg-fff md:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(135deg,#ffffff_65%,#ccc)_border-box]">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/descriptions.svg"
+                alt="descriptions icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Product details</h4>
+            </div>
+            <h5 className="h5 w-full opacity-70">
+              Users couldn’t find specifications or key features. Low-quality
+              images and unclear descriptions made it hard to decide whether to
+              buy.
+            </h5>
+          </div>
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start bg-fullwhite">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/reviews.svg"
+                alt="reviews icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Product reviews</h4>
+            </div>
+            <h5 className="h5 w-full opacity-70">
+              Lack of visible and verified reviews left users unsure about the
+              quality of products, reducing confidence in their purchases.
+            </h5>
+          </div>
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start bg-fullwhite">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/checkout.svg"
+                alt="checkout icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Checkout & payments</h4>
+            </div>
+            <h5 className="h5 w-full opacity-70">
+              Confusing forms, missing payment options, and hidden fees
+              frustrated users and slowed the process, leading to abandoned
+              carts.
+            </h5>
+          </div>
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start border border-transparent bg-fff md:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(135deg,#ccc,#fff_35%)_border-box]">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/tracking.svg"
+                alt="tracking icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Order tracking</h4>
+            </div>
+            <h5 className="h5 w-full opacity-70">
+              Without real-time updates or clear return policies, users felt
+              anxious about orders and unsure if they could trust Bigstore.
+            </h5>
+          </div>
+        </div>
+      </div>
+
+      <Image
+        sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+        src="/images/work/bigstore/bigstore-img-01.webp"
+        alt="screenshot of the finished product"
+        width={1280}
+        height={720}
+        className="col-span-4 md:col-span-6 lg:col-span-8 md:col-start-2 lg:col-start-3"
+      />
+
+      {/* Solutions  */}
+      <div className="flex flex-col col-span-4 md:col-span-6 lg:col-span-8 md:col-start-2 lg:col-start-3">
+        <h3 className="h3 opacity-60">
+          Designing solutions that actually work
+        </h3>
+        <p className="h5">
+          Based on the insights, I focused on fixes that would reduce friction,
+          increase confidence, and make shopping smoother:
+        </p>
+        <div className="flex flex-col bg-[radial-gradient(circle_at_center,_#FFF0E8_20%,_#fff_50%)] md:grid md:grid-cols-2 grid-rows-2 gap-4 w-full">
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start border border-transparent bg-fff md:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(135deg,#ffffff_65%,#ccc)_border-box]">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/descriptions.svg"
+                alt="descriptions icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Product details</h4>
+            </div>
+            <ul className="w-full list-disc list-outside pl-5 opacity-70 space-y-1">
+              <li className="h5">
+                Clear, scannable product descriptions highlighting key features
+                and benefits.
+              </li>
+              <li className="h5">
+                High-quality images with zoom and multiple angles to help users
+                assess products.
+              </li>
+            </ul>
+          </div>
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start bg-fullwhite">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/reviews.svg"
+                alt="reviews icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Product reviews</h4>
+            </div>
+            <ul className="w-full list-disc list-outside pl-5 opacity-70 space-y-1">
+              <li className="h5">
+                Integrated user ratings with filters for specific scores.
+              </li>
+              <li className="h5">
+                Prominent verified reviews, including photos and videos, to
+                build trust.
+              </li>
+            </ul>
+          </div>
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start bg-fullwhite">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/checkout.svg"
+                alt="checkout icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Checkout & payments</h4>
+            </div>
+            <ul className="w-full list-disc list-outside pl-5 opacity-70 space-y-1">
+              <li className="h5">
+                Streamlined forms that remove unnecessary steps.
+              </li>
+              <li className="h5">
+                Display of all fees upfront to avoid surprises.
+              </li>
+              <li className="h5">
+                Expanded payment options, including alternative methods for
+                convenience.
+              </li>
+            </ul>
+          </div>
+          <div className="col-span-1 flex flex-col rounded-lg gap-4 p-4 justify-start border border-transparent bg-fff md:[background:linear-gradient(#fff,#fff)_padding-box,linear-gradient(135deg,#ccc,#fff_35%)_border-box]">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/work/bigstore/tracking.svg"
+                alt="tracking icon"
+                height={48}
+                width={48}
+              />
+              <h4 className="h4 ">Order tracking</h4>
+            </div>
+            <ul className="w-full list-disc list-outside pl-5 opacity-70 space-y-1">
+              <li className="h5">
+                Real-time order tracking with maps and estimated delivery dates.
+              </li>
+              <li className="h5">
+                Simplified, transparent return policies to build confidence and
+                trust.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Gallery  */}
+      <div className="col-span-4 md:col-span-8 lg:col-span-12 grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 grid-rows-auto gap-2">
+        <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-02.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-03.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 lg:col-span-6 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-04.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 lg:col-span-6 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-05.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-06.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 lg:col-span-6 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-07.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 lg:col-span-6 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-08.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 md:col-span-8 lg:col-span-12 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-09.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 lg:col-span-6 rounded-md"
+        />
+        <Image
+          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
+          src="/images/work/bigstore/bigstore-img-10.webp"
+          alt="screenshot of the finished product"
+          width={1280}
+          height={720}
+          className="col-span-4 lg:col-span-6 rounded-md"
+        />
+      </div>
+
+      <MoreProjectsSection currentHref="/work/bigstore" />
     </section>
   );
 };
