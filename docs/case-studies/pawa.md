@@ -1,7 +1,7 @@
 # Pawa IT website: copy draft v1
 
-> Status: **v1 implemented** in `app/(pages)/work/pawa-website/page.tsx`. The code is now the source of truth for the copy.
-> Rome answered: solo designer, 6 weeks, with the Head of Marketing. The other ❓ items were skipped. Workarounds used: the tradeoff is speed vs. research depth; the outcome uses the +20% traffic target from the goal map; no pull quote; the third lesson comes from the validation sessions.
+> Status: **implemented on v3-minimal** in `app/(pages)/work/pawa-website/page.tsx`. The code is the source of truth for the copy; the draft below is historical.
+> Facts: solo designer, 3 months of design (Aug–Nov 2024), with the Head of Marketing. Skipped items were handled with workarounds: speed vs. research as the tradeoff, the +20% target from the goal map, and no pull quote.
 > Images use files that already exist in `public/images/work/pawa-website/`.
 
 ---
