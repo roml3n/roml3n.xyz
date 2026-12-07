@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pawa IT · Master template</title>
+<link rel="stylesheet" href="/prototypes/pawa/shared.css">
+<style>
+  /* Aurora visuals, Night layout, Editorial rail */
+  :root {
+    --paper:#FBFAF8; --ink:#1D2030; --mute:#5B6070; --line:#ECEBEF; --blue:#0000FF;
+    --orange:#FF7A2F; --peach:#FFB59A; --lav:#7C83FF; --night:#15162B;
+    --rail:220px; --gap:64px;
+  }
+  body { background: var(--paper); color: var(--ink); }
+  .wrap { width: min(1248px, calc(100% - 48px)); margin: 0 auto; }
+  .eyebrow { font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+  .eyebrow.mute { color: var(--mute); }
+  .lead { font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; color: var(--mute); }
+  .lead b, .prose b { color: var(--ink); font-weight: 500; }
+  .prose p { font-size: 18px; line-height: 1.65; color: #3B3F4C; max-width: 62ch; }
+  .prose p + p { margin-top: 16px; }
+  figcaption { font-size: 15px; color: var(--mute); margin-top: 16px; text-align: center; }
+  figcaption b { color: var(--ink); font-weight: 500; }
+  .shot { border-radius: 16px; box-shadow: 0 30px 70px -28px rgba(30,30,80,.45); }
+
+  /* Glowy progress bar (site-wide version lives in app/components/ScrollProgress.tsx) */
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--blue); transform-origin: 0 50%; transform: scaleX(0); z-index: 100; box-shadow: 0 0 12px 2px rgba(0,0,255,.55); }
+
+  /* ---------- Hero: Night layout, Aurora light ---------- */
+  .hero { padding: 96px 0 0; overflow: hidden;
+    background:
+      radial-gradient(45% 30% at 88% 8%, rgba(255,138,61,.75), rgba(255,181,154,.3) 55%, transparent),
+      radial-gradient(70% 28% at 50% 82%, rgba(124,131,255,.7), rgba(184,182,255,.3) 55%, transparent),
+      radial-gradient(30% 30% at 0% 45%, rgba(255,198,168,.55), transparent),
+      var(--paper); }
+  .hero .top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .hero .grid { display: grid; grid-template-columns: 1fr 340px; gap: 48px; align-items: end; padding-top: 96px; }
+  .hero h1 { font-size: clamp(52px, 8vw, 112px); line-height: .94; letter-spacing: -.025em; max-width: 11ch; }
+  .proof { display: flex; align-items: center; gap: 20px; margin-top: 32px; flex-wrap: wrap; }
+  .proof .serif { font-size: 64px; line-height: 1; color: var(--blue); }
+  .proof p { max-width: 360px; font-size: 17px; line-height: 1.5; color: var(--mute); }
+  .meta { display: grid; }
+  .meta div { display: grid; grid-template-columns: 84px 1fr; gap: 20px; padding: 13px 0; border-bottom: 1px solid rgba(29,32,48,.12); font-size: 15px; }
+  .meta div:first-child { border-top: 1px solid rgba(29,32,48,.12); }
+  .meta dt { color: var(--mute); } .meta dd { margin: 0; font-weight: 500; }
+  .meta a { color: var(--blue); text-decoration: none; }
+  .hero .stage { padding: 80px 0 104px; }
+  .hero .stage img { width: 100%; border-radius: 28px; box-shadow: 0 40px 100px -30px rgba(30,30,80,.45); }
+
+  /* ---------- Intro + TL;DR cards (Aurora glance) ---------- */
+  .intro { display: grid; grid-template-columns: var(--rail) 1fr; gap: var(--gap); padding: 104px 0 40px; }
+  .intro .prose p { font-size: 21px; line-height: 1.55; color: var(--ink); max-width: 56ch; }
+  .tldr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 56px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 24px; }
+  .tldr .swatch { height: 96px; border-radius: 14px; margin-bottom: 20px; }
+  .tldr h3 { font-size: 28px; margin-bottom: 8px; }
+  .tldr p { font-size: 16px; line-height: 1.55; color: var(--mute); }
+  .tldr b { color: var(--ink); font-weight: 500; }
+
+  /* ---------- Body with sticky rail (Editorial) ---------- */
+  .body { display: grid; grid-template-columns: var(--rail) 1fr; gap: var(--gap); }
+  .rail { position: fixed; top: 0; height: 100vh; width: var(--rail); display: flex; flex-direction: column; justify-content: space-between; padding: 88px 0 96px; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .rail.on { opacity: 1; pointer-events: auto; }
+  .rail .bignum { font-size: 168px; line-height: .8; letter-spacing: -.03em; color: transparent; -webkit-text-stroke: 1.5px var(--blue); transition: opacity .2s; }
+  .rail nav { display: grid; gap: 9px; }
+  .rail nav a { text-decoration: none; font-size: 14px; color: var(--mute); display: flex; gap: 10px; transition: color .2s; }
+  .rail nav a span { width: 24px; color: #B9BCC6; }
+  .rail nav a.active { color: var(--ink); } .rail nav a.active span { color: var(--blue); }
+  .chap { padding: 120px 0 40px; }
+  .chap .head { margin-bottom: 32px; }
+  .chap h2 { font-size: clamp(38px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -.015em; margin-top: 14px; max-width: 20ch; }
+  .chap figure { margin-top: 40px; }
+
+  /* Gradient frame for screens (Aurora) */
+  .frame { border-radius: 28px; padding: clamp(20px, 4vw, 48px); overflow: hidden; }
+  .frame.peach { background: radial-gradient(60% 60% at 85% 15%, rgba(255,181,154,.85), transparent), radial-gradient(60% 60% at 10% 90%, rgba(166,169,255,.8), transparent), #F3F1FF; }
+  .frame.lav   { background: radial-gradient(70% 70% at 50% 110%, rgba(124,131,255,.85), transparent), radial-gradient(40% 50% at 100% 0%, rgba(255,181,154,.6), transparent), #EEEDFF; }
+  .frame.dusk  { background: radial-gradient(70% 70% at 50% 0%, rgba(255,154,92,.8), transparent), #FFE6D8; }
+  .frame img { border-radius: 14px; box-shadow: 0 30px 70px -28px rgba(30,30,80,.45); }
+
+  .insights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
+  .insights .n { font-size: 40px; color: var(--orange); line-height: 1; }
+  .insights p { font-size: 16px; line-height: 1.55; color: var(--mute); margin-top: 12px; }
+  .insights b { color: var(--ink); font-weight: 500; display: block; font-size: 18px; margin-bottom: 6px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair .lbl { font-family: "Season", serif; font-size: 26px; margin-bottom: 10px; }
+  .pair img { border-radius: 14px; border: 1px solid var(--line); }
+
+  .gcards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 40px; }
+  .gcard { border-radius: 24px; padding: 24px; overflow: hidden; }
+  .gcard img { border-radius: 12px; box-shadow: 0 20px 40px -15px rgba(30,30,80,.35); }
+
+  .ba { border-radius: 16px; box-shadow: 0 30px 70px -28px rgba(30,30,80,.45); }
+
+  /* ---------- Full-bleed bands (cover the rail) ---------- */
+  .band { position: relative; z-index: 10; }
+  .quote { padding: clamp(112px, 14vw, 176px) 0; text-align: center;
+    background: radial-gradient(50% 70% at 15% 20%, rgba(255,138,61,.6), transparent), radial-gradient(55% 75% at 90% 90%, rgba(124,131,255,.75), transparent), #F6F2FF; }
+  .quote h2 { font-size: clamp(40px, 6vw, 80px); line-height: 1.02; letter-spacing: -.02em; max-width: 16ch; margin: 24px auto 28px; font-style: italic; }
+  .quote .prose { max-width: 640px; margin: 0 auto; }
+  .quote .prose p { margin-inline: auto; color: #3B3F4C; }
+
+  .outcome { background: var(--paper); padding: 24px 0 0; }
+  .outcome .panel { border-radius: 32px; overflow: hidden; color: #fff; padding: 96px clamp(24px,6vw,80px) 112px; position: relative; text-align: center;
+    background: radial-gradient(75% 70% at 50% 115%, rgba(124,131,255,.9), rgba(75,79,196,.45) 50%, transparent), radial-gradient(40% 40% at 90% 0%, rgba(255,138,61,.35), transparent), var(--night); --grain:.5; --grain-blend: overlay; }
+  .outcome .eyebrow { color: #C9CBFF; }
+  .outcome h2 { font-size: clamp(38px, 5vw, 60px); line-height: 1.04; max-width: 20ch; margin: 16px auto 20px; }
+  .outcome .sub { color: #C9CBFF; font-size: 18px; line-height: 1.55; max-width: 56ch; margin: 0 auto 64px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: left; }
+  .stats > div { border-left: 1px solid rgba(255,255,255,.16); padding-left: 24px; }
+  .stats .v { font-size: clamp(64px, 8vw, 120px); line-height: 1; letter-spacing: -.03em; text-shadow: 0 0 40px rgba(124,124,255,.8); }
+  .stats .l { color: #C9CBFF; font-size: 16px; line-height: 1.45; margin-top: 10px; max-width: 24ch; }
+  .orbit { position: absolute; left: 50%; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; transform: translateX(-50%); pointer-events: none; z-index: 0 !important; }
+  .shipped { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; }
+  .shipped img { border-radius: 12px; aspect-ratio: 4/3; object-fit: cover; width: 100%; border: 1px solid var(--line); transition: transform .3s; }
+  .shipped img:hover { transform: translateY(-4px); }
+
+  /* ---------- Lessons (Night rows) ---------- */
+  .lessons li { list-style: none; display: grid; grid-template-columns: 48px 1fr 1fr; gap: 32px; align-items: baseline; padding: 32px 0; border-bottom: 1px solid var(--line); }
+  .lessons li:first-child { border-top: 1px solid var(--line); }
+  .lessons .n { font-size: 32px; font-style: italic; color: var(--orange); }
+  .lessons h4 { font-family: "Season", serif; font-weight: 400; font-size: clamp(26px, 2.8vw, 36px); line-height: 1.1; }
+  .lessons p { font-size: 17px; line-height: 1.55; color: var(--mute); }
+  .next { display: flex; justify-content: space-between; align-items: end; padding: 96px 0 160px; text-decoration: none; }
+  .next .serif { font-size: clamp(48px, 8vw, 112px); line-height: .9; letter-spacing: -.03em; }
+  .next:hover .serif { color: var(--blue); }
+
+  @media (max-width: 1024px) {
+    .hero .grid, .intro, .body { grid-template-columns: 1fr; }
+    .rail, .rail-col { display: none; }
+    .intro { padding-top: 72px; }
+  }
+  @media (max-width: 760px) {
+    .tldr, .insights, .pair, .gcards, .stats, .lessons li { grid-template-columns: 1fr; }
+    .stats { gap: 36px; } .shipped { grid-template-columns: 1fr 1fr; }
+    .lessons li { gap: 8px; }
+    .chap { padding-top: 88px; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<!-- HERO: the 10-second zone -->
+<header class="hero grain">
+  <div class="wrap">
+    <div class="top"><span class="eyebrow">Pawa IT · Marketing website</span><span class="eyebrow mute">[ 08.2024 ] · Interface design</span></div>
+    <div class="grid">
+      <div class="reveal">
+        <h1 class="serif">Repositioning Pawa IT for the AI era</h1>
+        <div class="proof"><span class="serif">+28%</span><p>weekly visits in two months, beating our 20% target. Plus 4 AI-focused events from the new funnel.</p></div>
+      </div>
+      <dl class="meta reveal">
+        <div><dt>Role</dt><dd>Product Designer (solo)</dd></div>
+        <div><dt>Research</dt><dd>UX Research (solo)</dd></div>
+        <div><dt>Timeline</dt><dd>Aug – Nov 2024 · 3 months</dd></div>
+        <div><dt>Type</dt><dd>Web · B2B · Marketing site</dd></div>
+        <div><dt>Status</dt><dd><a href="https://pawait.africa/" target="_blank" rel="noopener">Live ↗ See live</a></dd></div>
+      </dl>
+    </div>
+    <div class="stage reveal"><img src="/images/work/pawa-website/pawa-hero.webp" alt="A laptop mockup showing the redesigned Pawa IT website" width="1280" height="720"></div>
+  </div>
+</header>
+
+<!-- INTRO + TL;DR -->
+<div class="wrap">
+  <section class="intro">
+    <div class="rail-col"><span class="eyebrow">Overview</span></div>
+    <div>
+      <div class="prose reveal">
+        <p>Pawa IT had moved beyond cloud services into AI and machine learning. Its website hadn’t. The messaging felt dated, navigation buried the solutions that mattered, and nothing spoke to the C-level buyers driving digital transformation.</p>
+        <p>As the only designer, I spent three months redesigning the site end-to-end, working closely with the Head of Marketing. I rebuilt the information architecture, refreshed the brand, and designed a content system that steers executives toward demos, events and core solutions.</p>
+      </div>
+      <div class="tldr">
+        <article class="card reveal"><div class="swatch grain" style="background:radial-gradient(90% 100% at 20% 10%,#FFB27A,transparent),#FFE3CF"></div><h3 class="serif">Problem</h3><p>The business had <b>shifted to AI, but the website hadn’t</b>. Executives couldn’t find the solutions Pawa most wanted to sell.</p></article>
+        <article class="card reveal"><div class="swatch grain" style="background:radial-gradient(90% 100% at 20% 10%,#8E92FF,transparent),#E4E3FF"></div><h3 class="serif">What I did</h3><p>Rebuilt the site around <b>three clear pillars and a mega menu</b>, designed <b>modular bento blocks</b> marketing can reuse, and refreshed the brand with a <b>custom illustration system</b>.</p></article>
+        <article class="card reveal"><div class="swatch grain" style="background:radial-gradient(90% 100% at 20% 10%,#5FC49A,transparent),#DDF5EA"></div><h3 class="serif">Results</h3><p><b>+28% weekly visits</b> in two months (target was +20%), <b>4 AI-focused events</b> and more demo requests.</p></article>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Sticky chapter rail -->
+<aside class="rail" id="rail" aria-label="Chapters">
+  <div class="bignum serif" id="bignum">01</div>
+  <nav id="toc">
+    <a href="#problem"><span>01</span>The problem</a>
+    <a href="#found"><span>02</span>What I found</a>
+    <a href="#d1"><span>D1</span>Organise by intent</a>
+    <a href="#d2"><span>D2</span>A reusable system</a>
+    <a href="#d3"><span>D3</span>An AI identity</a>
+    <a href="#tradeoff"><span>03</span>The tradeoff</a>
+    <a href="#outcome"><span>04</span>Outcome</a>
+    <a href="#lessons"><span>05</span>What I learned</a>
+  </nav>
+</aside>
+
+<div class="wrap body">
+  <div class="rail-col"></div>
+  <main>
+    <section class="chap" id="problem" data-n="01">
+      <div class="head reveal"><span class="eyebrow">01 · The problem</span><h2 class="serif">The business had moved on to AI. The website hadn’t.</h2></div>
+      <div class="prose reveal">
+        <p>I’d used the Pawa IT website for years, and watched it fall behind the company. On paper, Pawa had shifted decisively toward AI. <b>On the site, that shift was nowhere to be found.</b></p>
+        <p>Content was scattered, the visuals felt dated, and the navigation didn’t guide executives to demos, events or the solutions the business cared about most.</p>
+      </div>
+      <figure class="frame peach grain reveal">
+        <img src="/images/work/pawa-website/homepage-before.webp" alt="The Pawa IT homepage before the redesign" width="1920" height="1080">
+        <figcaption><b>Before ·</b> A cloud reseller’s homepage, with AI nowhere in sight</figcaption>
+      </figure>
+    </section>
+
+    <section class="chap" id="found" data-n="02">
+      <div class="head reveal"><span class="eyebrow">02 · What I found</span><h2 class="serif">The offerings were there. Nobody could find them.</h2></div>
+      <div class="prose reveal"><p>I started by agreeing goals, success metrics and constraints with the Head of Marketing. Then I audited our analytics, studied 6–8 leading cloud and AI companies, and ran a heuristic review of our own site. Three findings shaped everything that followed:</p></div>
+      <div class="insights" style="margin-top:32px">
+        <div class="card reveal"><span class="n serif">01</span><p><b>Execs decide in seconds</b>Market leaders open with one sharp, executive-level value proposition and a clear path to a demo. We didn’t.</p></div>
+        <div class="card reveal"><span class="n serif">02</span><p><b>High-value pages were buried</b>Vague labels like “Our Cloud Solution Pillars” hid them. Discoverability was the most severe issue.</p></div>
+        <div class="card reveal"><span class="n serif">03</span><p><b>Broken on mobile, light on trust</b>The layout broke on phones, and there were few testimonials or case studies to earn a buyer’s trust.</p></div>
+      </div>
+      <figure class="reveal"><img class="shot" src="/images/work/pawa-website/stakeholders-goal-map.webp" alt="Goals, success metrics and constraints agreed with the Head of Marketing" loading="lazy"><figcaption><b>Goal map ·</b> Agreed before any pixels: reposition around AI, grow traffic 20%, and drive demos and events</figcaption></figure>
+      <figure class="reveal"><img class="shot" src="/images/work/pawa-website/heuristic-findings.webp" alt="Heuristic review findings with severity ratings" loading="lazy"><figcaption><b>Heuristic review ·</b> Discoverability and mobile layout were the most severe issues</figcaption></figure>
+    </section>
+
+    <section class="chap" id="d1" data-n="D1">
+      <div class="head reveal"><span class="eyebrow">Decision 1</span><h2 class="serif">Organise by what buyers want, not by marketing campaigns</h2></div>
+      <div class="prose reveal">
+        <p>The old menu mixed products, solution “pillars” and campaign pages (“Get Google Workspace Today!”) into four vague sections. An executive asking “what do you actually offer?” had to dig.</p>
+        <p>I reorganised the site around visitor intent: <b>three clear pillars (Products, Solutions and Resources)</b>, with About, Support and Careers alongside. Solutions and Resources are CMS-managed, so marketing can grow them without touching the navigation.</p>
+        <p>Then I designed a mega menu that shows each pillar’s full range in one view, so every offering is one hover away.</p>
+      </div>
+      <figure class="reveal">
+        <div class="pair">
+          <div><div class="lbl">Before</div><img src="/images/work/pawa-website/sitemap-before.webp" alt="Sitemap before" loading="lazy"></div>
+          <div><div class="lbl">After</div><img src="/images/work/pawa-website/sitemap-after.webp" alt="Sitemap after" loading="lazy"></div>
+        </div>
+        <figcaption><b>Before → After ·</b> Marketing-led labels became intent-led pillars</figcaption>
+      </figure>
+      <figure class="frame lav grain reveal">
+        <img src="/images/work/pawa-website/mega-menu-interaction.webp" alt="Prototype of the mega menu opening on hover" loading="lazy">
+        <figcaption><b>Mega menu prototype ·</b> Motion and keyboard navigation were designed in from the start, not bolted on</figcaption>
+      </figure>
+    </section>
+
+    <section class="chap" id="d2" data-n="D2">
+      <div class="head reveal"><span class="eyebrow">Decision 2</span><h2 class="serif">Design a system marketing can use without me</h2></div>
+      <div class="prose reveal">
+        <p>Pawa runs frequent campaigns and events. If every new page needed a designer, the site would go stale again within months.</p>
+        <p>So instead of designing pages one by one, <b>I designed a modular bento-grid system</b>. Marketing can mix and match its blocks for campaigns, product pages and events. I handed it off with component specs, design tokens and accessibility notes so engineering could build each block once and reuse it everywhere.</p>
+      </div>
+      <div class="gcards">
+        <div class="gcard grain reveal" style="background:radial-gradient(90% 70% at 50% 0%,#FF9A5C,transparent),#FFD9C2"><img src="/images/work/pawa-website/solutions-around-your-needs.webp" alt="Solutions section built from bento blocks" loading="lazy"></div>
+        <div class="gcard grain reveal" style="background:radial-gradient(90% 70% at 50% 0%,#5FC49A,transparent),#D8F2E6"><img src="/images/work/pawa-website/testimonials.webp" alt="Testimonials and client logos section" loading="lazy"></div>
+        <div class="gcard grain reveal" style="background:radial-gradient(90% 70% at 50% 0%,#8C8FFF,transparent),#DCDAFF"><img src="/images/work/pawa-website/pricing-1.webp" alt="Service pricing cards" loading="lazy"></div>
+        <div class="gcard grain reveal" style="background:radial-gradient(90% 70% at 50% 0%,#FFB59A,transparent),#FCE6DC"><img src="/images/work/pawa-website/pricing-2.webp" alt="Implementation estimate pricing cards" loading="lazy"></div>
+      </div>
+      <figcaption><b>Bento blocks ·</b> The same building blocks power solutions, social proof and pricing</figcaption>
+    </section>
+
+    <section class="chap" id="d3" data-n="D3">
+      <div class="head reveal"><span class="eyebrow">Decision 3</span><h2 class="serif">Build an identity that looks like an AI company</h2></div>
+      <div class="prose reveal">
+        <p>The old visuals were dated and generic, and we had very few brand assets to work with. To be taken seriously as an AI partner, Pawa needed its own visual language.</p>
+        <p>I built an <b>icon and technical-illustration system from scratch</b> in Figma. I also designed a dynamic node-animation hero that reads as “connected, intelligent” before anyone reads a word.</p>
+      </div>
+      <figure class="frame dusk grain reveal">
+        <div class="pair">
+          <img src="/images/work/pawa-website/enhance-learning-collab.webp" alt="Custom illustrations on a learning and collaboration section" loading="lazy">
+          <img src="/images/work/pawa-website/why-work-w-gws.webp" alt="Custom illustrations on a Google Workspace section" loading="lazy">
+          <img src="/images/work/pawa-website/how-different.webp" alt="Custom illustrations on a differentiators section" loading="lazy">
+          <img src="/images/work/pawa-website/bdr.webp" alt="Custom illustrations on a backup and disaster recovery section" loading="lazy">
+        </div>
+        <figcaption><b>Illustration system ·</b> One visual language across every product page</figcaption>
+      </figure>
+      <figure class="reveal">
+        <div class="ba">
+          <img src="/images/work/pawa-website/homepage-before.webp" alt="Homepage before the redesign" loading="lazy">
+          <div class="ba-after"><img src="/images/work/pawa-website/homepage-after.webp" alt="Homepage after the redesign, with an animated node hero" loading="lazy"></div>
+          <div class="ba-handle"></div><span class="ba-tag l">Before</span><span class="ba-tag r">After</span>
+        </div>
+        <figcaption><b>Homepage, before → after ·</b> Drag to compare. From a generic illustration to an animated, ownable hero</figcaption>
+      </figure>
+    </section>
+  </main>
+</div>
+
+<!-- Full-bleed: tradeoff -->
+<section class="band quote grain" id="tradeoff" data-n="03">
+  <div class="wrap reveal">
+    <span class="eyebrow">03 · The tradeoff</span>
+    <h2 class="serif">Speed over research depth, then checked against real data</h2>
+    <div class="prose">
+      <p>As a solo designer on a fixed timeline, I chose fast internal validation over formal user testing, and planned to lean on analytics after launch.</p>
+      <p>Before launch, I ran quick usability sessions and stakeholder walkthroughs on the mega menu, the event flow and the hero message. The fixes were small but sharp: <b>simpler menu labels, tighter CTA copy and shorter event forms.</b> After launch, I tracked analytics against our goals and lined up A/B tests for what was still uncertain.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Full-bleed: outcome -->
+<section class="band outcome" id="outcome" data-n="04">
+  <div class="wrap">
+    <div class="panel grain reveal">
+      <span class="orbit" style="width:832px;height:520px;bottom:-300px"></span>
+      <span class="orbit" style="width:1216px;height:760px;bottom:-440px"></span>
+      <span class="orbit" style="width:1600px;height:1000px;bottom:-580px"></span>
+      <span class="eyebrow">04 · Outcome</span>
+      <h2 class="serif">More visits, more events, and a clearer story</h2>
+      <p class="sub">The relaunch beat its traffic target, and stakeholders and enterprise clients described the new site as clearer and more professional.</p>
+      <div class="stats">
+        <div><div class="v serif" data-count="28" data-prefix="+" data-suffix="%">+28%</div><div class="l">weekly visits within 2 months, against a +20% target</div></div>
+        <div><div class="v serif" data-count="4">4</div><div class="l">AI-focused events generated through the new funnel</div></div>
+        <div><div class="v serif">1</div><div class="l">designer, from discovery to dev-ready handoff</div></div>
+      </div>
+    </div>
+    <figure class="reveal">
+      <div class="shipped">
+        <img src="/images/work/pawa-website/mobile-workforce.webp" alt="Mobile device management page" loading="lazy">
+        <img src="/images/work/pawa-website/gws-for-business.webp" alt="Google Workspace for Business page" loading="lazy">
+        <img src="/images/work/pawa-website/chromebooks.webp" alt="Google Chromebooks page" loading="lazy">
+        <img src="/images/work/pawa-website/about-timeline.webp" alt="About page with an interactive timeline" loading="lazy">
+        <img src="/images/work/pawa-website/404.webp" alt="404 page" loading="lazy">
+      </div>
+      <figcaption><b>Shipped pages ·</b> Each product gets its own animated, illustrated hero</figcaption>
+    </figure>
+  </div>
+</section>
+
+<div class="wrap body">
+  <div class="rail-col"></div>
+  <main>
+    <section class="chap" id="lessons" data-n="05">
+      <div class="head reveal"><span class="eyebrow">05 · What I learned</span><h2 class="serif">What I’m taking with me</h2></div>
+      <ol class="lessons">
+        <li class="reveal"><span class="n serif">i</span><h4>Positioning is an IA problem first</h4><p>The rebrand only landed because the structure told the same story: AI and solutions first, everything else one hover away.</p></li>
+        <li class="reveal"><span class="n serif">ii</span><h4>Design for whoever maintains it</h4><p>The bento system mattered as much as any single page. It’s what keeps the site fresh long after handoff.</p></li>
+        <li class="reveal"><span class="n serif">iii</span><h4>Light validation still pays off</h4><p>A few internal sessions changed labels, CTAs and forms. On a tight timeline, small tests beat no tests.</p></li>
+      </ol>
+      <a class="next" href="#"><span class="eyebrow mute">Next case study</span><span class="serif">Bigstore →</span></a>
+    </section>
+  </main>
+</div>
+
+<nav class="proto-switch" aria-label="Prototype directions">
+  <a href="/prototypes/pawa/master.html" aria-current="page">Master</a><a href="/prototypes/pawa/aurora.html">A</a><a href="/prototypes/pawa/night.html">B</a><a href="/prototypes/pawa/editorial.html">C</a>
+</nav>
+<script src="/prototypes/pawa/shared.js"></script>
+<script>
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Progress bar
+  const bar = document.getElementById("progress");
+  // Sticky rail: fixed to the viewport, aligned to the page grid, visible only over the chapters
+  const rail = document.getElementById("rail");
+  const big = document.getElementById("bignum");
+  const links = [...document.querySelectorAll("#toc a")];
+  const chaps = [...document.querySelectorAll(".chap[data-n], .band[data-n]")];
+  const anchor = document.querySelector(".body");
+  const desktop = matchMedia("(min-width: 1025px)");
+
+  let frame = 0;
+  function update() {
+    frame = 0;
+    const h = document.documentElement;
+    bar.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)})`;
+
+    let cur = chaps[0];
+    for (const c of chaps) if (c.getBoundingClientRect().top < innerHeight * 0.45) cur = c;
+    const n = cur.dataset.n;
+    if (big.dataset.n !== n) {
+      big.dataset.n = n; big.style.opacity = 0;
+      setTimeout(() => { big.textContent = n; big.style.opacity = 1; }, 150);
+    }
+    links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + cur.id));
+
+    const start = chaps[0].getBoundingClientRect().top;
+    const end = chaps[chaps.length - 1].getBoundingClientRect().bottom;
+    rail.style.left = anchor.getBoundingClientRect().left + "px";
+    rail.classList.toggle("on", desktop.matches && start < innerHeight * 0.5 && end > innerHeight * 0.5);
+  }
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", schedule);
+  update();
+
+  // Count-up numbers
+  const cio = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting || reduce) return; cio.unobserve(e.target);
+    const el = e.target, to = +el.dataset.count, pre = el.dataset.prefix || "", suf = el.dataset.suffix || "", t0 = performance.now();
+    (function tick(t) { const k = Math.min(1, (t - t0) / 1400), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = pre + v + suf; if (k < 1) requestAnimationFrame(tick); })(t0);
+  }), { threshold: .6 });
+  document.querySelectorAll("[data-count]").forEach((el) => cio.observe(el));
+</script>
+</body>
+</html>
