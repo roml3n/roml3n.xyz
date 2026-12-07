@@ -42,8 +42,12 @@ export default function ScrollProgress() {
     <div
       ref={bar}
       aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-[10000] h-[2px] w-full origin-left bg-mainblue shadow-[0_0_12px_2px_rgba(0,0,255,0.55)]"
-      style={{ transform: "scaleX(0)", opacity: 0 }}
+      className="pointer-events-none fixed left-0 top-0 z-[10000] h-[2px] w-full origin-left shadow-[0_0_6px_rgba(0,0,255,0.22)]"
+      style={{
+        transform: "scaleX(0)",
+        opacity: 0,
+        background: "linear-gradient(90deg, #0000FF, #8E92FF 60%, #FFB59A)",
+      }}
     />
   );
 }
