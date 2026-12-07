@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
     // first time, then cached.
     formats: ["image/avif", "image/webp"],
   },
+  // Static case study prototypes live in public/prototypes; serve their index pages.
+  async rewrites() {
+    return [{ source: "/prototypes/pawa", destination: "/prototypes/pawa/index.html" }];
+  },
 };
 
 export default nextConfig;
