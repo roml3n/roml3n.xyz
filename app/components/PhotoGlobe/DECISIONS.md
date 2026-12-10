@@ -392,3 +392,15 @@ Reason:
 The print should read as a physical object under one light: thickness from
 real geometry, gloss vs matte from specular vs diffuse only, and wear that
 stays the same between visits instead of randomizing on each render.
+
+---
+
+Desktop shows the lightbox card at 1.2x its design size
+(`DESKTOP_CARD_SCALE`), still capped by the viewport height. The print has
+4-unit rounded corners (each worn to a slightly different radius) and the
+photo window has 2-unit corners. Wear is more legible: chips are deeper and
+show a darker fibre lip, and each crease gets a splintered hairline branch.
+
+Reason:
+At design size the card felt small on large screens, and the first wear
+pass was too faint to read as an old print at normal viewing distance.

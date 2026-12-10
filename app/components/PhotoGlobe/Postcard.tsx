@@ -64,10 +64,15 @@ export const CARD_W = 512;
 export const CARD_H = 586;
 export const CARD_IMAGE_PAD = 16;
 export const CARD_IMG_H = 467;
+/** Desktop lightbox shows the card a touch larger than its design size. */
+export const DESKTOP_CARD_SCALE = 1.2;
 const CARD_IMAGE_PAD_MIN = 1;
 const CARD_IMAGE_GAP = 16;
 /** Caption block at scale 1: three 18px rows with two 8px gaps. */
 const CAPTION_ROWS_H = 3 * 18;
+/** Corner radius of the print and of the photo window, in card units. */
+const CARD_RADIUS = 4;
+const PHOTO_RADIUS = 2;
 /** Thickness of the print, in card units (instant-film stock is chunky). */
 const CARD_THICKNESS = 6;
 
@@ -236,6 +241,9 @@ interface Wear {
   back: string;
   creases: Crease[];
   creasesMirrored: Crease[];
+  /** Inner outline of each chip, drawn as exposed paper fibre. */
+  chips: string[];
+  chipsMirrored: string[];
 }
 
 function makeWear(id: string, w: number, h: number): Wear {
@@ -247,9 +255,10 @@ function makeWear(id: string, w: number, h: number): Wear {
 
   // Walk the outline clockwise. Corners get a little rounding from
   // handling; each edge may get a chip or two.
+  const chipLines: Pt[][] = [];
   const chips = (from: Pt, to: Pt, inward: Pt) => {
     const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const count = rand() < 0.35 ? 0 : rand() < 0.7 ? 1 : 2;
+    const count = rand() < 0.15 ? 0 : rand() < 0.55 ? 1 : 2;
     const ts = Array.from({ length: count }, () => r(0.1, 0.9)).sort(
       (x, y) => x - y,
     );
@@ -257,33 +266,50 @@ function makeWear(id: string, w: number, h: number): Wear {
     const uy = (to[1] - from[1]) / len;
 
     for (const t of ts) {
-      const width = r(5, 16);
-      const depth = r(1.6, 4);
+      const width = r(7, 20);
+      const depth = r(2.4, 5.2);
       const mid = t * len;
       const at = (s: number, d: number): Pt => [
         from[0] + ux * s + inward[0] * d,
         from[1] + uy * s + inward[1] * d,
       ];
 
-      pts.push(at(mid - width / 2, 0));
-      pts.push(at(mid - width * r(0.1, 0.3), depth * r(0.6, 1)));
-      pts.push(at(mid + width * r(0, 0.2), depth));
-      pts.push(at(mid + width / 2, 0));
+      const chip: Pt[] = [
+        at(mid - width / 2, 0),
+        at(mid - width * r(0.1, 0.3), depth * r(0.6, 1)),
+        at(mid + width * r(0, 0.2), depth),
+        at(mid + width / 2, 0),
+      ];
+
+      pts.push(...chip);
+      chipLines.push(chip);
+    }
+  };
+
+  // Rounded corners (CARD_RADIUS), each a little worn: a slightly
+  // different radius and a wobble so no two corners match.
+  const corner = (cx: number, cy: number, from: number) => {
+    const radius = CARD_RADIUS + r(-0.4, 1.4);
+    const steps = 6;
+
+    for (let i = 0; i <= steps; i++) {
+      const theta = from + (i / steps) * (Math.PI / 2);
+      const wobble = i > 0 && i < steps ? r(-0.35, 0.2) : 0;
+      pts.push([
+        cx + (radius + wobble) * Math.cos(theta),
+        cy + (radius + wobble) * Math.sin(theta),
+      ]);
     }
   };
 
   // Top-left corner → top edge → top-right → right edge → …
-  pts.push([0, r(1.2, 3.4)]);
-  pts.push([r(1.2, 3.4), 0]);
+  corner(CARD_RADIUS, CARD_RADIUS, Math.PI);
   chips([0, 0], [w, 0], [0, 1]);
-  pts.push([w - r(1.2, 3.4), 0]);
-  pts.push([w, r(1.2, 3.4)]);
+  corner(w - CARD_RADIUS, CARD_RADIUS, Math.PI * 1.5);
   chips([w, 0], [w, h], [-1, 0]);
-  pts.push([w, h - r(1.2, 3.4)]);
-  pts.push([w - r(1.2, 3.4), h]);
+  corner(w - CARD_RADIUS, h - CARD_RADIUS, 0);
   chips([w, h], [0, h], [0, -1]);
-  pts.push([r(1.2, 3.4), h]);
-  pts.push([0, h - r(1.2, 3.4)]);
+  corner(CARD_RADIUS, h - CARD_RADIUS, Math.PI / 2);
   chips([0, h], [0, 0], [1, 0]);
 
   const toPoly = (list: Pt[]) =>
@@ -292,7 +318,7 @@ function makeWear(id: string, w: number, h: number): Wear {
   // One or two creases, starting at an edge near a corner and running
   // inward on a slight curve — where a print gets bent in a wallet.
   const creasePts: [Pt, Pt, Pt][] = [];
-  const creaseCount = rand() < 0.45 ? 1 : 2;
+  const creaseCount = rand() < 0.3 ? 1 : 2;
 
   for (let i = 0; i < creaseCount; i++) {
     const cornerIndex = Math.floor(rand() * 4);
@@ -320,6 +346,25 @@ function makeWear(id: string, w: number, h: number): Wear {
     ];
 
     creasePts.push([start, ctrl, end]);
+
+    // A short hairline branching off, the way gloss cracks splinter.
+    const t = r(0.4, 0.7);
+    const u = 1 - t;
+    const fork: Pt = [
+      u * u * start[0] + 2 * u * t * ctrl[0] + t * t * end[0],
+      u * u * start[1] + 2 * u * t * ctrl[1] + t * t * end[1],
+    ];
+    const side = rand() < 0.5 ? 1 : -1;
+    const bl = r(8, 20);
+    const bx = (vx / vl) * 0.55 - side * (vy / vl) * 0.85;
+    const by = (vy / vl) * 0.55 + side * (vx / vl) * 0.85;
+    const branchEnd: Pt = [fork[0] + bx * bl, fork[1] + by * bl];
+
+    creasePts.push([
+      fork,
+      [(fork[0] + branchEnd[0]) / 2 + r(-2, 2), (fork[1] + branchEnd[1]) / 2 + r(-2, 2)],
+      branchEnd,
+    ]);
   }
 
   const toPath = ([a, c, b]: [Pt, Pt, Pt]): Crease => ({
@@ -327,8 +372,13 @@ function makeWear(id: string, w: number, h: number): Wear {
   });
   const mirrorX = (list: Pt[]): Pt[] => list.map(([x, y]) => [w - x, y]);
 
+  const toLine = (list: Pt[]) =>
+    `M${list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L")}`;
+
   return {
     back: toPoly(mirrorX(pts)),
+    chips: chipLines.map(toLine),
+    chipsMirrored: chipLines.map((c) => toLine(mirrorX(c))),
     creases: creasePts.map(toPath),
     creasesMirrored: creasePts.map(
       (c) => toPath(mirrorX(c) as [Pt, Pt, Pt]),
@@ -955,7 +1005,11 @@ export function Postcard({
             <motion.div
               aria-hidden="true"
               className="pointer-events-none absolute inset-[3px]"
-              style={{ boxShadow: castShadow, scaleX: shadowScaleX }}
+              style={{
+                borderRadius: CARD_RADIUS,
+                boxShadow: castShadow,
+                scaleX: shadowScaleX,
+              }}
             />
             <motion.div
               className="absolute inset-0"
@@ -998,7 +1052,12 @@ export function Postcard({
                     metaRevealStart={frame.captionOpacityStart}
                     metaRevealRange={frame.captionOpacityDuration}
                   />
-                  <GlossyLight light={light} creases={wear.creases} height={cardH} />
+                  <GlossyLight
+                    light={light}
+                    creases={wear.creases}
+                    chips={wear.chips}
+                    height={cardH}
+                  />
                 </div>
 
                 {/* Back: matte paper with the note and a holo stamp */}
@@ -1021,6 +1080,7 @@ export function Postcard({
                   <MatteLight
                     light={light}
                     creases={wear.creasesMirrored}
+                    chips={wear.chipsMirrored}
                     height={cardH}
                   />
                 </div>
@@ -1213,6 +1273,7 @@ function EdgeWear({ matte = false }: { matte?: boolean }) {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-[5]"
       style={{
+        borderRadius: CARD_RADIUS,
         boxShadow: [
           "inset 1px 1px 0 rgba(255,255,255,0.85)",
           "inset -1px -1px 0 rgba(60,50,35,0.14)",
@@ -1229,11 +1290,13 @@ function EdgeWear({ matte = false }: { matte?: boolean }) {
  */
 function Creases({
   creases,
+  chips,
   height,
   gloss,
   highlight,
 }: {
   creases: Crease[];
+  chips: string[];
   height: number;
   gloss: boolean;
   highlight: MotionValue<number>;
@@ -1250,16 +1313,23 @@ function Creases({
         <g key={i} fill="none" strokeLinecap="round">
           <path
             d={crease.d}
-            stroke={gloss ? "rgba(0,0,0,0.2)" : "rgba(60,50,35,0.16)"}
-            strokeWidth={gloss ? 1.1 : 1.4}
+            stroke={gloss ? "rgba(0,0,0,0.34)" : "rgba(60,50,35,0.28)"}
+            strokeWidth={gloss ? 1.4 : 1.7}
             transform="translate(0.7 0.7)"
           />
           <motion.path
             d={crease.d}
             stroke="#fff"
-            strokeWidth={gloss ? 0.9 : 1}
+            strokeWidth={gloss ? 1.1 : 1.1}
             style={{ opacity: highlight }}
           />
+        </g>
+      ))}
+      {/* Chipped edges: the torn paper core reads as a fuzzy, darker lip */}
+      {chips.map((d, i) => (
+        <g key={`chip-${i}`} fill="none" strokeLinejoin="round">
+          <path d={d} stroke="rgba(110,95,70,0.22)" strokeWidth={3} />
+          <path d={d} stroke="rgba(70,60,45,0.45)" strokeWidth={0.9} />
         </g>
       ))}
     </svg>
@@ -1270,13 +1340,15 @@ function Creases({
 function GlossyLight({
   light,
   creases,
+  chips,
   height,
 }: {
   light: HoloLight;
   creases: Crease[];
+  chips: string[];
   height: number;
 }) {
-  const creaseHighlight = useTransform(light.specOpacity, (o) => 0.45 + o * 0.5);
+  const creaseHighlight = useTransform(light.specOpacity, (o) => 0.6 + o * 0.4);
 
   return (
     <>
@@ -1326,7 +1398,13 @@ function GlossyLight({
           opacity: light.specOpacity,
         }}
       />
-      <Creases creases={creases} height={height} gloss highlight={creaseHighlight} />
+      <Creases
+        creases={creases}
+        chips={chips}
+        height={height}
+        gloss
+        highlight={creaseHighlight}
+      />
       <EdgeWear />
     </>
   );
@@ -1336,14 +1414,16 @@ function GlossyLight({
 function MatteLight({
   light,
   creases,
+  chips,
   height,
 }: {
   light: HoloLight;
   creases: Crease[];
+  chips: string[];
   height: number;
 }) {
   const sheen = useTransform(light.specOpacity, (o) => o * 0.35);
-  const creaseHighlight = useTransform(light.specOpacity, (o) => 0.25 + o * 0.3);
+  const creaseHighlight = useTransform(light.specOpacity, (o) => 0.35 + o * 0.35);
 
   return (
     <>
@@ -1357,7 +1437,13 @@ function MatteLight({
           opacity: sheen,
         }}
       />
-      <Creases creases={creases} height={height} gloss={false} highlight={creaseHighlight} />
+      <Creases
+        creases={creases}
+        chips={chips}
+        height={height}
+        gloss={false}
+        highlight={creaseHighlight}
+      />
       <EdgeWear matte />
     </>
   );
@@ -1468,7 +1554,7 @@ function OutgoingCard({
       <div
         aria-hidden="true"
         className="absolute inset-[3px]"
-        style={{ boxShadow: CARD_SHADOW }}
+        style={{ borderRadius: CARD_RADIUS, boxShadow: CARD_SHADOW }}
       />
       <div
         className={`absolute inset-0 isolate overflow-hidden ${
@@ -1554,8 +1640,8 @@ function PhotoFace({
         style={{ gap, padding: pad }}
       >
         <div
-          className="relative shrink-0 overflow-hidden rounded-[1px]"
-          style={{ height: IMG_H, borderRadius: 1 }}
+          className="relative shrink-0 overflow-hidden"
+          style={{ height: IMG_H, borderRadius: PHOTO_RADIUS }}
         >
           {hideImage ? (
             <div
@@ -1569,7 +1655,7 @@ function PhotoFace({
               fill
               draggable={false}
               className="pointer-events-none select-none object-cover"
-              sizes={`${CARD_W}px`}
+              sizes={`${Math.round(CARD_W * DESKTOP_CARD_SCALE)}px`}
             />
           )}
         </div>

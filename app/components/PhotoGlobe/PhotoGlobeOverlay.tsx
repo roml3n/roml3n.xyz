@@ -16,6 +16,7 @@ import {
   CARD_H,
   CARD_W,
   cardHeightFor,
+  DESKTOP_CARD_SCALE,
   easeOutQuart,
   getImageRectFromCardRect,
   Postcard,
@@ -111,7 +112,7 @@ function getCenterRect() {
 
   const maxHeight = window.innerHeight - 96;
   let width = Math.min(
-    isMobile ? CARD_W * 0.8 : CARD_W,
+    isMobile ? CARD_W * 0.8 : CARD_W * DESKTOP_CARD_SCALE,
     window.innerWidth - (isMobile ? 110 : 72),
     (maxHeight * CARD_W) / CARD_H,
   );
@@ -666,7 +667,7 @@ export function PhotoGlobeOverlay({
       {showFlyImage ? (
         <motion.div
           aria-hidden
-          className="pointer-events-none fixed z-20 overflow-hidden rounded-[1px] border border-black/10"
+          className="pointer-events-none fixed z-20 overflow-hidden rounded-[2px] border border-black/10"
           initial={false}
           animate={{
             ...imageTarget,
