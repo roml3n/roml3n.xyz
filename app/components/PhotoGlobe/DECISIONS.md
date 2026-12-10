@@ -340,3 +340,29 @@ Camera distance is 770px for a 315px sphere radius.
 Reason:
 The proportional reduction keeps the same front-to-rear foreshortening while
 giving the packed globe more space in the page layout.
+
+---
+
+The lightbox shows one holographic photo card instead of the two-card
+photo/note stack. The card tilts up to 9deg toward the pointer (hover),
+a touch drag, or device tilt (phones only, `(hover: none)`; iOS asks for
+motion permission on the first tap). A tap or click flips it on the Y axis
+to the note on its back. Each tap adds ±180deg in the direction it was
+tapped, so the card keeps turning instead of unwinding. Horizontal swipes
+and arrow keys still change photos, and the card always starts and closes
+photo side up. This replaces the two-track slide and the note-spread
+intro: the slide now uses one track, and the `lightboxNoteSpread` and
+`postcardStack` tunables are gone. Everything new is tuned in `holoCard`.
+
+Tilt, glare and foil are framer-motion values (springs into CSS transforms
+and gradient templates), so tilting never re-renders React. The front
+stacks a faint clear-coat sheen, a narrow rainbow foil band (multiply so it
+tints the white border, screen so it lights the photo without crushing
+shadows) and a soft-light glare that follows the light. The back is matte
+paper whose only shiny element is a perforated holo stamp.
+
+Reason:
+Matches the holographic-ticket reference: a single physical object that
+catches light as it moves, with the note as the back of the print rather
+than a second card. Tilt is disabled while the overlay's flat fly-image is
+on screen (intro and close) so the two layers stay aligned.

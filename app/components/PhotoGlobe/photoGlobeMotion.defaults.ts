@@ -1,9 +1,8 @@
 /**
  * Photo Globe motion — edit values here, then `yarn build`.
  *
- * The back note starts stacked behind the photo when the lightbox zoom begins,
- * then slides up and out to its rest pose. It runs slightly longer than the
- * zoom so it settles after the photo has landed.
+ * In the lightbox the photo is a single holographic print: it tilts with the
+ * pointer / device, shimmers while tilted, and flips to show the note.
  */
 
 export const PHOTO_GLOBE_EASE = [0.23, 1, 0.32, 1] as const;
@@ -59,18 +58,23 @@ export const photoGlobeMotionDefaults = {
     captionOpacityDuration: 0.5,
     closePeelMaskInset: 46,
   },
-  lightboxNoteSpread: {
-    /** How long the note keeps moving after the lightbox zoom has finished. */
-    finishAfterZoomSec: 0.22,
-    /** Ease-out power. 3 starts quickly and settles, like a card sliding out. */
-    spreadEasePower: 3,
-  },
-  postcardStack: {
-    stiffness: 0.195,
-    damping: 0.33,
-    backRotate: 4.5,
-    backX: 40,
-    backY: -42,
+  holoCard: {
+    /** Max tilt in degrees on each axis (hover, touch drag, device tilt). */
+    tiltMax: 9,
+    tiltStiffness: 170,
+    tiltDamping: 20,
+    /** Device rotation (deg) from the resting angle that maps to full tilt. */
+    gyroRange: 18,
+    flipStiffness: 110,
+    flipDamping: 15,
+    /** Extra scale at the midpoint of a flip, so it lifts off the table. */
+    flipLift: 0.06,
+    /** Glare opacity at rest / added at full tilt. */
+    glareBase: 0.12,
+    glareTilt: 0.55,
+    /** Rainbow foil opacity at rest / added at full tilt. */
+    foilBase: 0.05,
+    foilTilt: 0.45,
     slideDurationMs: 600,
   },
   shared: {
@@ -130,21 +134,18 @@ export type PhotoGlobeMotion = {
     captionOpacityDuration: number;
     closePeelMaskInset: number;
   };
-  lightboxNoteSpread: {
-    finishAfterZoomSec: number;
-    spreadAnimDurationSec: number;
-    spreadEasePower: number;
-    /** 0–1 on the open intro timeline where spread motion begins */
-    spreadStartLinearProgress: number;
-    /** 0–1 span on the intro timeline for the spread motion */
-    spreadAnimLinearLength: number;
-  };
-  postcardStack: {
-    stiffness: number;
-    damping: number;
-    backRotate: number;
-    backX: number;
-    backY: number;
+  holoCard: {
+    tiltMax: number;
+    tiltStiffness: number;
+    tiltDamping: number;
+    gyroRange: number;
+    flipStiffness: number;
+    flipDamping: number;
+    flipLift: number;
+    glareBase: number;
+    glareTilt: number;
+    foilBase: number;
+    foilTilt: number;
     slideDurationMs: number;
   };
   shared: {
@@ -165,13 +166,7 @@ export type PhotoGlobeMotionInput = {
     "photoFadeOutDelay"
   >;
   lightboxFrame: PhotoGlobeMotion["lightboxFrame"];
-  lightboxNoteSpread: Omit<
-    PhotoGlobeMotion["lightboxNoteSpread"],
-    | "spreadAnimDurationSec"
-    | "spreadStartLinearProgress"
-    | "spreadAnimLinearLength"
-  >;
-  postcardStack: PhotoGlobeMotion["postcardStack"];
+  holoCard: PhotoGlobeMotion["holoCard"];
   shared: PhotoGlobeMotion["shared"];
 };
 
@@ -182,11 +177,6 @@ export function buildPhotoGlobeMotion(raw: PhotoGlobeMotionInput): PhotoGlobeMot
   const introTotalSec = openIntroTimelineMs / 1000;
   const photoLandTimeSec = raw.lightboxOpen.photoFlyDuration;
   const photoLandAtTimelineProgress = photoLandTimeSec / introTotalSec;
-
-  /** Spread begins with the zoom and keeps going a little after it lands. */
-  const spreadAnimDurationSec = introTotalSec + raw.lightboxNoteSpread.finishAfterZoomSec;
-  const spreadStartLinearProgress = 0;
-  const spreadAnimLinearLength = spreadAnimDurationSec / introTotalSec;
 
   return {
     ...raw,
@@ -203,12 +193,6 @@ export function buildPhotoGlobeMotion(raw: PhotoGlobeMotionInput): PhotoGlobeMot
         raw.lightboxClose.photoReturnDuration -
           raw.lightboxClose.photoFadeOutDuration,
       ),
-    },
-    lightboxNoteSpread: {
-      ...raw.lightboxNoteSpread,
-      spreadAnimDurationSec,
-      spreadStartLinearProgress,
-      spreadAnimLinearLength,
     },
   };
 }

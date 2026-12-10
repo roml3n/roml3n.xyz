@@ -728,7 +728,8 @@ export function PhotoGlobeOverlay({
           aria-hidden="true"
           className="pointer-events-none flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-6 text-center font-montreal text-lg leading-6 text-white"
         >
-          <span>Click or flick to swap cards.</span>
+          <span className="md:hidden">Tilt it. Tap to flip.</span>
+          <span className="hidden md:inline">Hover to tilt, click to flip.</span>
           <span className="hidden items-center gap-1.5 md:flex">
             Hit
             <span className="flex items-center gap-1">
