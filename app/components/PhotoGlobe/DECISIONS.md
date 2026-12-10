@@ -366,3 +366,29 @@ Matches the holographic-ticket reference: a single physical object that
 catches light as it moves, with the note as the back of the print rather
 than a second card. Tilt is disabled while the overlay's flat fly-image is
 on screen (intro and close) so the two layers stay aligned.
+
+---
+
+The holo print is a 6-unit-thick slab, not a plane. The front and back sit
+±3 units on Z, and four paper-core strips stand between them, so the edge
+shows mid-flip and at a tilt. Tilt max is now 12deg so the edge reads.
+Lighting is one fixed key light (up-left, toward the viewer): each face gets
+Lambert shading from its tilted normal. The glossy front adds a specular
+hotspot placed where the gloss mirrors that light to the eye (half-vector
+minus normal), brightening as they align, plus a soft room-reflection
+sweep. The matte back gets diffuse light and a dull broad sheen only. The
+cast shadow sits outside the 3D stack, narrowing edge-on and spreading as
+the card lifts mid-flip.
+
+Age is generated per photo id (seeded): a clip-path outline with nibbled
+corners and 0–2 shallow chips per edge (mirrored on the back), 1–2 creases
+that crack white on the gloss and dent on the matte, and warm grime plus a
+light-side rim at the edges. Small cards (mobile) boost the caption and the
+frame by the same sqrt falloff, and the card grows to fit
+(`cardHeightFor`). The overlay sizes the card with the same function, so
+the caption no longer spills past the bottom edge.
+
+Reason:
+The print should read as a physical object under one light: thickness from
+real geometry, gloss vs matte from specular vs diffuse only, and wear that
+stays the same between visits instead of randomizing on each render.

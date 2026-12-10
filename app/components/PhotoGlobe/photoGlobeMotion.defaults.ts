@@ -60,7 +60,7 @@ export const photoGlobeMotionDefaults = {
   },
   holoCard: {
     /** Max tilt in degrees on each axis (hover, touch drag, device tilt). */
-    tiltMax: 9,
+    tiltMax: 12,
     tiltStiffness: 170,
     tiltDamping: 20,
     /** Device rotation (deg) from the resting angle that maps to full tilt. */

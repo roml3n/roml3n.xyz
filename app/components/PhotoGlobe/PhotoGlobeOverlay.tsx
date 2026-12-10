@@ -1,7 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 
@@ -9,6 +15,7 @@ import type { PhotoMeta } from "@/app/data/photos";
 import {
   CARD_H,
   CARD_W,
+  cardHeightFor,
   easeOutQuart,
   getImageRectFromCardRect,
   Postcard,
@@ -102,12 +109,24 @@ function ArrowKeycap({ direction }: { direction: "left" | "right" }) {
 function getCenterRect() {
   const isMobile = window.innerWidth < 640;
 
-  const width = Math.min(
+  const maxHeight = window.innerHeight - 96;
+  let width = Math.min(
     isMobile ? CARD_W * 0.8 : CARD_W,
     window.innerWidth - (isMobile ? 110 : 72),
-    ((window.innerHeight - 96) * CARD_W) / CARD_H,
+    (maxHeight * CARD_W) / CARD_H,
   );
-  const height = (width * CARD_H) / CARD_W;
+  // Small cards get a taller frame (bigger caption + border), which can
+  // push past the viewport; shrink to fit, twice is enough to converge.
+  for (let i = 0; i < 2; i++) {
+    const tall = (cardHeightFor(width / CARD_W) * width) / CARD_W;
+
+    if (tall <= maxHeight) {
+      break;
+    }
+
+    width *= maxHeight / tall;
+  }
+  const height = (cardHeightFor(width / CARD_W) * width) / CARD_W;
 
   return {
     height,
@@ -210,6 +229,10 @@ export function PhotoGlobeOverlay({
   const phaseTimeoutRef = useRef<number | null>(null);
   const backdropDrag = useRef({ active: false, startX: 0, startY: 0, t: 0 });
   const [mounted, setMounted] = useState(false);
+  const [showingBack, setShowingBack] = useState(false);
+  const handleSideChange = useCallback((back: boolean) => {
+    setShowingBack(back);
+  }, []);
   const [centerRect, setCenterRect] = useState<RectSnapshot | null>(null);
   const [phase, setPhase] = useState<OverlayPhase>("opening-image");
   const [imageAtCenter, setImageAtCenter] = useState(false);
@@ -620,6 +643,7 @@ export function PhotoGlobeOverlay({
           photo={photo}
           navDirection={navDirection}
           onNavigate={phase === "open" ? onNavigate : undefined}
+          onSideChange={handleSideChange}
           open
           closing={phase === "closing-chrome"}
           hideImage={!postcardOwnsImage}
@@ -726,10 +750,22 @@ export function PhotoGlobeOverlay({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-6 text-center font-montreal text-lg leading-6 text-white"
+          className="pointer-events-none flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-6 text-center font-montreal text-base leading-6 text-white md:text-lg"
         >
-          <span className="md:hidden">Tilt it. Tap to flip.</span>
-          <span className="hidden md:inline">Hover to tilt, click to flip.</span>
+          <span className="md:hidden">
+            {showingBack
+              ? "Tap to flip back to the photo."
+              : prefersReducedMotion
+                ? "Tap to flip it over."
+                : "Tilt to catch the light. Tap to flip."}
+          </span>
+          <span className="hidden md:inline">
+            {showingBack
+              ? "Click to flip back to the photo."
+              : prefersReducedMotion
+                ? "Click to flip it over."
+                : "Move your cursor to tilt it. Click to flip it over."}
+          </span>
           <span className="hidden items-center gap-1.5 md:flex">
             Hit
             <span className="flex items-center gap-1">
@@ -737,10 +773,10 @@ export function PhotoGlobeOverlay({
               or
               <ArrowKeycap direction="right" />
             </span>
-            to cycle photos.
+            for the next photo.
           </span>
           <span className="md:hidden">
-            Swipe to browse, tap outside to close.
+            Swipe for more photos, tap outside to close.
           </span>
         </div>
       </motion.div>
