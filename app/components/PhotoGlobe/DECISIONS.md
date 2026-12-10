@@ -397,7 +397,7 @@ stays the same between visits instead of randomizing on each render.
 
 Desktop shows the lightbox card at 1.2x its design size
 (`DESKTOP_CARD_SCALE`), still capped by the viewport height. The print has
-4-unit rounded corners (each worn to a slightly different radius) and the
+8-unit rounded corners (4 at first) (each worn to a slightly different radius) and the
 photo window has 2-unit corners. Wear is more legible: chips are deeper and
 show a darker fibre lip, and each crease gets a splintered hairline branch.
 
@@ -419,3 +419,11 @@ visible focus ring, at the owner's request.
 Reason:
 The back should feel like someone scribbled on a real print with a
 ballpoint, not like set type.
+
+---
+
+The cast shadow is a solid black shape with a CSS blur filter, not a
+box-shadow. box-shadow never paints inside its own box, so once the tilted
+card stopped covering that box it showed as a lighter rectangle. The
+paper-edge strips stop short of the rounded corners so their square ends
+don't poke out mid-flip.

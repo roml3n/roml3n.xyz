@@ -86,7 +86,7 @@ const CARD_IMAGE_GAP = 16;
 /** Caption block at scale 1: three 18px rows with two 8px gaps. */
 const CAPTION_ROWS_H = 3 * 18;
 /** Corner radius of the print and of the photo window, in card units. */
-const CARD_RADIUS = 4;
+const CARD_RADIUS = 8;
 const PHOTO_RADIUS = 2;
 /** Thickness of the print, in card units (instant-film stock is chunky). */
 const CARD_THICKNESS = 3;
@@ -571,9 +571,12 @@ export function Postcard({
   const shadowY = useTransform([sy, flipLift], ([v, l]) =>
     12 - (v as number) * 6 + (l as number) * 22,
   );
-  const shadowBlur = useTransform(flipLift, (l) => 32 + l * 30);
-  const shadowAlpha = useTransform(flipLift, (l) => 0.11 - l * 0.04);
-  const castShadow = useMotionTemplate`${shadowX}px ${shadowY}px ${shadowBlur}px rgba(0,0,0,${shadowAlpha})`;
+  // A solid, blurred shape rather than box-shadow: box-shadow leaves its
+  // own box unpainted, which showed up as a light rectangle once the
+  // tilted card stopped covering it.
+  const shadowBlur = useTransform(flipLift, (l) => 14 + l * 12);
+  const shadowFilter = useMotionTemplate`blur(${shadowBlur}px)`;
+  const shadowOpacity = useTransform(flipLift, (l) => 0.2 - l * 0.07);
 
   // Paper edges: the side facing the light is lit, the other is in shade.
   // Turning the card over swaps which physical edge faces the light.
@@ -1019,11 +1022,14 @@ export function Postcard({
           >
             <motion.div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-[3px]"
+              className="pointer-events-none absolute inset-[6px] bg-black"
               style={{
                 borderRadius: CARD_RADIUS,
-                boxShadow: castShadow,
+                filter: shadowFilter,
+                opacity: shadowOpacity,
                 scaleX: shadowScaleX,
+                x: shadowX,
+                y: shadowY,
               }}
             />
             <motion.div
@@ -1133,34 +1139,37 @@ function PaperEdges({
       {/* Top: faces the light */}
       <div
         aria-hidden="true"
-        className="absolute left-0 top-0"
+        className="absolute top-0"
         style={{
           backgroundImage: coreV,
           filter: "brightness(1.04)",
           height: t,
+          left: CARD_RADIUS,
           transform: `translateY(${-t / 2}px) rotateX(90deg)`,
-          width: CARD_W,
+          width: CARD_W - CARD_RADIUS * 2,
         }}
       />
       {/* Bottom: in shade */}
       <div
         aria-hidden="true"
-        className="absolute left-0"
+        className="absolute"
         style={{
           backgroundImage: coreV,
           filter: "brightness(0.78)",
           height: t,
+          left: CARD_RADIUS,
           top: height - t / 2,
           transform: "rotateX(-90deg)",
-          width: CARD_W,
+          width: CARD_W - CARD_RADIUS * 2,
         }}
       />
       <div
         aria-hidden="true"
-        className="absolute top-0 overflow-hidden"
+        className="absolute overflow-hidden"
         style={{
           backgroundImage: core,
-          height,
+          height: height - CARD_RADIUS * 2,
+          top: CARD_RADIUS,
           left: -t / 2,
           transform: "rotateY(-90deg)",
           width: t,
@@ -1170,10 +1179,11 @@ function PaperEdges({
       </div>
       <div
         aria-hidden="true"
-        className="absolute top-0 overflow-hidden"
+        className="absolute overflow-hidden"
         style={{
           backgroundImage: core,
-          height,
+          height: height - CARD_RADIUS * 2,
+          top: CARD_RADIUS,
           left: CARD_W - t / 2,
           transform: "rotateY(90deg)",
           width: t,
