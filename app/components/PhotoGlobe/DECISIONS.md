@@ -408,12 +408,13 @@ pass was too faint to read as an old print at normal viewing distance.
 ---
 
 The note is written in Nothing You Could Do (a loose ballpoint hand) in
-blue ink, a little above the centre of the back on a slight slant, with the
-signature below it to the right. Each line is two stacked copies: a
+blue ink along the bottom of the back (above the card padding) on a slight
+slant, with the signature below it to the right; the dashed address line was
+dropped to make room. Each line is two stacked copies: a
 transparent "groove" whose text-shadows read as a pen impression (dark upper
 -left wall, lit lower-right lip), and the ink, multiplied into the paper and
 masked with noise so flecks of paper show where the ink skipped. The holo
-stamp is 80x96 (a multiple of the 8px perforation grid), shown at 1.2x
+stamp is 80x96 (a multiple of the 8px perforation grid), shown at 1.5x
 scaled from its top-right corner so it stays tucked in the corner. The card has no
 visible focus ring, at the owner's request.
 

@@ -1501,7 +1501,7 @@ function HoloStamp({
       className="absolute right-5 top-5 h-24 w-20"
       style={{
         // Grows from its top-right corner so it stays tucked in the corner.
-        transform: "rotate(3deg) scale(1.2)",
+        transform: "rotate(3deg) scale(1.5)",
         transformOrigin: "top right",
         // Perforations: a grid of holes, of which only the edge row shows
         // around the foil panel.
@@ -1803,18 +1803,15 @@ function NoteFace({
       />
       <div className="relative flex h-full w-full flex-col p-6">
         {stamp}
-        {/* Written a little above centre, on a slight slant, like a note
-            scribbled across the back of a print. */}
-        <div className="flex flex-1 flex-col justify-center pb-12 pl-3">
+        {/* Written along the bottom on a slight slant, like a note scribbled
+            across the back of a print under the stamp. */}
+        <div className="flex flex-1 flex-col justify-end px-3 pb-6">
           <div className="max-w-[84%] -rotate-[1.5deg]">
             <InkText className="text-[25px] leading-[1.75]">{note}</InkText>
             <div className="mt-2 pl-[52%]">
               <InkText className="text-[32px] leading-none">{signature}</InkText>
             </div>
           </div>
-        </div>
-        <div className="flex justify-end">
-          <div className="h-8 w-16 border-t border-dashed border-black/20" />
         </div>
       </div>
     </>
