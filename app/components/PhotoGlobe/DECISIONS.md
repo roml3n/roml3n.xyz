@@ -369,8 +369,8 @@ on screen (intro and close) so the two layers stay aligned.
 
 ---
 
-The holo print is a 6-unit-thick slab, not a plane. The front and back sit
-±3 units on Z, and four paper-core strips stand between them, so the edge
+The holo print is a 3-unit-thick slab (first 6, thinned on review), not a plane. The front and back sit
+±1.5 units on Z, and four paper-core strips stand between them, so the edge
 shows mid-flip and at a tilt. Tilt max is now 12deg so the edge reads.
 Lighting is one fixed key light (up-left, toward the viewer): each face gets
 Lambert shading from its tilted normal. The glossy front adds a specular

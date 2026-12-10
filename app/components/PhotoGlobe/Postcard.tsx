@@ -74,7 +74,7 @@ const CAPTION_ROWS_H = 3 * 18;
 const CARD_RADIUS = 4;
 const PHOTO_RADIUS = 2;
 /** Thickness of the print, in card units (instant-film stock is chunky). */
-const CARD_THICKNESS = 6;
+const CARD_THICKNESS = 3;
 
 export type PostcardChromeIntro = "off" | "active" | "done";
 
