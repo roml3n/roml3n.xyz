@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Caveat } from "next/font/google";
+import { Nothing_You_Could_Do } from "next/font/google";
 import {
   motion,
   useMotionTemplate,
@@ -25,7 +25,22 @@ import type { PhotoMeta } from "@/app/data/photos";
 
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
 
-const caveat = Caveat({ subsets: ["latin"], weight: "600", display: "swap" });
+const handwriting = Nothing_You_Could_Do({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
+
+/**
+ * Ink skips: a noise mask that lets small flecks of paper show through the
+ * ink, like a ballpoint over fibrous stock.
+ */
+const INK_SKIP_MASK = `url("data:image/svg+xml;utf8,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='11'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.8 2.45'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
+)}")`;
+/** Ballpoint blue, slightly uneven where the pen pressed harder. */
+const INK_GRADIENT =
+  "linear-gradient(100deg, #1c3a9e 0%, #23439f 30%, #1a3088 55%, #2b4cb4 80%, #1f3a98 100%)";
 
 /**
  * Paper fibre. The glossy front gets a fine, faint grain under its coating;
@@ -994,7 +1009,7 @@ export function Postcard({
             aria-label={
               backShowing ? "Turn the photo back over" : "Turn the photo over to read the note"
             }
-            className="absolute inset-0 select-none outline-none focus-visible:ring-2 focus-visible:ring-black/30"
+            className="absolute inset-0 select-none outline-none"
             style={{
               cursor: "pointer",
               perspective: 1400,
@@ -1473,7 +1488,7 @@ function HoloStamp({
   return (
     <div
       aria-hidden="true"
-      className="absolute right-5 top-5 h-20 w-16 rotate-3"
+      className="absolute right-5 top-5 h-24 w-20 rotate-3"
       style={{
         // Perforations: a grid of holes, of which only the edge row shows
         // around the foil panel.
@@ -1482,7 +1497,7 @@ function HoloStamp({
         filter: "drop-shadow(0.6px 1.2px 1.2px rgba(0,0,0,0.18))",
       }}
     >
-      <div className="absolute inset-[5px] overflow-hidden rounded-[1px]">
+      <div className="absolute inset-[6px] overflow-hidden rounded-[1px]">
         <motion.div
           className="absolute inset-0"
           style={{
@@ -1502,13 +1517,13 @@ function HoloStamp({
             }}
           />
         ) : null}
-        <div className="relative flex h-full flex-col items-center justify-between py-1.5 text-black/70">
+        <div className="relative flex h-full flex-col items-center justify-between py-2 text-black/70">
           <StampStar />
           <div className="flex w-full flex-col items-center px-0.5">
-            <span className="w-full truncate text-center font-montreal text-[7px] font-medium leading-[9px] tracking-[0.08em]">
+            <span className="w-full truncate text-center font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
               {place}
             </span>
-            <span className="font-montreal text-[7px] font-medium leading-[9px] tracking-[0.08em]">
+            <span className="font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
               {year}
             </span>
           </div>
@@ -1520,7 +1535,7 @@ function HoloStamp({
 
 function StampStar() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+    <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
       <path d="M8 0c.5 4.6 2.9 7 7.5 8-4.6 1-7 3.4-7.5 8-.5-4.6-2.9-7-7.5-8C5.1 7 7.5 4.6 8 0Z" />
     </svg>
   );
@@ -1709,6 +1724,52 @@ function PhotoFace({
   );
 }
 
+/**
+ * Handwriting pressed into the paper. Two stacked copies of the text: the
+ * groove the pen left (shadow on the upper-left wall, light catching the
+ * lower-right lip, for a light from the top left) and the ink itself,
+ * multiplied into the paper with flecks where the ink skipped.
+ */
+function InkText({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={`${handwriting.className} relative block ${className}`}>
+      <span
+        className="block"
+        style={{
+          color: "transparent",
+          textShadow:
+            "-0.5px -0.6px 0 rgba(70,60,40,0.2), 0.6px 0.8px 0.2px rgba(255,255,255,0.9)",
+        }}
+      >
+        {children}
+      </span>
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 block"
+        style={{
+          backgroundClip: "text",
+          backgroundImage: INK_GRADIENT,
+          color: "transparent",
+          filter: "blur(0.15px)",
+          maskImage: INK_SKIP_MASK,
+          mixBlendMode: "multiply",
+          opacity: 0.9,
+          WebkitBackgroundClip: "text",
+          WebkitMaskImage: INK_SKIP_MASK,
+        }}
+      >
+        {children}
+      </span>
+    </span>
+  );
+}
+
 function NoteFace({
   note,
   signature,
@@ -1727,17 +1788,19 @@ function NoteFace({
         className="pointer-events-none absolute inset-0 bg-black"
         style={{ opacity: shadow }}
       />
-      <div className="relative flex h-full w-full flex-col justify-between p-6">
+      <div className="relative flex h-full w-full flex-col p-6">
         {stamp}
-        <p
-          className={`${caveat.className} mt-6 max-w-[80%] text-2xl leading-[1.5] text-black/80`}
-        >
-          {note}
-        </p>
-        <div className="flex items-end justify-between">
-          <span className={`${caveat.className} text-3xl text-black/70`}>
-            {signature}
-          </span>
+        {/* Written a little above centre, on a slight slant, like a note
+            scribbled across the back of a print. */}
+        <div className="flex flex-1 flex-col justify-center pb-12 pl-3">
+          <div className="max-w-[84%] -rotate-[1.5deg]">
+            <InkText className="text-[25px] leading-[1.75]">{note}</InkText>
+            <div className="mt-2 pl-[52%]">
+              <InkText className="text-[32px] leading-none">{signature}</InkText>
+            </div>
+          </div>
+        </div>
+        <div className="flex justify-end">
           <div className="h-8 w-16 border-t border-dashed border-black/20" />
         </div>
       </div>

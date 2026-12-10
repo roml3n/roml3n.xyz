@@ -404,3 +404,18 @@ show a darker fibre lip, and each crease gets a splintered hairline branch.
 Reason:
 At design size the card felt small on large screens, and the first wear
 pass was too faint to read as an old print at normal viewing distance.
+
+---
+
+The note is written in Nothing You Could Do (a loose ballpoint hand) in
+blue ink, a little above the centre of the back on a slight slant, with the
+signature below it to the right. Each line is two stacked copies: a
+transparent "groove" whose text-shadows read as a pen impression (dark upper
+-left wall, lit lower-right lip), and the ink, multiplied into the paper and
+masked with noise so flecks of paper show where the ink skipped. The holo
+stamp is 80x96 (a multiple of the 8px perforation grid). The card has no
+visible focus ring, at the owner's request.
+
+Reason:
+The back should feel like someone scribbled on a real print with a
+ballpoint, not like set type.
