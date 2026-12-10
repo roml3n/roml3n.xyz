@@ -413,7 +413,8 @@ signature below it to the right. Each line is two stacked copies: a
 transparent "groove" whose text-shadows read as a pen impression (dark upper
 -left wall, lit lower-right lip), and the ink, multiplied into the paper and
 masked with noise so flecks of paper show where the ink skipped. The holo
-stamp is 80x96 (a multiple of the 8px perforation grid). The card has no
+stamp is 80x96 (a multiple of the 8px perforation grid), shown at 1.2x
+scaled from its top-right corner so it stays tucked in the corner. The card has no
 visible focus ring, at the owner's request.
 
 Reason:

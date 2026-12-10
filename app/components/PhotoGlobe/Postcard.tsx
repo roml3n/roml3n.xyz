@@ -1498,8 +1498,11 @@ function HoloStamp({
   return (
     <div
       aria-hidden="true"
-      className="absolute right-5 top-5 h-24 w-20 rotate-3"
+      className="absolute right-5 top-5 h-24 w-20"
       style={{
+        // Grows from its top-right corner so it stays tucked in the corner.
+        transform: "rotate(3deg) scale(1.2)",
+        transformOrigin: "top right",
         // Perforations: a grid of holes, of which only the edge row shows
         // around the foil panel.
         background:
