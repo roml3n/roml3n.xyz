@@ -3,6 +3,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useReducedMotion } from "framer-motion";
+
+// Mobile menu motion. The panel grows like an iOS sheet; items cascade in
+// after it starts moving. Closing is quicker than opening.
+const EASE_DRAWER = "cubic-bezier(0.32, 0.72, 0, 1)";
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+// Pill row (48px) plus the panel's 4px rim above and below it.
+const MOBILE_ROW_H = 56;
+const ITEM_DELAY_MS = 70;
+const ITEM_STAGGER_MS = 40;
 
 const formatCount = (value) => {
   if (typeof value !== "number") return undefined;
@@ -19,6 +29,7 @@ const desktopItems = [
 const Header = ({ menuCounts }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
 
   const mobileItems = useMemo(
     () => [
@@ -95,8 +106,8 @@ const Header = ({ menuCounts }) => {
   };
 
   return (
-    <header className="fixed top-4 left-1/2 z-[9999] w-[min(calc(100%-2rem),calc(90%+12px))] md:w-[min(calc(100%-2rem),calc(80%+12px),calc(80rem+12px))] -translate-x-1/2">
-      <div className="hidden items-center justify-between md:flex">
+    <header className="pointer-events-none fixed top-4 left-1/2 z-[9999] w-[min(calc(100%-2rem),calc(90%+12px))] md:w-[min(calc(100%-2rem),calc(80%+12px),calc(80rem+12px))] -translate-x-1/2">
+      <div className="pointer-events-auto hidden items-center justify-between md:flex">
         <Logo />
         <nav
           aria-label="Primary"
@@ -126,29 +137,48 @@ const Header = ({ menuCounts }) => {
       </div>
 
       <div
-        className={`mx-auto w-full max-w-[348px] rounded-[28px] transition-[background-color,backdrop-filter] duration-300 ease-out md:hidden ${
-          menuOpen
-            ? "flex flex-col gap-2 bg-[rgba(250,250,250,0.82)] p-1 backdrop-blur-[20px]"
-            : "bg-[rgba(250,250,250,0)] backdrop-blur-0"
+        className={`relative mx-auto w-full max-w-[348px] md:hidden ${
+          menuOpen ? "pointer-events-auto" : ""
         }`}
       >
-        <div className="flex items-center justify-between">
+        {/*
+          The frosted panel is a sibling of the pills, not their parent: a
+          backdrop-filter on an ancestor would stop the pills' own blur from
+          reaching the page. It reveals downward from the header row.
+        */}
+        <div
+          aria-hidden="true"
+          className="absolute -inset-1 rounded-[28px] bg-[rgba(250,250,250,0.82)] backdrop-blur-[20px]"
+          style={{
+            clipPath:
+              menuOpen || reduceMotion
+                ? "inset(0px 0px 0px 0px round 28px)"
+                : `inset(0px 0px calc(100% - ${MOBILE_ROW_H}px) 0px round 28px)`,
+            opacity: menuOpen ? 1 : 0,
+            // The fill lands fast so the growth reads as one solid sheet.
+            transition: menuOpen
+              ? `clip-path 380ms ${EASE_DRAWER}, opacity 160ms ${EASE_OUT}`
+              : `clip-path 240ms ${EASE_OUT}, opacity 240ms ${EASE_OUT}`,
+          }}
+        />
+
+        <div className="pointer-events-auto relative flex items-center justify-between">
           <Logo />
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
-            className="relative flex h-12 w-[72px] items-center justify-center rounded-full bg-[rgba(146,146,146,0.1)] backdrop-blur-[12px]"
+            className="relative flex h-12 w-[72px] items-center justify-center rounded-full bg-[rgba(146,146,146,0.1)] backdrop-blur-[12px] transition-transform duration-150 ease-out active:scale-[0.97]"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
           >
             <span
-              className={`absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-all duration-300 ease-in-out ${
+              className={`absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] ${
                 menuOpen ? "translate-y-0 rotate-45" : "-translate-y-1 rotate-0"
               }`}
               aria-hidden="true"
             />
             <span
-              className={`absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-all duration-300 ease-in-out ${
+              className={`absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] ${
                 menuOpen ? "translate-y-0 -rotate-45" : "translate-y-1 rotate-0"
               }`}
               aria-hidden="true"
@@ -156,35 +186,51 @@ const Header = ({ menuCounts }) => {
           </button>
         </div>
 
-        {menuOpen ? (
-          <nav aria-label="Primary" className="flex flex-col gap-5 px-2 pt-6 pb-4">
-            {mobileItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={(event) => handleNavClick(event, item.href)}
-                className="flex items-center gap-2.5 font-montreal text-[36px] font-medium leading-none text-fullgrey"
+        {/* Always mounted so the panel has its full height to reveal into;
+            inert and see-through while closed. */}
+        <nav
+          aria-label="Primary"
+          aria-hidden={!menuOpen}
+          inert={!menuOpen}
+          className="relative flex flex-col gap-5 px-2 pt-8 pb-4"
+        >
+          {mobileItems.map((item, index) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              onClick={(event) => handleNavClick(event, item.href)}
+              className="flex items-center gap-2.5 font-montreal text-[36px] font-medium leading-none text-fullgrey"
+              style={{
+                opacity: menuOpen ? 1 : 0,
+                transform:
+                  menuOpen || reduceMotion ? "translateY(0)" : "translateY(-8px)",
+                transitionDelay: menuOpen
+                  ? `${ITEM_DELAY_MS + index * ITEM_STAGGER_MS}ms`
+                  : "0ms",
+                transitionDuration: menuOpen ? "280ms" : "120ms",
+                transitionProperty: "opacity, transform",
+                transitionTimingFunction: EASE_OUT,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="flex size-6 shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: item.color.light }}
               >
                 <span
-                  aria-hidden="true"
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full"
-                  style={{ backgroundColor: item.color.light }}
-                >
-                  <span
-                    className="size-3 rounded-full"
-                    style={{ backgroundColor: item.color.dark }}
-                  />
+                  className="size-3 rounded-full"
+                  style={{ backgroundColor: item.color.dark }}
+                />
+              </span>
+              <span>{item.label}</span>
+              {item.meta ? (
+                <span className="font-normal text-xl tracking-[0.2px] text-darkgrey opacity-60">
+                  [ {item.meta} ]
                 </span>
-                <span>{item.label}</span>
-                {item.meta ? (
-                  <span className="font-normal text-xl tracking-[0.2px] text-darkgrey opacity-60">
-                    [ {item.meta} ]
-                  </span>
-                ) : null}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
+              ) : null}
+            </Link>
+          ))}
+        </nav>
       </div>
     </header>
   );
