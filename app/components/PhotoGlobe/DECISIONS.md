@@ -429,3 +429,9 @@ box-shadow. box-shadow never paints inside its own box, so once the tilted
 card stopped covering that box it showed as a lighter rectangle. The
 paper-edge strips stop short of the rounded corners so their square ends
 don't poke out mid-flip.
+
+---
+
+On phones (< 640px) the card is 1.2x the old 55px-per-side margin width
+(`MOBILE_CARD_SCALE`), still capped by the 0.8 x CARD_W and viewport-height
+limits. The side arrows are hidden on mobile, so the tighter margin is free.

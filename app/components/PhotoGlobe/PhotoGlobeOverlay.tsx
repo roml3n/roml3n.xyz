@@ -107,13 +107,16 @@ function ArrowKeycap({ direction }: { direction: "left" | "right" }) {
   );
 }
 
+const MOBILE_CARD_SCALE = 1.2;
+
 function getCenterRect() {
   const isMobile = window.innerWidth < 640;
 
   const maxHeight = window.innerHeight - 96;
   let width = Math.min(
     isMobile ? CARD_W * 0.8 : CARD_W * DESKTOP_CARD_SCALE,
-    window.innerWidth - (isMobile ? 110 : 72),
+    // Phones show the card 1.2x the old 55px-margin size; arrows are hidden there.
+    isMobile ? (window.innerWidth - 110) * MOBILE_CARD_SCALE : window.innerWidth - 72,
     (maxHeight * CARD_W) / CARD_H,
   );
   // Small cards get a taller frame (bigger caption + border), which can
