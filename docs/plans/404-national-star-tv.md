@@ -23,6 +23,33 @@ It replaces the space shooter game (`components/SpaceShooter404.tsx` and
 
 ## Scene
 
+### Reference mood (shared by Rome)
+
+The reference is a render of a beige vintage computer sitting alone on a
+grassy hill. It's the mood to aim for, not a design to copy: our object is
+the National Star, and the screen is black and white.
+
+What to take from it:
+
+- **Composition:**
+  - a low camera, almost at grass level;
+  - one gently domed hill filling the bottom third;
+  - the object dead centre;
+  - lots of empty sky above it.
+- **Light:**
+  - a clear, deep blue sky that gets lighter toward the horizon;
+  - a low warm sun from one side that catches the grass tips and one face
+    of the object.
+- **Grass:** longish and dense, with sunlit tips and darker roots. The
+  silhouette breaks up along the hill's ridge line.
+- **Screen glow:** a soft bloom or halo spilling past the bezel. The screen
+  reads as the only "electric" thing in a natural scene.
+- **Floating dandelion seeds:** a few drifting slowly across the frame. A
+  cheap particle layer that adds a lot of life. Keep it to a handful.
+- **Test card:** the reference shows colour bars. Ours would be a
+  black-and-white test pattern, a nice extra channel or a "no signal"
+  state.
+
 - **Style:** realistic-ish. Grounded materials and lighting, but not
   photoreal; avoid the uncanny.
 - **Hill:** shallow and grassy. The grass sways a little in the wind
@@ -31,7 +58,9 @@ It replaces the space shooter game (`components/SpaceShooter404.tsx` and
   maybe one door hanging a little loose.
 - **TV:** the National Star, modeled from Rome's memory (see open questions).
   The screen is the hero.
-- **Time of day:** dusk. The sky gradient fades out and the screen's glow
+- **Time of day:** undecided. Either a bright late afternoon like the
+  reference (blue sky, warm low sun), or the original dusk idea below.
+  Dusk: The sky gradient fades out and the screen's glow
   flickers onto the grass and cabinet. When the Rick Roll plays, the light
   on the hill pulses with the video.
 - **Camera:** low, looking slightly up at the TV, as if sitting on the grass
