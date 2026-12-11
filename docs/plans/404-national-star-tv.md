@@ -82,10 +82,29 @@ sweet spot:
 Use the **official YouTube embed** (youtube-nocookie), not a self-hosted GIF.
 The music video is copyrighted, and the embed is the licensed way to show it.
 
-- Lazy-load it only when the signal is full, so it costs nothing until then.
-- Style it to match the TV: black and white, scanlines, curved glass. Do this
-  with CSS filters or a shader overlay on top of the iframe.
-- It starts muted; tapping unmutes.
+It must start playing by itself the moment the signal locks. The visitor
+never presses play. How to make that work:
+
+- **Muted autoplay always works.** All browsers allow it, YouTube included
+  (`autoplay=1&mute=1&playsinline=1`).
+- **With sound, mostly works.** Dragging the antenna counts as user
+  interaction with the page. With that, plus `allow="autoplay"` on the
+  iframe, Chrome, Edge and Firefox let the embed play with sound. Drive it
+  through the YouTube IFrame Player API: `playVideo()`, then `unMute()`.
+- **Safari (iOS especially) is stricter.** It may only allow muted
+  playback. Fallback: the video still plays muted, and an on-screen
+  TV-style "🔇 tap for sound" volume bar appears. Detect this with
+  `isMuted()` after `playVideo()`.
+- **No loading delay at the payoff.** Create the player and cue the video
+  (`cueVideoById`), hidden and paused, once the signal reaches about 3
+  dots. When it hits 5 it starts instantly.
+- **Hide YouTube's chrome** (`controls=0`, `rel=0`, `playsinline=1`), and
+  scale the iframe slightly inside the curved screen mask so the title
+  overlay is cropped.
+- Style it to match the TV: black and white, scanlines, curved glass. Do
+  this with CSS filters or a shader overlay on top of the iframe.
+- Test on a real iPhone before shipping. Autoplay rules change, and the
+  sandbox here can't reach YouTube.
 
 ## Tech sketch
 
