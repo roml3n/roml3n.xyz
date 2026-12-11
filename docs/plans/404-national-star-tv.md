@@ -6,8 +6,8 @@ details are pinned down.
 ## The idea
 
 The 404 page becomes a 3D scene: Rome's childhood black-and-white
-**National Star** CRT TV, sitting on a rough wooden cabinet on top of a
-shallow grassy hill at dusk. Why is it on a hill? That's where the signal is.
+**National Star** CRT TV, sitting straight on the grass on top of a
+shallow grassy hill on a bright late afternoon. Why is it on a hill? That's where the signal is.
 
 The visitor fights bad reception to get a picture, and the payoff for all
 that effort is a Rick Roll.
@@ -54,15 +54,15 @@ What to take from it:
   photoreal; avoid the uncanny.
 - **Hill:** shallow and grassy. The grass sways a little in the wind
   (instanced blades with a wind shader, so it stays cheap).
-- **Cabinet:** a rough wooden cabinet the TV sat on at home. Worn edges;
-  maybe one door hanging a little loose.
+- **No cabinet** (decided). The TV sits straight on the grass, like the
+  reference. It's cleaner, and the lone object on the hill is the image.
 - **TV:** the National Star, modeled from Rome's memory (see open questions).
   The screen is the hero.
-- **Time of day:** undecided. Either a bright late afternoon like the
-  reference (blue sky, warm low sun), or the original dusk idea below.
-  Dusk: The sky gradient fades out and the screen's glow
-  flickers onto the grass and cabinet. When the Rick Roll plays, the light
-  on the hill pulses with the video.
+- **Time of day:** bright late afternoon, like the reference (decided). A
+  deep blue sky and a warm low sun from one side. The screen's glow still
+  reads as a soft halo, and it flickers faintly onto the grass right in
+  front of the TV. When the Rick Roll plays, that glow pulses with the
+  video.
 - **Camera:** low, looking slightly up at the TV, as if sitting on the grass
   in front of it.
 - **Tilt:** the scene tilts a little with the cursor (or a drag on touch).
@@ -139,7 +139,7 @@ never presses play. How to make that work:
 
 - three.js through React Three Fiber (plus drei for helpers), loaded only on
   the 404 route so the rest of the site's perf is untouched.
-- TV, cabinet and antenna are built in code (rounded boxes, cylinders and so
+- TV and antenna are built in code (rounded boxes, cylinders and so
   on). Each antenna rod is its own mesh with pivot and telescoping segments.
 - The screen is a shader material doing:
   - mchele noise;
@@ -149,8 +149,8 @@ never presses play. How to make that work:
   - ghosting.
   
   It's driven by one `signal` uniform from 0 to 1.
-- The screen also acts as an emissive light source that tints the nearby
-  grass and the cabinet.
+- The screen also acts as an emissive light source (plus bloom) that tints
+  the grass right in front of the TV.
 - Grass: instanced blades with vertex-shader wind.
 - Sound: a short loop of static, with its volume and filter driven by
   `signal`.
@@ -166,6 +166,5 @@ never presses play. How to make that work:
 4. Antenna: on top in the centre, or toward the back? Ball tips on the rods?
 5. "National Star" badge: where was it, and in what colour?
 6. Scars: a crack, a sticker, a missing knob, anything that made it *ours*.
-7. Cabinet: what wood tone? Doors or open shelves? Legs?
-8. Reference photos of a similar National Star model, with notes on what
+7. Reference photos of a similar National Star model, with notes on what
    was different about ours.
