@@ -11,6 +11,9 @@ import WorkCardCoverFill, {
   isInteractiveFillSrc,
 } from "@/app/components/WorkCardCoverFill";
 
+// Half of <main> from md up (capped at 1280px), full width below.
+const COVER_SIZES = "(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw";
+
 const WorkCard = ({
   title,
   company,
@@ -18,6 +21,7 @@ const WorkCard = ({
   coverImage,
   coverFill,
   className = "",
+  preload = false,
 }: {
   title: string;
   company: string;
@@ -25,6 +29,8 @@ const WorkCard = ({
   coverImage: string;
   coverFill?: string;
   className?: string;
+  /** First card above the fold: load its images early, at high priority. */
+  preload?: boolean;
 }) => {
   const hasInteractiveFill = Boolean(
     coverFill && isInteractiveFillSrc(coverFill),
@@ -82,14 +88,17 @@ const WorkCard = ({
             coverFill={coverFill}
             isActive={fillActive}
             canInteract={canInteract}
+            preload={preload}
+            sizes={COVER_SIZES}
           />
         ) : null}
         <Image
           src={coverImage}
           height={1080}
           width={675}
-          // Half of <main> from md up (capped at 1280px), full width below.
-          sizes="(min-width: 1600px) 640px, (min-width: 768px) 40vw, 90vw"
+          sizes={COVER_SIZES}
+          preload={preload}
+          fetchPriority={preload ? "high" : undefined}
           alt="screenshot of project"
           className="relative z-[1] size-full object-contain"
         />

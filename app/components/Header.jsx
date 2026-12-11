@@ -137,7 +137,7 @@ const Header = ({ menuCounts }) => {
       </div>
 
       <div
-        className={`relative mx-auto w-full max-w-[348px] md:hidden ${
+        className={`relative w-full md:hidden ${
           menuOpen ? "pointer-events-auto" : ""
         }`}
       >

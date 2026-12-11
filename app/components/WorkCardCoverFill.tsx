@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import Image from "next/image";
+import React, { useEffect, useRef, useState } from "react";
 
 const isVideoSrc = (src: string) => /\.(webm|mp4|mov)$/i.test(src);
 
@@ -18,36 +19,28 @@ type WorkCardCoverFillProps = {
   coverFill: string;
   isActive?: boolean;
   canInteract?: boolean;
+  /** Above the fold on load: fetch the poster early, at high priority. */
+  preload?: boolean;
+  sizes: string;
 };
 
 const WorkCardCoverFill = ({
   coverFill,
   isActive = false,
   canInteract = true,
+  preload = false,
+  sizes,
 }: WorkCardCoverFillProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const shouldPlay = isActive && canInteract;
+  // The video only ever plays on hover, so it isn't created until the first
+  // hover. Until then the poster image stands in: nothing downloads the
+  // webm up front, and its first frame can't become the page's LCP.
+  const [videoWanted, setVideoWanted] = useState(false);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !isVideoSrc(coverFill)) return;
-
-    const syncPausedFrame = () => {
-      video.pause();
-      try {
-        video.currentTime = 0;
-      } catch {
-        /* metadata may not be ready */
-      }
-    };
-
-    if (video.readyState >= 1) {
-      syncPausedFrame();
-    } else {
-      video.addEventListener("loadeddata", syncPausedFrame, { once: true });
-      return () => video.removeEventListener("loadeddata", syncPausedFrame);
-    }
-  }, [coverFill]);
+    if (shouldPlay) setVideoWanted(true);
+  }, [shouldPlay]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -64,7 +57,7 @@ const WorkCardCoverFill = ({
     } catch {
       /* noop */
     }
-  }, [coverFill, shouldPlay]);
+  }, [coverFill, shouldPlay, videoWanted]);
 
   if (!isVideoSrc(coverFill)) {
     return null;
@@ -75,16 +68,28 @@ const WorkCardCoverFill = ({
       aria-hidden={true}
       className="pointer-events-none absolute inset-0 z-0 size-full"
     >
-      <video
-        ref={videoRef}
-        src={coverFill}
-        loop
-        muted
-        playsInline
-        preload="metadata"
-        poster={posterForVideo(coverFill)}
-        className="size-full object-cover"
+      {/* The poster is a real, resized image so it can load early and
+          small. The video joins on first hover (see videoWanted). */}
+      <Image
+        src={posterForVideo(coverFill)}
+        alt=""
+        fill
+        sizes={sizes}
+        preload={preload}
+        fetchPriority={preload ? "high" : undefined}
+        className="object-cover"
       />
+      {videoWanted ? (
+        <video
+          ref={videoRef}
+          src={coverFill}
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : null}
     </div>
   );
 };

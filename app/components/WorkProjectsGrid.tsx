@@ -8,12 +8,17 @@ import type { WorkProject } from "@/app/data/workProjects";
 
 type WorkProjectsGridProps = {
   projects: WorkProject[];
+  /** The grid opens the page, so its first card is the LCP: load it early. */
+  preloadFirst?: boolean;
 };
 
-const WorkProjectsGrid = ({ projects }: WorkProjectsGridProps) => {
+const WorkProjectsGrid = ({
+  projects,
+  preloadFirst = false,
+}: WorkProjectsGridProps) => {
   return (
     <>
-      {projects.map((project) => (
+      {projects.map((project, index) => (
         <TransitionLink
           key={`${project.title}-${project.date}`}
           href={project.href}
@@ -26,6 +31,7 @@ const WorkProjectsGrid = ({ projects }: WorkProjectsGridProps) => {
             className={project.className}
             coverImage={project.coverImage}
             coverFill={project.coverFill}
+            preload={preloadFirst && index === 0}
           />
         </TransitionLink>
       ))}

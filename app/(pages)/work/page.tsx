@@ -23,7 +23,7 @@ const WorkIndexPage = () => {
         <h2 className="page-heading-sub"> [{totalCount}] </h2>
       </div>
 
-      <WorkProjectsGrid projects={workProjects} />
+      <WorkProjectsGrid projects={workProjects} preloadFirst />
     </section>
   );
 };
