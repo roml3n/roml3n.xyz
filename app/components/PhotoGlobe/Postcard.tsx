@@ -256,9 +256,20 @@ interface Wear {
   back: string;
   creases: Crease[];
   creasesMirrored: Crease[];
-  /** Inner outline of each chip, drawn as exposed paper fibre. */
-  chips: string[];
-  chipsMirrored: string[];
+  /** The worn outline as straight runs, front-face coords, clockwise. */
+  rim: RimSegment[];
+}
+
+export interface RimSegment {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  /** Outward normal in the card plane (front-face coords, y down). */
+  nx: number;
+  ny: number;
+  /** Part of a chip: torn paper core rather than a clean cut. */
+  chip: boolean;
 }
 
 function makeWear(id: string, w: number, h: number): Wear {
@@ -270,7 +281,7 @@ function makeWear(id: string, w: number, h: number): Wear {
 
   // Walk the outline clockwise. Corners get a little rounding from
   // handling; each edge may get a chip or two.
-  const chipLines: Pt[][] = [];
+  const chipStarts = new Set<number>();
   const chips = (from: Pt, to: Pt, inward: Pt) => {
     const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const count = rand() < 0.15 ? 0 : rand() < 0.55 ? 1 : 2;
@@ -296,8 +307,10 @@ function makeWear(id: string, w: number, h: number): Wear {
         at(mid + width / 2, 0),
       ];
 
+      chipStarts.add(pts.length);
+      chipStarts.add(pts.length + 1);
+      chipStarts.add(pts.length + 2);
       pts.push(...chip);
-      chipLines.push(chip);
     }
   };
 
@@ -387,13 +400,30 @@ function makeWear(id: string, w: number, h: number): Wear {
   });
   const mirrorX = (list: Pt[]): Pt[] => list.map(([x, y]) => [w - x, y]);
 
-  const toLine = (list: Pt[]) =>
-    `M${list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L")}`;
+  const rim: RimSegment[] = [];
+
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i];
+    const [bx, by] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(bx - ax, by - ay);
+
+    if (len < 0.05) continue;
+
+    // Clockwise in y-down space, so outward is the direction turned left.
+    rim.push({
+      ax,
+      ay,
+      bx,
+      by,
+      chip: chipStarts.has(i),
+      nx: (by - ay) / len,
+      ny: -(bx - ax) / len,
+    });
+  }
 
   return {
     back: toPoly(mirrorX(pts)),
-    chips: chipLines.map(toLine),
-    chipsMirrored: chipLines.map((c) => toLine(mirrorX(c))),
+    rim,
     creases: creasePts.map(toPath),
     creasesMirrored: creasePts.map(
       (c) => toPath(mirrorX(c) as [Pt, Pt, Pt]),
@@ -578,16 +608,18 @@ export function Postcard({
   const shadowFilter = useMotionTemplate`blur(${shadowBlur}px)`;
   const shadowOpacity = useTransform(flipLift, (l) => 0.2 - l * 0.07);
 
-  // Paper edges: the side facing the light is lit, the other is in shade.
-  // Turning the card over swaps which physical edge faces the light.
-  const leftEdgeShade = useTransform(flip, (v) => {
-    const facing = (1 + Math.cos((v * Math.PI) / 180)) / 2;
-    return 0.04 + (1 - facing) * 0.2;
-  });
-  const rightEdgeShade = useTransform(flip, (v) => {
-    const facing = (1 + Math.cos((v * Math.PI) / 180)) / 2;
-    return 0.04 + facing * 0.2;
-  });
+  // The cut edge, chips included, lit run by run from its real 3D normal.
+  // A new photo brings a new outline: bump a version so the lighting
+  // recomputes even if the card isn't moving.
+  const rimRef = useRef(wear.rim);
+  const rimVersion = useMotionValue(0);
+  useEffect(() => {
+    rimRef.current = wear.rim;
+    rimVersion.set(rimVersion.get() + 1);
+  }, [rimVersion, wear.rim]);
+  const rimLight = useTransform([rotateX, rotateY, flip, rimVersion], ([ax, by, f]) =>
+    lightRim(rimRef.current, ax as number, by as number, f as number),
+  );
 
   useEffect(() => {
     flipAngleRef.current = flipAngle;
@@ -1044,11 +1076,7 @@ export function Postcard({
                   transformStyle: "preserve-3d",
                 }}
               >
-                <PaperEdges
-                  height={cardH}
-                  leftShade={leftEdgeShade}
-                  rightShade={rightEdgeShade}
-                />
+                <PaperRim rim={wear.rim} light={rimLight} />
 
                 {/* Front: glossy photo print */}
                 <div
@@ -1076,9 +1104,9 @@ export function Postcard({
                   <GlossyLight
                     light={light}
                     creases={wear.creases}
-                    chips={wear.chips}
                     height={cardH}
                   />
+                  <FaceRim rim={wear.rim} light={rimLight} height={cardH} />
                 </div>
 
                 {/* Back: matte paper with the note and a holo stamp */}
@@ -1101,9 +1129,9 @@ export function Postcard({
                   <MatteLight
                     light={light}
                     creases={wear.creasesMirrored}
-                    chips={wear.chipsMirrored}
                     height={cardH}
                   />
+                  <FaceRim rim={wear.rim} light={rimLight} height={cardH} back />
                 </div>
               </motion.div>
             </motion.div>
@@ -1114,84 +1142,189 @@ export function Postcard({
   );
 }
 
-/**
- * The print's thickness: four strips of paper core standing between the two
- * faces. Static shading for top (lit) / bottom (shade); left/right swap as
- * the card turns over.
- */
-function PaperEdges({
-  height,
-  leftShade,
-  rightShade,
-}: {
-  height: number;
-  leftShade: MotionValue<number>;
-  rightShade: MotionValue<number>;
-}) {
-  const t = CARD_THICKNESS;
-  const core =
-    "linear-gradient(90deg, #f1efe9 0%, #e4e0d6 45%, #dcd7cc 55%, #ebe8e1 100%)";
-  const coreV =
-    "linear-gradient(180deg, #f1efe9 0%, #e4e0d6 45%, #dcd7cc 55%, #ebe8e1 100%)";
+type Vec3 = [number, number, number];
 
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Local normal → world, following the CSS transforms: the tilt layer's
+ * rotateX(ax) rotateY(by), then the flipper's rotateY(f).
+ */
+function toWorld([x, y, z]: Vec3, ax: number, by: number, f: number): Vec3 {
+  const rad = Math.PI / 180;
+  const yaw = (by + f) * rad;
+  const x1 = x * Math.cos(yaw) + z * Math.sin(yaw);
+  const z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+  const pitch = ax * rad;
+
+  return [x1, y * Math.cos(pitch) - z1 * Math.sin(pitch), y * Math.sin(pitch) + z1 * Math.cos(pitch)];
+}
+
+interface RimLight {
+  /** Shade / light on the paper wall standing along this run. */
+  wallDark: number;
+  wallLit: number;
+  /** The bevelled lip where the front (or back) face meets the wall. */
+  frontDark: number;
+  frontLit: number;
+  backDark: number;
+  backLit: number;
+}
+
+function lightBevel(n: Vec3): [number, number] {
+  const lam = dot3(n, LIGHT);
+  const spec = dot3(n, HALF);
+  const glint = Math.pow(clamp((spec - 0.84) / 0.16, 0, 1), 2);
+
+  return [
+    clamp((LIGHT[2] - lam) * 0.5, 0, 0.32),
+    clamp((lam - LIGHT[2]) * 1.4, 0, 0.35) + glint * 0.75,
+  ];
+}
+
+function lightRim(rim: RimSegment[], ax: number, by: number, f: number): RimLight[] {
+  const s = Math.SQRT1_2;
+
+  return rim.map(({ nx, ny }) => {
+    const wall = toWorld([nx, ny, 0], ax, by, f);
+    const lam = dot3(wall, LIGHT);
+    const glint = Math.pow(clamp((dot3(wall, HALF) - 0.26) / 0.34, 0, 1), 2);
+    const [frontDark, frontLit] = lightBevel(toWorld([nx * s, ny * s, s], ax, by, f));
+    const [backDark, backLit] = lightBevel(toWorld([nx * s, ny * s, -s], ax, by, f));
+
+    return {
+      backDark,
+      backLit,
+      frontDark,
+      frontLit,
+      wallDark: clamp(0.1 - lam * 0.45, 0, 0.5),
+      wallLit: clamp(lam * 0.35, 0, 0.3) + glint * 0.8,
+    };
+  });
+}
+
+/**
+ * The print's thickness: a strip of paper core standing along every run of
+ * the worn outline, so chips and rounded corners have real walls that catch
+ * (or lose) the light as the card turns.
+ */
+function PaperRim({
+  rim,
+  light,
+}: {
+  rim: RimSegment[];
+  light: MotionValue<RimLight[]>;
+}) {
   return (
     <>
-      {/* Top: faces the light */}
-      <div
-        aria-hidden="true"
-        className="absolute top-0"
-        style={{
-          backgroundImage: coreV,
-          filter: "brightness(1.04)",
-          height: t,
-          left: CARD_RADIUS,
-          transform: `translateY(${-t / 2}px) rotateX(90deg)`,
-          width: CARD_W - CARD_RADIUS * 2,
-        }}
-      />
-      {/* Bottom: in shade */}
-      <div
-        aria-hidden="true"
-        className="absolute"
-        style={{
-          backgroundImage: coreV,
-          filter: "brightness(0.78)",
-          height: t,
-          left: CARD_RADIUS,
-          top: height - t / 2,
-          transform: "rotateX(-90deg)",
-          width: CARD_W - CARD_RADIUS * 2,
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="absolute overflow-hidden"
-        style={{
-          backgroundImage: core,
-          height: height - CARD_RADIUS * 2,
-          top: CARD_RADIUS,
-          left: -t / 2,
-          transform: "rotateY(-90deg)",
-          width: t,
-        }}
-      >
-        <motion.div className="absolute inset-0 bg-black" style={{ opacity: leftShade }} />
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute overflow-hidden"
-        style={{
-          backgroundImage: core,
-          height: height - CARD_RADIUS * 2,
-          top: CARD_RADIUS,
-          left: CARD_W - t / 2,
-          transform: "rotateY(90deg)",
-          width: t,
-        }}
-      >
-        <motion.div className="absolute inset-0 bg-black" style={{ opacity: rightShade }} />
-      </div>
+      {rim.map((seg, i) => (
+        <RimWall key={i} seg={seg} index={i} light={light} />
+      ))}
     </>
+  );
+}
+
+const RIM_CORE =
+  "linear-gradient(180deg, #f1efe9 0%, #e4e0d6 45%, #dcd7cc 55%, #ebe8e1 100%)";
+const RIM_CHIP_CORE =
+  "linear-gradient(180deg, #ebe6da 0%, #d9d2c2 50%, #e6e0d3 100%)";
+
+function RimWall({
+  seg,
+  index,
+  light,
+}: {
+  seg: RimSegment;
+  index: number;
+  light: MotionValue<RimLight[]>;
+}) {
+  const t = CARD_THICKNESS;
+  const len = Math.hypot(seg.bx - seg.ax, seg.by - seg.ay) + 0.6;
+  const angle = Math.atan2(seg.by - seg.ay, seg.bx - seg.ax);
+  const dark = useTransform(light, (l) => l[index]?.wallDark ?? 0);
+  const lit = useTransform(light, (l) => l[index]?.wallLit ?? 0);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute overflow-hidden"
+      style={{
+        backgroundImage: seg.chip ? RIM_CHIP_CORE : RIM_CORE,
+        height: t,
+        left: (seg.ax + seg.bx) / 2 - len / 2,
+        top: (seg.ay + seg.by) / 2 - t / 2,
+        transform: `rotateZ(${angle}rad) rotateX(90deg)`,
+        width: len,
+      }}
+    >
+      <motion.div className="absolute inset-0 bg-black" style={{ opacity: dark }} />
+      <motion.div className="absolute inset-0 bg-white" style={{ opacity: lit }} />
+    </div>
+  );
+}
+
+/**
+ * The lip of each face along the worn outline. Clean cuts get a hairline
+ * bevel; chips expose rough paper core where the coating broke away. Both
+ * light from their real normals, so a chip turned to the light flashes.
+ */
+function FaceRim({
+  rim,
+  light,
+  height,
+  back = false,
+}: {
+  rim: RimSegment[];
+  light: MotionValue<RimLight[]>;
+  height: number;
+  back?: boolean;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[6]"
+      width={CARD_W}
+      height={height}
+      viewBox={`0 0 ${CARD_W} ${height}`}
+    >
+      {rim.map((seg, i) => (
+        <FaceRimRun key={i} seg={seg} index={i} light={light} back={back} />
+      ))}
+    </svg>
+  );
+}
+
+function FaceRimRun({
+  seg,
+  index,
+  light,
+  back,
+}: {
+  seg: RimSegment;
+  index: number;
+  light: MotionValue<RimLight[]>;
+  back: boolean;
+}) {
+  const dark = useTransform(light, (l) => (back ? l[index]?.backDark : l[index]?.frontDark) ?? 0);
+  const lit = useTransform(light, (l) => (back ? l[index]?.backLit : l[index]?.frontLit) ?? 0);
+  // The back face is the front turned over: mirror the run horizontally.
+  const x1 = back ? CARD_W - seg.ax : seg.ax;
+  const x2 = back ? CARD_W - seg.bx : seg.bx;
+  // Centred on the clip line, so only the inner half shows.
+  const width = seg.chip ? 4.2 : 2.4;
+  const line = { x1, x2, y1: seg.ay, y2: seg.by, strokeLinecap: "round" as const };
+
+  return (
+    <g>
+      {seg.chip && (
+        <>
+          <line {...line} stroke="rgba(214,204,186,0.95)" strokeWidth={width} />
+          <line {...line} stroke="rgba(90,75,55,0.3)" strokeWidth={0.9} />
+        </>
+      )}
+      <motion.line {...line} stroke="#000" strokeWidth={width} style={{ opacity: dark }} />
+      <motion.line {...line} stroke="#fff" strokeWidth={width} style={{ opacity: lit }} />
+    </g>
   );
 }
 
@@ -1289,8 +1422,8 @@ function DiffuseShade({ light, strength = 1 }: { light: HoloLight; strength?: nu
 }
 
 /**
- * Edge wear and the cut-paper rim: handled prints darken slightly at the
- * edges, and the edge facing the light catches a bright hairline.
+ * Edge wear: handled prints darken slightly toward the edges. The lit rim
+ * itself follows the worn outline (see FaceRim), not this rectangle.
  */
 function EdgeWear({ matte = false }: { matte?: boolean }) {
   return (
@@ -1300,8 +1433,6 @@ function EdgeWear({ matte = false }: { matte?: boolean }) {
       style={{
         borderRadius: CARD_RADIUS,
         boxShadow: [
-          "inset 1px 1px 0 rgba(255,255,255,0.85)",
-          "inset -1px -1px 0 rgba(60,50,35,0.14)",
           `inset 0 0 ${matte ? 22 : 16}px rgba(120,100,70,${matte ? 0.16 : 0.1})`,
         ].join(", "),
       }}
@@ -1315,13 +1446,11 @@ function EdgeWear({ matte = false }: { matte?: boolean }) {
  */
 function Creases({
   creases,
-  chips,
   height,
   gloss,
   highlight,
 }: {
   creases: Crease[];
-  chips: string[];
   height: number;
   gloss: boolean;
   highlight: MotionValue<number>;
@@ -1350,13 +1479,6 @@ function Creases({
           />
         </g>
       ))}
-      {/* Chipped edges: the torn paper core reads as a fuzzy, darker lip */}
-      {chips.map((d, i) => (
-        <g key={`chip-${i}`} fill="none" strokeLinejoin="round">
-          <path d={d} stroke="rgba(110,95,70,0.22)" strokeWidth={3} />
-          <path d={d} stroke="rgba(70,60,45,0.45)" strokeWidth={0.9} />
-        </g>
-      ))}
     </svg>
   );
 }
@@ -1365,12 +1487,10 @@ function Creases({
 function GlossyLight({
   light,
   creases,
-  chips,
   height,
 }: {
   light: HoloLight;
   creases: Crease[];
-  chips: string[];
   height: number;
 }) {
   const creaseHighlight = useTransform(light.specOpacity, (o) => 0.6 + o * 0.4);
@@ -1425,7 +1545,6 @@ function GlossyLight({
       />
       <Creases
         creases={creases}
-        chips={chips}
         height={height}
         gloss
         highlight={creaseHighlight}
@@ -1439,12 +1558,10 @@ function GlossyLight({
 function MatteLight({
   light,
   creases,
-  chips,
   height,
 }: {
   light: HoloLight;
   creases: Crease[];
-  chips: string[];
   height: number;
 }) {
   const sheen = useTransform(light.specOpacity, (o) => o * 0.35);
@@ -1464,7 +1581,6 @@ function MatteLight({
       />
       <Creases
         creases={creases}
-        chips={chips}
         height={height}
         gloss={false}
         highlight={creaseHighlight}

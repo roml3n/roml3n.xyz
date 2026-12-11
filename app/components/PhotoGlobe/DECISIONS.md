@@ -440,3 +440,23 @@ don't poke out mid-flip.
 On phones (< 640px) the card is 1.2x the old 55px-per-side margin width
 (`MOBILE_CARD_SCALE`), still capped by the 0.8 x CARD_W and viewport-height
 limits. The side arrows are hidden on mobile, so the tighter margin is free.
+
+---
+
+Decision: The paper edge follows the worn outline, chips included.
+
+The card's thickness used to be four straight strips along the original
+rectangle, and each face had a 1px inset highlight on that rectangle too. So
+next to a chip you could see the old straight edge lit up above or below it,
+and the chip itself read as a flat 2D cut-out. Now the outline polygon that
+clips the faces is split into runs, and each run gets its own 3px wall of
+paper core plus a bevelled lip on each face. Every run is lit from its real
+3D normal (the card's tilt and flip applied, the same key light as the
+faces), so a chip's angled walls catch a glint as they turn toward the light
+and fall into shade as they turn away. Chips show rough, slightly darker
+paper core where the coating broke away; the rounded corners get walls now
+as well.
+
+Reason:
+Real chipped paper catches light inside the chip, not along the edge that
+used to be there.
