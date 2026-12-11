@@ -126,10 +126,10 @@ const Header = ({ menuCounts }) => {
       </div>
 
       <div
-        className={`mx-auto w-full max-w-[348px] md:hidden ${
+        className={`mx-auto w-full max-w-[348px] rounded-[28px] transition-[background-color,backdrop-filter] duration-300 ease-out md:hidden ${
           menuOpen
-            ? "flex flex-col gap-2 rounded-[28px] bg-[rgba(146,146,146,0.1)] p-1 backdrop-blur-[12px]"
-            : ""
+            ? "flex flex-col gap-2 bg-[rgba(250,250,250,0.82)] p-1 backdrop-blur-[20px]"
+            : "bg-[rgba(250,250,250,0)] backdrop-blur-0"
         }`}
       >
         <div className="flex items-center justify-between">
