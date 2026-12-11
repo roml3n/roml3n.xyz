@@ -198,6 +198,9 @@ const Header = ({ menuCounts }) => {
             <Link
               key={item.label}
               href={item.href}
+              // Mounted (but invisible) while closed, so viewport prefetch
+              // would fetch every route on page load. Prefetch on open instead.
+              prefetch={menuOpen ? null : false}
               onClick={(event) => handleNavClick(event, item.href)}
               className="flex items-center gap-2.5 font-montreal text-[36px] font-medium leading-none text-fullgrey"
               style={{

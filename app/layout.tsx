@@ -53,6 +53,8 @@ export const metadata: Metadata = {
   },
 };
 
+const GA_ID = "G-Y3VRTMW2YP";
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -65,21 +67,19 @@ export default async function RootLayout({
       <body
         className={`${ppNeueMontreal.variable} ${seasonMix.variable} antialiased scroll-smooth`}
       >
-        {/* Google tag (gtag.js). Loaded after hydration instead of from
-            <head>, so its ~190KB doesn't compete with the page becoming
-            interactive. The queue below still records the page view. */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-Y3VRTMW2YP"
-          strategy="afterInteractive"
-        />
+        {/* Google Analytics. The queue stub is tiny and runs right after
+            hydration, so the first page view is recorded even if the visitor
+            leaves early. The ~190KB library itself waits for the browser to
+            go idle after load (lazyOnload): it was the single biggest source
+            of main-thread blocking on mobile, and it drains the queue when
+            it arrives. */}
         <Script id="gtag-init" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-Y3VRTMW2YP');
-          `}
+          {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
         </Script>
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+          strategy="lazyOnload"
+        />
         <Analytics />
         <SpeedInsights />
 

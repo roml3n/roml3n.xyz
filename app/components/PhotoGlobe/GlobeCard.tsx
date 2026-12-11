@@ -13,10 +13,13 @@ interface GlobeCardProps {
   imageAlt: string;
   imageSrc: string;
   /** Pose for the server render and first paint; the globe's animation loop
-   *  owns `transform`, `box-shadow` and clickability after that. */
+   *  owns `transform`, `box-shadow`, clickability and tab order after that. */
   initialTransform: string;
   initialShadow: string;
   initialClickable: boolean;
+  initialTabbable: boolean;
+  /** Load now at high priority: one of the front cards the LCP lands on. */
+  eager?: boolean;
   selected?: boolean;
   hidden?: boolean;
   register: (id: string, elements: GlobeCardElements | null) => void;
@@ -35,6 +38,8 @@ export const GlobeCard = memo(function GlobeCard({
   initialTransform,
   initialShadow,
   initialClickable,
+  initialTabbable,
+  eager = false,
   selected = false,
   hidden = false,
   register,
@@ -52,7 +57,7 @@ export const GlobeCard = memo(function GlobeCard({
       aria-pressed={selected}
       aria-label={`View ${imageAlt}`}
       aria-hidden={initialClickable ? undefined : true}
-      tabIndex={initialClickable ? 0 : -1}
+      tabIndex={initialTabbable ? 0 : -1}
       onClick={(event) => {
         if (event.currentTarget.hasAttribute("data-clickable")) {
           onSelect(id);
@@ -94,6 +99,8 @@ export const GlobeCard = memo(function GlobeCard({
             draggable={false}
             className="pointer-events-none select-none object-cover"
             sizes="54px"
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : "auto"}
           />
         </div>
       </div>

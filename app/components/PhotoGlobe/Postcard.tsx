@@ -25,10 +25,14 @@ import type { PhotoMeta } from "@/app/data/photos";
 
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
 
+// Only the lightbox uses it, so don't preload it on every /photos visit: the
+// card back lays out as soon as a photo opens, which starts the fetch well
+// before anyone flips it.
 const handwriting = Nothing_You_Could_Do({
   subsets: ["latin"],
   weight: "400",
   display: "swap",
+  preload: false,
 });
 
 /**
