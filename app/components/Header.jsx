@@ -157,7 +157,7 @@ const Header = ({ menuCounts }) => {
         </div>
 
         {menuOpen ? (
-          <nav aria-label="Primary" className="flex flex-col gap-2 px-2 pb-2">
+          <nav aria-label="Primary" className="flex flex-col gap-5 px-2 pt-6 pb-4">
             {mobileItems.map((item) => (
               <Link
                 key={item.label}
