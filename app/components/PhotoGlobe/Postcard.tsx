@@ -1486,6 +1486,28 @@ function stampLabel(meta: Required<PhotoMeta>) {
  * It's the only shiny thing on the matte side, so it catches the light
  * whenever the card is tilted.
  */
+/** Stamp design size (card units) before scaling; perforations sit on 8px. */
+const STAMP_W = 80;
+const STAMP_H = 96;
+/** Size of the folded-over (dog-eared) bottom-left corner. */
+const STAMP_FOLD = 22;
+
+function postmarkDate(date: string) {
+  const match = date.match(/([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/);
+
+  if (!match) {
+    return date.toUpperCase();
+  }
+
+  return `${match[2]} ${match[1].toUpperCase()} ${match[3].slice(2)}`;
+}
+
+/**
+ * A weathered holographic postage stamp stuck on the back of the print:
+ * perforated paper with a printed frame, faded foil, a crease, a
+ * dog-eared corner folded over to show its gummed back, and a postmark
+ * inked across it onto the card.
+ */
 function HoloStamp({
   meta,
   light,
@@ -1494,55 +1516,181 @@ function HoloStamp({
   light?: HoloLight;
 }) {
   const { place, year } = stampLabel(meta);
+  const f = STAMP_FOLD;
 
   return (
     <div
       aria-hidden="true"
-      className="absolute right-5 top-5 h-24 w-20"
+      className="absolute right-5 top-5"
       style={{
+        height: STAMP_H,
         // Grows from its top-right corner so it stays tucked in the corner.
-        transform: "rotate(3deg) scale(1.5)",
+        transform: "rotate(3deg) scale(1.95)",
         transformOrigin: "top right",
-        // Perforations: a grid of holes, of which only the edge row shows
-        // around the foil panel.
-        background:
-          "radial-gradient(circle at 4px 4px, transparent 2.4px, #f7f7f5 2.9px) -4px -4px / 8px 8px",
-        filter: "drop-shadow(0.6px 1.2px 1.2px rgba(0,0,0,0.18))",
+        width: STAMP_W,
       }}
     >
-      <div className="absolute inset-[6px] overflow-hidden rounded-[1px]">
-        <motion.div
+      {/* Stamp paper + fold, lifted slightly off the card */}
+      <div
+        className="absolute inset-0"
+        style={{ filter: "drop-shadow(0.5px 1px 1px rgba(40,30,20,0.22))" }}
+      >
+        <div
           className="absolute inset-0"
           style={{
-            backgroundColor: "#dcdce4",
-            backgroundImage: `${HOLO_LINES}, ${STAMP_FOIL}`,
-            backgroundPosition: light?.foilPosMirrored ?? "50% 50%",
-            backgroundSize: "100% 100%, 260% 260%",
+            // Perforations: a grid of holes, of which only the edge row
+            // shows around the printed panel.
+            background:
+              "radial-gradient(circle at 4px 4px, transparent 2.4px, #f6f3ec 2.9px) -4px -4px / 8px 8px",
+            clipPath: `polygon(0 0, 100% 0, 100% 100%, ${f}px 100%, 0 calc(100% - ${f}px))`,
+          }}
+        >
+          <div className="absolute inset-[6px] overflow-hidden rounded-[1px]">
+            {/* Faded foil — the ink has lost some of its punch */}
+            <motion.div
+              className="absolute inset-0"
+              style={{
+                backgroundColor: "#dcdce4",
+                backgroundImage: `${HOLO_LINES}, ${STAMP_FOIL}`,
+                backgroundPosition: light?.foilPosMirrored ?? "50% 50%",
+                backgroundSize: "100% 100%, 260% 260%",
+                filter: "saturate(0.78) sepia(0.14)",
+              }}
+            />
+            {light ? (
+              <motion.div
+                className="absolute inset-0"
+                style={{
+                  backgroundImage: light.specMirrored,
+                  mixBlendMode: "overlay",
+                  opacity: light.specOpacity,
+                }}
+              />
+            ) : null}
+            {/* Printed frame line */}
+            <div className="absolute inset-[3px] border-[0.75px] border-black/30" />
+            <div className="relative flex h-full flex-col items-center justify-between py-2.5 text-black/70">
+              <StampStar />
+              <div className="flex w-full flex-col items-center px-1">
+                <span className="w-full truncate text-center font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
+                  {place}
+                </span>
+                <span className="font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
+                  {year}
+                </span>
+              </div>
+            </div>
+          </div>
+          {/* A crease across the stamp from being handled */}
+          <svg
+            className="absolute inset-0"
+            width={STAMP_W}
+            height={STAMP_H}
+            viewBox={`0 0 ${STAMP_W} ${STAMP_H}`}
+          >
+            <path
+              d="M58 0 Q52 30 66 96"
+              fill="none"
+              stroke="rgba(60,45,25,0.22)"
+              strokeWidth="0.9"
+              transform="translate(0.5 0.4)"
+            />
+            <path d="M58 0 Q52 30 66 96" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="0.6" />
+          </svg>
+        </div>
+
+        {/* Shadow the folded flap casts onto the stamp */}
+        <div
+          className="absolute left-0"
+          style={{
+            background: "rgba(40,30,20,0.32)",
+            clipPath: "polygon(0 0, 100% 100%, 100% 0)",
+            filter: "blur(1.2px)",
+            height: f,
+            top: STAMP_H - f,
+            transform: "translate(1.6px, 1.4px)",
+            width: f,
           }}
         />
-        {light ? (
-          <motion.div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: light.specMirrored,
-              mixBlendMode: "overlay",
-              opacity: light.specOpacity,
-            }}
-          />
-        ) : null}
-        <div className="relative flex h-full flex-col items-center justify-between py-2 text-black/70">
-          <StampStar />
-          <div className="flex w-full flex-col items-center px-0.5">
-            <span className="w-full truncate text-center font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
-              {place}
-            </span>
-            <span className="font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
-              {year}
-            </span>
-          </div>
-        </div>
+        {/* The folded corner: the stamp's gummed back, darker where it
+            bends along the fold, catching light toward its tip. */}
+        <div
+          className="absolute left-0"
+          style={{
+            background:
+              "linear-gradient(to top right, #bfb59c 0%, #ddd4bf 18%, #ece5d4 55%, #f6f2e8 100%)",
+            clipPath: "polygon(0 0, 100% 100%, 100% 0)",
+            height: f,
+            top: STAMP_H - f,
+            width: f,
+          }}
+        />
       </div>
+
+      <Postmark place={meta.location} date={postmarkDate(meta.date)} />
     </div>
+  );
+}
+
+/**
+ * A round cancellation mark with wavy lines, inked half on the stamp and
+ * half on the card, with the same ink skips as the handwriting.
+ */
+function Postmark({ place, date }: { place: string; date: string }) {
+  const id = `postmark-${useId().replace(/:/g, "")}`;
+  const ink = "rgba(26,30,58,0.62)";
+
+  return (
+    <svg
+      className="pointer-events-none absolute"
+      width={116}
+      height={64}
+      viewBox="0 0 116 64"
+      style={{
+        left: -66,
+        maskImage: INK_SKIP_MASK,
+        mixBlendMode: "multiply",
+        top: 24,
+        transform: "rotate(-9deg)",
+        WebkitMaskImage: INK_SKIP_MASK,
+      }}
+    >
+      <defs>
+        <path id={id} d="M 59 32 A 23 23 0 1 1 105 32 A 23 23 0 1 1 59 32" />
+      </defs>
+      {/* Wavy cancel lines running off onto the card */}
+      {[18, 26, 34, 42].map((y) => (
+        <path
+          key={y}
+          d={`M2 ${y} q6 -3 12 0 t12 0 t12 0 t12 0 t10 0`}
+          fill="none"
+          stroke={ink}
+          strokeWidth="1.1"
+        />
+      ))}
+      <circle cx="82" cy="32" r="27" fill="none" stroke={ink} strokeWidth="1.3" />
+      <circle cx="82" cy="32" r="16" fill="none" stroke={ink} strokeWidth="0.9" />
+      <text
+        fill={ink}
+        fontFamily="ui-monospace, monospace"
+        fontSize="6.4"
+        letterSpacing="1.4"
+      >
+        <textPath href={`#${id}`} startOffset="2%">
+          {place.toUpperCase()}
+        </textPath>
+      </text>
+      <text
+        x="82"
+        y="34.5"
+        fill={ink}
+        fontFamily="ui-monospace, monospace"
+        fontSize="6.2"
+        textAnchor="middle"
+      >
+        {date}
+      </text>
+    </svg>
   );
 }
 

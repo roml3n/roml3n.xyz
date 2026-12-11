@@ -414,8 +414,13 @@ dropped to make room. Each line is two stacked copies: a
 transparent "groove" whose text-shadows read as a pen impression (dark upper
 -left wall, lit lower-right lip), and the ink, multiplied into the paper and
 masked with noise so flecks of paper show where the ink skipped. The holo
-stamp is 80x96 (a multiple of the 8px perforation grid), shown at 1.5x
-scaled from its top-right corner so it stays tucked in the corner. The card has no
+stamp is 80x96 (a multiple of the 8px perforation grid), shown at 1.95x
+(1.5x, then 1.3x on top) scaled from its top-right corner so it stays tucked
+in the corner. It is dressed as a real stamp stuck on the back: tilted 3deg
+with a tight contact shadow, faded foil inside a printed frame, a hairline
+crease, a dog-eared bottom-left corner (folded flap showing the plain paper
+back, with its own shadow), and a wavy-line circular postmark with the place
+and the photo's date, in multiplied ink that skips like the note. The card has no
 visible focus ring, at the owner's request.
 
 Reason:
