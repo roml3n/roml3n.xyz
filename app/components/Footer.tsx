@@ -4,7 +4,7 @@ import Image from "next/image";
 
 const Footer = () => {
   return (
-    <footer className="relative flex w-screen place-self-center justify-center overflow-hidden bg-transparent py-8 md:py-16">
+    <footer className="relative ml-[calc(50%-50vw)] flex w-screen justify-center overflow-hidden bg-transparent py-8 md:py-16">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_220%_45%_at_50%_100%,rgb(0_0_255/0.12)_0%,rgb(0_0_255/0)_72%)]"
