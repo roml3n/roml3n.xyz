@@ -1,0 +1,123 @@
+# 404: the National Star TV
+
+Status: concept, parked. Build after the case study redesign, once the TV
+details are pinned down.
+
+## The idea
+
+The 404 page becomes a 3D scene: Rome's childhood black-and-white
+**National Star** CRT TV, sitting on a rough wooden cabinet on top of a
+shallow grassy hill at dusk. Why is it on a hill? That's where the signal is.
+
+The visitor fights bad reception to get a picture, and the payoff for all
+that effort is a Rick Roll.
+
+It replaces the space shooter game (`components/SpaceShooter404.tsx` and
+`public/not-found/` go away).
+
+### Words that carry the story
+
+- **Mchele** ("rice"): what we called the static on the screen.
+- **Kurukaruka**: the picture jumping or rolling up and down when the signal
+  was bad.
+
+## Scene
+
+- **Style:** realistic-ish. Grounded materials and lighting, but not
+  photoreal; avoid the uncanny.
+- **Hill:** shallow and grassy. The grass sways a little in the wind
+  (instanced blades with a wind shader, so it stays cheap).
+- **Cabinet:** a rough wooden cabinet the TV sat on at home. Worn edges;
+  maybe one door hanging a little loose.
+- **TV:** the National Star, modeled from Rome's memory (see open questions).
+  The screen is the hero.
+- **Time of day:** dusk. The sky gradient fades out and the screen's glow
+  flickers onto the grass and cabinet. When the Rick Roll plays, the light
+  on the hill pulses with the video.
+- **Camera:** low, looking slightly up at the TV, as if sitting on the grass
+  in front of it.
+- **Tilt:** the scene tilts a little with the cursor (or a drag on touch).
+  Max about 15°. No orbiting and no 360°.
+
+## Interaction
+
+### V antenna (rabbit ears)
+
+Each of the two rods can be:
+
+- **swung**: drag the tip to change the rod's angle;
+- **extended or collapsed**: drag along the rod to telescope it.
+
+Each page visit picks a **random sweet spot** (an angle and a length for
+each rod), so it can't be memorized.
+
+### Signal
+
+Signal strength comes smoothly from the distance between the rods and the
+sweet spot:
+
+| Signal | Screen |
+|---|---|
+| Low | Heavy mchele, fast kurukaruka, loud hiss |
+| Mid | Static thins out, the roll slows, a ghost image appears |
+| High | Almost clean, with slight jitter |
+| Full | Clean picture |
+
+- **Indicator:** 5 signal dots on the bezel, going red → amber → green.
+- **Payoff:** all 5 green, held for about 0.5s, then the Rick Roll plays.
+- **Forgiveness:** a soft snap or magnetism near the sweet spot. If the
+  visitor has struggled for about 30s, one dot blinks as a hint.
+- **Way out:** a "take me home" link stays visible the whole time.
+
+### Accessibility
+
+- The rods are focusable: Tab to a rod, arrow keys to swing it,
+  Shift + arrows (or similar) to extend or collapse it.
+- With reduced motion on: a gentle jump instead of a hard roll, and no
+  grass sway.
+- Audio (static hiss) starts only after a user gesture. Autoplay is muted.
+
+## Rick Roll
+
+Use the **official YouTube embed** (youtube-nocookie), not a self-hosted GIF.
+The music video is copyrighted, and the embed is the licensed way to show it.
+
+- Lazy-load it only when the signal is full, so it costs nothing until then.
+- Style it to match the TV: black and white, scanlines, curved glass. Do this
+  with CSS filters or a shader overlay on top of the iframe.
+- It starts muted; tapping unmutes.
+
+## Tech sketch
+
+- three.js through React Three Fiber (plus drei for helpers), loaded only on
+  the 404 route so the rest of the site's perf is untouched.
+- TV, cabinet and antenna are built in code (rounded boxes, cylinders and so
+  on). Each antenna rod is its own mesh with pivot and telescoping segments.
+- The screen is a shader material doing:
+  - mchele noise;
+  - scanlines;
+  - barrel distortion;
+  - vertical roll;
+  - ghosting.
+  
+  It's driven by one `signal` uniform from 0 to 1.
+- The screen also acts as an emissive light source that tints the nearby
+  grass and the cabinet.
+- Grass: instanced blades with vertex-shader wind.
+- Sound: a short loop of static, with its volume and filter driven by
+  `signal`.
+
+## Open questions (from Rome's memory)
+
+1. Body: what colour and material? Wood finish, black plastic, cream or
+   silver?
+2. Size and shape: a small portable or a chunky box? Rounded or square
+   corners?
+3. Knobs and buttons: where were they, and how many? A channel dial on the
+   side, or under the screen?
+4. Antenna: on top in the centre, or toward the back? Ball tips on the rods?
+5. "National Star" badge: where was it, and in what colour?
+6. Scars: a crack, a sticker, a missing knob, anything that made it *ours*.
+7. Cabinet: what wood tone? Doors or open shelves? Legs?
+8. Reference photos of a similar National Star model, with notes on what
+   was different about ours.
