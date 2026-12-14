@@ -308,7 +308,7 @@ function Hill({ store }: { store: TvStore }) {
   const grassGeometry = useMemo(
     () =>
       createGrassGeometry({
-        count: coarse ? 34000 : 72000,
+        count: coarse ? 26000 : 56000,
         clearX: TV_W / 2 - 0.03,
         clearZ: TV_D / 2 - 0.03,
       }),
@@ -338,7 +338,7 @@ function Hill({ store }: { store: TvStore }) {
   return (
     <>
       <mesh geometry={ground}>
-        <meshStandardMaterial color="#34511d" roughness={1} />
+        <meshStandardMaterial color="#2a3a1e" roughness={1} />
       </mesh>
       <mesh geometry={grassGeometry} material={grassMaterial} frustumCulled={false} />
     </>
