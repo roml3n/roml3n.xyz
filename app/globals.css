@@ -305,3 +305,28 @@ html.custom-cursor [data-cursor="native"] * {
     transform: scale(var(--globe-card-hover-scale, 1.1));
   }
 }
+
+/* 404 TV: refresh band rolling down the video on the tube. */
+.tv404-roll {
+  top: -18%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent
+  );
+  animation: tv404-roll 7s linear infinite;
+}
+
+@keyframes tv404-roll {
+  to {
+    transform: translateY(650%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv404-roll {
+    animation: none;
+    opacity: 0;
+  }
+}

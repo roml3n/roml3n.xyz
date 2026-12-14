@@ -5,9 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const VIDEO_ID = "dQw4w9WgXcQ";
 const EMBED_ORIGIN = "https://www.youtube-nocookie.com";
 
-/** Size of the HTML laid onto the TV glass, in CSS px (4:3 like the tube). */
+/** Size of the HTML laid onto the TV glass, in CSS px (the glass's aspect). */
 export const SCREEN_PX_W = 640;
-export const SCREEN_PX_H = 480;
+export const SCREEN_PX_H = 465;
+
+type Glitch = "jitter" | "slip" | "tear" | "flicker";
+const GLITCHES: Glitch[] = ["jitter", "jitter", "tear", "flicker", "slip"];
 
 interface PlayerInfo {
   playerState?: number;
@@ -67,6 +70,9 @@ export function RickRoll({
     command("playVideo");
     command("unMute");
     command("setVolume", [100]);
+    // No captions, whatever the viewer's YouTube settings say.
+    command("unloadModule", ["captions"]);
+    command("unloadModule", ["cc"]);
 
     // If sound was refused the player either stalls or reports muted: fall
     // back to muted playback and offer a tap.
@@ -95,10 +101,65 @@ export function RickRoll({
     return () => window.removeEventListener("rickroll:unmute", unmute);
   }, [command, onNeedsTap]);
 
+  // CRT-era glitches: every few seconds the picture jitters sideways, slips
+  // up a few lines, tears (a skew with a bright line) or flickers bright.
+  // Brief and small; reduced motion keeps only the flicker.
+  const picture = useRef<HTMLDivElement>(null);
+  const tearLine = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!playing) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let next = 0;
+    let reset = 0;
+
+    const clear = () => {
+      if (picture.current) {
+        picture.current.style.transform = "";
+        picture.current.style.filter = "";
+      }
+      if (tearLine.current) tearLine.current.style.opacity = "0";
+    };
+
+    const glitch = () => {
+      const el = picture.current;
+      const kind: Glitch = reduced
+        ? "flicker"
+        : GLITCHES[Math.floor(Math.random() * GLITCHES.length)];
+
+      if (el) {
+        if (kind === "jitter") {
+          el.style.transform = `translateX(${(Math.random() - 0.5) * 12}px)`;
+        } else if (kind === "slip") {
+          el.style.transform = `translateY(${-(4 + Math.random() * 10)}px)`;
+        } else if (kind === "tear") {
+          el.style.transform = `skewX(${(Math.random() - 0.5) * 5}deg) translateX(${(Math.random() - 0.5) * 8}px)`;
+          if (tearLine.current) {
+            tearLine.current.style.top = `${10 + Math.random() * 80}%`;
+            tearLine.current.style.opacity = "1";
+          }
+        } else {
+          el.style.filter = `brightness(${1.25 + Math.random() * 0.25})`;
+        }
+      }
+
+      reset = window.setTimeout(clear, 50 + Math.random() * 110);
+      next = window.setTimeout(glitch, 1200 + Math.random() * 3800);
+    };
+
+    next = window.setTimeout(glitch, 1500);
+    return () => {
+      window.clearTimeout(next);
+      window.clearTimeout(reset);
+      clear();
+    };
+  }, [playing]);
+
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const src =
     `${EMBED_ORIGIN}/embed/${VIDEO_ID}?enablejsapi=1&controls=0&disablekb=1` +
-    `&fs=0&iv_load_policy=3&playsinline=1&rel=0&mute=1` +
+    `&fs=0&iv_load_policy=3&cc_load_policy=0&playsinline=1&rel=0&mute=1` +
     `&origin=${encodeURIComponent(origin)}`;
 
   return (
@@ -114,6 +175,7 @@ export function RickRoll({
         transition: "opacity 320ms cubic-bezier(0.23, 1, 0.32, 1)",
       }}
     >
+      <div ref={picture} className="absolute inset-0">
       <iframe
         ref={frame}
         src={src}
@@ -137,6 +199,18 @@ export function RickRoll({
           filter: "grayscale(1) contrast(1.18) brightness(0.96)",
         }}
       />
+      </div>
+      {/* Tear line flashed during a glitch */}
+      <div
+        ref={tearLine}
+        className="pointer-events-none absolute inset-x-0 h-[3px] opacity-0"
+        style={{
+          background: "rgba(255,255,255,0.55)",
+          boxShadow: "0 0 8px rgba(255,255,255,0.6)",
+        }}
+      />
+      {/* A soft brighter band rolling down the tube, like a CRT's refresh */}
+      <div className="tv404-roll pointer-events-none absolute inset-x-0 h-[18%]" />
       {/* Scanlines and tube falloff over the picture. */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -144,7 +218,7 @@ export function RickRoll({
           background:
             // Glass sheen, scanlines and corner vignetting, matching the
             // tube's convex look.
-            "radial-gradient(ellipse 60% 40% at 30% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.65) 100%)",
+            "radial-gradient(ellipse 60% 40% at 30% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.65) 100%)",
         }}
       />
     </div>

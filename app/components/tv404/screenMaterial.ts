@@ -9,7 +9,8 @@ import { ShaderMaterial } from "three";
  * The picture under the static is a black-and-white test card.
  * `uLock` fades the picture to black so the video can take over.
  */
-export function createScreenMaterial() {
+export function createScreenMaterial(aspect: number) {
+  const a = aspect.toFixed(4);
   return new ShaderMaterial({
     toneMapped: false,
     uniforms: {
@@ -42,7 +43,7 @@ export function createScreenMaterial() {
       // Black-and-white test card.
       float testCard(vec2 uv) {
         vec2 c = uv - 0.5;
-        c.x *= 4.0 / 3.0;
+        c.x *= ${a};
         float r = length(c);
 
         // Mid-grey field with a fine grid.
@@ -109,15 +110,15 @@ export function createScreenMaterial() {
         float scan = 0.86 + 0.14 * sin(uv.y * 3.14159 * 240.0);
 
         // Rounded tube shape (signed distance, negative inside).
-        vec2 q = abs(vUv - 0.5) * vec2(4.0 / 3.0, 1.0);
-        vec2 b = vec2(0.5 * 4.0 / 3.0, 0.5) - 0.08;
+        vec2 q = abs(vUv - 0.5) * vec2(${a}, 1.0);
+        vec2 b = vec2(0.5 * ${a}, 0.5) - 0.08;
         float corner = length(max(q - b, 0.0)) - 0.08;
 
         // Vignette: a gentle overall falloff, plus the corners darkening as
         // the glass curves away.
         vec2 e = vUv - 0.5;
         float vignette = 1.0 - dot(e, e) * 0.7;
-        float cornerDark = length(max(q - vec2(0.42, 0.3), 0.0));
+        float cornerDark = length(max(q - vec2(0.5 * ${a} - 0.24, 0.3), 0.0));
         vignette *= 1.0 - smoothstep(0.0, 0.2, cornerDark) * 0.55;
         vignette *= mix(0.72, 1.0, smoothstep(0.0, -0.05, corner));
 

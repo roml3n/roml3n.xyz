@@ -16,6 +16,7 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   Plane,
@@ -49,27 +50,55 @@ import type { TvStore } from "./store";
 /* ------------------------------------------------------------ dimensions */
 
 const TV_W = 1.35;
-const TV_H = 1.18;
+const TV_H = 1.27;
 /** Depth of the front shell; the tapered CRT hump continues behind it. */
 const TV_D = 0.52;
 const HUMP_DEPTH = 0.82;
-/** The TV sinks a little into the grass. */
-const TV_BASE = HILL_HEIGHT - 0.04;
+/** The TV sits on the grass (trampled flat under it). */
+const TV_BASE = HILL_HEIGHT;
+const TV_CENTER_Y = TV_BASE + TV_H / 2;
 const FRONT_Z = TV_D / 2;
 
-const SCREEN_W = 0.92;
-const SCREEN_H = 0.69;
-const SCREEN_Y = TV_BASE + TV_H - 0.12 - SCREEN_H / 2;
-/** How far the glass edge sits back from the bezel face. */
-const WELL_DEPTH = 0.075;
-/** Thickness of the front plate; the body box starts behind it. */
-const PLATE_DEPTH = 0.1;
-const WELL_OUTER_W = SCREEN_W + 0.2;
-const WELL_OUTER_H = SCREEN_H + 0.17;
+/*
+ * Front face, measured off Rome's reference (a 576 × 542 px front view):
+ * a thin casing rim around a deep black screen frame, then two strips
+ * below: the upper one with a slot (signal lights, power button) and a
+ * small switch, the lower one with an inset jack panel on the right.
+ */
+const PX = TV_W / 576;
+const REF_CENTER_Y = 459;
+const REF_CENTER_X = 360;
+const refY = (px: number) => TV_CENTER_Y + (REF_CENTER_Y - px) * PX;
+const refX = (px: number) => (px - REF_CENTER_X) * PX;
 
-const STRIP_Y = TV_BASE + 0.15;
-/** The control ledge sticks out a little from the face. */
-const STRIP_Z = FRONT_Z + 0.028;
+/** Black screen frame set into the casing. */
+const FRAME_W = 556 * PX;
+const FRAME_H = 431 * PX;
+const FRAME_Y = refY(411.5);
+
+/** Glass. */
+const SCREEN_W = 420 * PX;
+const SCREEN_H = 305 * PX;
+const SCREEN_Y = refY(407.5);
+
+/** Opening of the sloped well in the frame. */
+const WELL_OUTER_W = 512 * PX;
+const WELL_OUTER_H = 383 * PX;
+/** How far the glass edge sits back from the frame face. */
+const WELL_DEPTH = 0.1;
+const FRAME_Z = FRONT_Z - 0.008;
+const GLASS_Z = FRAME_Z - WELL_DEPTH;
+
+/** Casing plate thickness; the body box starts behind it. */
+const PLATE_DEPTH = 0.17;
+
+/** Upper strip (slot with the lights) and lower strip (jack panel). */
+const UPPER_STRIP_Y = refY(652);
+const UPPER_STRIP_H = 32 * PX;
+const LOWER_STRIP_Y = refY(698);
+const LOWER_STRIP_H = 44 * PX;
+const SLOT_W = 180 * PX;
+const SLOT_H = 28 * PX;
 
 const ANTENNA_BASE = new Vector3(0, TV_BASE + TV_H + 0.05, FRONT_Z - 0.4);
 const ROD_TILT = -0.14;
@@ -84,7 +113,7 @@ const FRAME_HALF_WIDTH = 1.75;
 const LOCK_HOLD_SECONDS = 0.5;
 const HINT_AFTER_SECONDS = 30;
 
-const DOT_OFF = new Color("#3a3a3a");
+const DOT_OFF = new Color("#1d1d1d");
 const DOT_RED = new Color("#ff3b30");
 const DOT_AMBER = new Color("#ffb020");
 const DOT_GREEN = new Color("#3ddc68");
@@ -182,8 +211,9 @@ function bezelPlate(
   holeH: number,
   holeY: number,
   depth: number,
+  outerRadius: number,
 ) {
-  const shape = roundedRectPath(new Shape(), w, h, 0.06) as Shape;
+  const shape = roundedRectPath(new Shape(), w, h, outerRadius) as Shape;
   const hole = new Path();
   const hx = -holeW / 2;
   const hy = holeY - holeH / 2;
@@ -337,25 +367,79 @@ function screenGlow(store: TvStore, time: number) {
 
 /* ------------------------------------------------------------------- TV */
 
-const plastic = {
-  color: "#0e0e0f",
-  envMapIntensity: 0.45,
-  roughness: 0.36,
-  clearcoat: 0.55,
-  clearcoatRoughness: 0.32,
+
+/** One signal light: a domed LED lens plus its halation on the panel. */
+interface SignalLight {
+  lens: MeshPhysicalMaterial;
+  halo: MeshBasicMaterial;
+}
+
+function haloTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, "rgba(255,255,255,1)");
+  gradient.addColorStop(0.18, "rgba(255,255,255,0.55)");
+  gradient.addColorStop(0.45, "rgba(255,255,255,0.14)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(canvas);
+}
+
+function createSignalLights(): SignalLight[] {
+  const texture = haloTexture();
+
+  return Array.from({ length: 5 }, () => ({
+    lens: new MeshPhysicalMaterial({
+      color: DOT_OFF,
+      emissive: new Color("#000000"),
+      roughness: 0.12,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 1.2,
+    }),
+    halo: new MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      toneMapped: false,
+    }),
+  }));
+}
+
+const casing = {
+  ...{
+    color: "#4a4a4e",
+    envMapIntensity: 0.3,
+    roughness: 0.42,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.4,
+  },
 };
 
-function Knob({ x, radius }: { x: number; radius: number }) {
+const frameBlack = {
+  color: "#0a0a0b",
+  envMapIntensity: 0.6,
+  roughness: 0.3,
+  clearcoat: 0.6,
+  clearcoatRoughness: 0.25,
+};
+
+function Jack({ x }: { x: number }) {
   return (
-    <group position={[x, STRIP_Y, STRIP_Z + 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+    <group position={[x, refY(692), FRONT_Z + 0.024]} rotation={[Math.PI / 2, 0, 0]}>
       <mesh>
-        <cylinderGeometry args={[radius, radius * 1.06, 0.045, 28]} />
-        <meshPhysicalMaterial color="#1b1b1c" roughness={0.42} clearcoat={0.4} />
+        <cylinderGeometry args={[0.021, 0.023, 0.022, 28]} />
+        <meshStandardMaterial color="#cfcfcf" metalness={1} roughness={0.25} />
       </mesh>
-      {/* Pointer line on the knob face. */}
-      <mesh position={[0, 0.0235, -radius * 0.45]}>
-        <boxGeometry args={[radius * 0.14, 0.002, radius * 0.8]} />
-        <meshBasicMaterial color="#9a9a9a" />
+      <mesh position={[0, 0.0115, 0]}>
+        <cylinderGeometry args={[0.009, 0.009, 0.002, 20]} />
+        <meshBasicMaterial color="#050505" />
       </mesh>
     </group>
   );
@@ -363,14 +447,14 @@ function Knob({ x, radius }: { x: number; radius: number }) {
 
 function Television({
   store,
-  dotMaterials,
+  lights,
   children,
 }: {
   store: TvStore;
-  dotMaterials: MeshBasicMaterial[];
+  lights: SignalLight[];
   children?: ReactNode;
 }) {
-  const screenMaterial = useMemo(() => createScreenMaterial(), []);
+  const screenMaterial = useMemo(() => createScreenMaterial(SCREEN_ASPECT), []);
   const lockFade = useRef(0);
 
   const glowMaterial = useMemo(
@@ -420,21 +504,37 @@ function Television({
     () => taperedBox(TV_W * 0.94, TV_H * 0.9, TV_W * 0.52, TV_H * 0.5, HUMP_DEPTH, -0.06),
     [],
   );
+  // Casing plate with the frame-sized opening cut out.
   const plateGeometry = useMemo(
     () =>
       bezelPlate(
         TV_W - 0.024,
         TV_H - 0.024,
+        FRAME_W + 0.006,
+        FRAME_H + 0.006,
+        FRAME_Y - TV_CENTER_Y,
+        PLATE_DEPTH - 0.024,
+        0.06,
+      ),
+    [],
+  );
+  // The black screen frame, with the well opening cut out.
+  const frameGeometry = useMemo(
+    () =>
+      bezelPlate(
+        FRAME_W - 0.02,
+        FRAME_H - 0.02,
         WELL_OUTER_W,
         WELL_OUTER_H,
-        SCREEN_Y - (TV_BASE + TV_H / 2),
-        PLATE_DEPTH - 0.024,
+        SCREEN_Y - FRAME_Y,
+        0.05,
+        0.02,
       ),
     [],
   );
   const wellGeometry_ = useMemo(
     () =>
-      wellGeometry(WELL_OUTER_W, WELL_OUTER_H, SCREEN_W + 0.01, SCREEN_H + 0.01, WELL_DEPTH),
+      wellGeometry(WELL_OUTER_W, WELL_OUTER_H, SCREEN_W + 0.01, SCREEN_H + 0.01, WELL_DEPTH + 0.002),
     [],
   );
 
@@ -442,6 +542,7 @@ function Television({
     () => () => {
       humpGeometry.dispose();
       plateGeometry.dispose();
+      frameGeometry.dispose();
       wellGeometry_.dispose();
       screenMaterial.dispose();
       glowMaterial.dispose();
@@ -467,21 +568,24 @@ function Television({
 
   return (
     <group>
-      {/* Front shell: the body box stops behind the front plate, whose
-          opening shows the glass. */}
+      {/* Body box, starting behind the casing plate */}
       <RoundedBox
-        args={[TV_W, TV_H, TV_D - PLATE_DEPTH + 0.02]}
+        args={[TV_W, TV_H, TV_D - PLATE_DEPTH + 0.04]}
         radius={0.06}
         smoothness={5}
-        position={[0, TV_BASE + TV_H / 2, -PLATE_DEPTH / 2 + 0.01 - 0.0]}
+        position={[0, TV_CENTER_Y, -PLATE_DEPTH / 2 + 0.02]}
       >
-        <meshPhysicalMaterial {...plastic} />
+        <meshPhysicalMaterial {...casing} />
       </RoundedBox>
-      <mesh geometry={plateGeometry} position={[0, TV_BASE + TV_H / 2, FRONT_Z - 0.012]}>
-        <meshPhysicalMaterial {...plastic} />
+      <mesh geometry={plateGeometry} position={[0, TV_CENTER_Y, FRONT_Z - 0.012]}>
+        <meshPhysicalMaterial {...casing} />
+      </mesh>
+      {/* Black screen frame */}
+      <mesh geometry={frameGeometry} position={[0, FRAME_Y, FRAME_Z - 0.012]}>
+        <meshPhysicalMaterial {...frameBlack} />
       </mesh>
       {/* Back wall of the opening, behind the glass */}
-      <mesh position={[0, SCREEN_Y, FRONT_Z - PLATE_DEPTH - 0.005]}>
+      <mesh position={[0, SCREEN_Y, GLASS_Z - 0.01]}>
         <planeGeometry args={[WELL_OUTER_W, WELL_OUTER_H]} />
         <meshBasicMaterial color="#000000" />
       </mesh>
@@ -490,7 +594,7 @@ function Television({
         geometry={humpGeometry}
         position={[0, TV_BASE + TV_H * 0.5, -TV_D / 2 + 0.02]}
       >
-        <meshPhysicalMaterial {...plastic} roughness={0.5} clearcoat={0.2} />
+        <meshPhysicalMaterial {...casing} roughness={0.5} clearcoat={0.2} />
       </mesh>
       {/* Vent slots along the hump's flanks */}
       {[-1, 1].map((side) =>
@@ -522,15 +626,15 @@ function Television({
       ))}
 
       {/* The sloped well around the glass */}
-      <mesh geometry={wellGeometry_} position={[0, SCREEN_Y, FRONT_Z + 0.001]}>
-        <meshPhysicalMaterial color="#121213" roughness={0.45} clearcoat={0.5} side={2} />
+      <mesh geometry={wellGeometry_} position={[0, SCREEN_Y, FRAME_Z + 0.001]}>
+        <meshPhysicalMaterial {...frameBlack} roughness={0.45} envMapIntensity={0.25} side={2} />
       </mesh>
 
       {/* Glass */}
       <mesh
         geometry={screenGeometry}
         material={screenMaterial}
-        position={[0, SCREEN_Y, FRONT_Z - WELL_DEPTH]}
+        position={[0, SCREEN_Y, GLASS_Z]}
       />
       {/* Light spilling past the bezel */}
       <mesh position={[0, SCREEN_Y, FRONT_Z + 0.06]} renderOrder={2}>
@@ -538,35 +642,73 @@ function Television({
         <primitive object={glowMaterial} attach="material" />
       </mesh>
 
-      {/* Control strip under the screen */}
+      {/* Upper strip: a shallow channel across the face */}
+      <mesh position={[0, UPPER_STRIP_Y, FRONT_Z + 0.001]}>
+        <planeGeometry args={[TV_W - 0.05, UPPER_STRIP_H]} />
+        <meshPhysicalMaterial {...casing} color="#1f1f21" />
+      </mesh>
+      {[UPPER_STRIP_Y + UPPER_STRIP_H / 2, UPPER_STRIP_Y - UPPER_STRIP_H / 2].map((y) => (
+        <mesh key={y} position={[0, y, FRONT_Z + 0.0015]}>
+          <planeGeometry args={[TV_W - 0.05, 0.004]} />
+          <meshBasicMaterial color="#0c0c0d" />
+        </mesh>
+      ))}
+      {/* Slot holding the signal lights and the power button */}
+      <mesh position={[0, UPPER_STRIP_Y, FRONT_Z + 0.002]}>
+        <planeGeometry args={[SLOT_W, SLOT_H]} />
+        <meshPhysicalMaterial color="#0b0b0c" roughness={0.55} />
+      </mesh>
+      {lights.map((light, i) => (
+        <group key={i} position={[(i - 2) * 0.034, UPPER_STRIP_Y, FRONT_Z + 0.003]}>
+          {/* Domed lens */}
+          <mesh material={light.lens} scale={[1, 1, 0.55]}>
+            <sphereGeometry args={[0.0105, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          </mesh>
+          {/* Halation spilling onto the slot */}
+          <mesh material={light.halo} position={[0, 0, 0.006]} renderOrder={3}>
+            <planeGeometry args={[0.11, 0.11]} />
+          </mesh>
+        </group>
+      ))}
       <RoundedBox
-        args={[TV_W - 0.12, 0.2, 0.06]}
-        radius={0.015}
-        smoothness={3}
-        position={[0, STRIP_Y, STRIP_Z - 0.03]}
+        args={[34 * PX, 22 * PX, 0.016]}
+        radius={0.006}
+        smoothness={2}
+        position={[refX(430), UPPER_STRIP_Y, FRONT_Z + 0.006]}
       >
-        <meshPhysicalMaterial color="#19191a" roughness={0.42} clearcoat={0.5} />
+        <meshPhysicalMaterial color="#121213" roughness={0.35} clearcoat={0.6} />
       </RoundedBox>
-      {/* Speaker grille */}
-      {Array.from({ length: 7 }, (_, i) => (
-        <mesh key={i} position={[-0.5 + i * 0.04, STRIP_Y, STRIP_Z + 0.002]}>
-          <planeGeometry args={[0.014, 0.13]} />
-          <meshBasicMaterial color="#030303" />
-        </mesh>
-      ))}
-      {/* Signal dots */}
-      {dotMaterials.map((material, i) => (
-        <mesh
-          key={i}
-          material={material}
-          position={[-0.13 + i * 0.05, STRIP_Y + 0.01, STRIP_Z + 0.003]}
-        >
-          <circleGeometry args={[0.014, 20]} />
-        </mesh>
-      ))}
-      <Knob x={0.22} radius={0.038} />
-      <Knob x={0.32} radius={0.038} />
-      <Knob x={0.46} radius={0.06} />
+      {/* Small switch on the right */}
+      <RoundedBox
+        args={[25 * PX, 15 * PX, 0.02]}
+        radius={0.005}
+        smoothness={2}
+        position={[refX(617), refY(652.5), FRONT_Z + 0.008]}
+      >
+        <meshPhysicalMaterial color="#2e2e30" roughness={0.4} clearcoat={0.5} />
+      </RoundedBox>
+
+      {/* Lower strip, standing slightly proud of the face */}
+      <RoundedBox
+        args={[TV_W - 0.03, LOWER_STRIP_H, 0.03]}
+        radius={0.008}
+        smoothness={3}
+        position={[0, LOWER_STRIP_Y, FRONT_Z + 0.005]}
+      >
+        <meshPhysicalMaterial {...casing} />
+      </RoundedBox>
+      {/* Groove between the strips */}
+      <mesh position={[0, refY(672), FRONT_Z + 0.0015]}>
+        <planeGeometry args={[TV_W - 0.05, 0.008]} />
+        <meshBasicMaterial color="#09090a" />
+      </mesh>
+      {/* Inset jack panel */}
+      <mesh position={[refX(598.5), refY(697), FRONT_Z + 0.0205]}>
+        <planeGeometry args={[91 * PX, 40 * PX]} />
+        <meshPhysicalMaterial color="#1a1a1c" roughness={0.5} />
+      </mesh>
+      <Jack x={refX(572)} />
+      <Jack x={refX(600)} />
 
       <Antenna store={store} />
       {children}
@@ -686,7 +828,7 @@ function Antenna({ store }: { store: TvStore }) {
       {/* Hub the rods hinge from */}
       <mesh position={[ANTENNA_BASE.x, ANTENNA_BASE.y - 0.03, ANTENNA_BASE.z]}>
         <cylinderGeometry args={[0.075, 0.09, 0.05, 28]} />
-        <meshPhysicalMaterial {...plastic} />
+        <meshPhysicalMaterial {...casing} />
       </mesh>
       <mesh position={ANTENNA_BASE}>
         <sphereGeometry args={[0.032, 20, 14]} />
@@ -811,12 +953,12 @@ function CameraRig({ store }: { store: TvStore }) {
 
 function SignalLoop({
   store,
-  dotMaterials,
+  lights,
   onDots,
   onLock,
 }: {
   store: TvStore;
-  dotMaterials: MeshBasicMaterial[];
+  lights: SignalLight[];
   onDots: (dots: number) => void;
   onLock: () => void;
 }) {
@@ -865,13 +1007,26 @@ function SignalLoop({
     const hinting = !store.locked && elapsed > HINT_AFTER_SECONDS && lit < 5;
     const blinkOn = Math.sin(state.clock.elapsedTime * 6) > 0;
 
-    dotMaterials.forEach((material, i) => {
+    const flicker = 0.92 + Math.sin(state.clock.elapsedTime * 31) * 0.04;
+
+    lights.forEach((light, i) => {
+      let on: Color | null = null;
       if (i < lit) {
-        material.color.copy(color);
+        on = color;
       } else if (hinting && i === lit && blinkOn) {
-        material.color.copy(lit + 1 >= 5 ? DOT_GREEN : lit + 1 >= 3 ? DOT_AMBER : DOT_RED);
+        on = lit + 1 >= 5 ? DOT_GREEN : lit + 1 >= 3 ? DOT_AMBER : DOT_RED;
+      }
+
+      if (on) {
+        light.lens.color.copy(on).multiplyScalar(0.6);
+        light.lens.emissive.copy(on);
+        light.lens.emissiveIntensity = 2.4;
+        light.halo.color.copy(on);
+        light.halo.opacity = 0.7 * flicker;
       } else {
-        material.color.copy(DOT_OFF);
+        light.lens.color.copy(DOT_OFF);
+        light.lens.emissive.setRGB(0, 0, 0);
+        light.halo.opacity = 0;
       }
     });
   });
@@ -893,14 +1048,7 @@ export interface TvSceneProps {
 export const SCREEN_HTML_WIDTH = 640;
 
 export default function TvScene({ store, onDots, onLock, screenContent }: TvSceneProps) {
-  const dotMaterials = useMemo(
-    () =>
-      Array.from(
-        { length: 5 },
-        () => new MeshBasicMaterial({ color: DOT_OFF, toneMapped: false }),
-      ),
-    [],
-  );
+  const lights = useMemo(() => createSignalLights(), []);
 
   const sky = useMemo(() => createSkyMaterial(), []);
   const htmlScale = SCREEN_W / (SCREEN_HTML_WIDTH / 40);
@@ -931,11 +1079,11 @@ export default function TvScene({ store, onDots, onLock, screenContent }: TvScen
       />
 
       <Hill store={store} />
-      <Television store={store} dotMaterials={dotMaterials}>
+      <Television store={store} lights={lights}>
         {screenContent ? (
           <Html
             transform
-            position={[0, SCREEN_Y, FRONT_Z - 0.03]}
+            position={[0, SCREEN_Y, GLASS_Z + 0.05]}
             scale={htmlScale}
             pointerEvents="none"
             zIndexRange={[10, 0]}
@@ -946,7 +1094,7 @@ export default function TvScene({ store, onDots, onLock, screenContent }: TvScen
       </Television>
       <Seeds store={store} />
       <CameraRig store={store} />
-      <SignalLoop store={store} dotMaterials={dotMaterials} onDots={onDots} onLock={onLock} />
+      <SignalLoop store={store} lights={lights} onDots={onDots} onLock={onLock} />
     </Canvas>
   );
 }

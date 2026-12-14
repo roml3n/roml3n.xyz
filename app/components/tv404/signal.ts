@@ -19,11 +19,11 @@ export const ROD_LIMITS = {
 } as const;
 
 /** How forgiving the sweet spot is (Gaussian widths). */
-const ANGLE_WIDTH = 0.3;
-const LENGTH_WIDTH = 0.26;
+const ANGLE_WIDTH = 0.46;
+const LENGTH_WIDTH = 0.42;
 
 /** Inside this closeness a released rod glides onto its sweet spot. */
-export const SNAP_CLOSENESS = 0.72;
+export const SNAP_CLOSENESS = 0.5;
 
 /** Signal at or above this counts as all five dots. */
 export const FULL_SIGNAL = 0.95;
@@ -83,7 +83,7 @@ export function rollTargets(): Record<RodSide, RodState> {
       right: { angle: randomIn(0.2, 1.3), length: randomIn(0.45, 1.25) },
     };
 
-    if (signalOf(INITIAL_RODS, targets) < 0.12) {
+    if (signalOf(INITIAL_RODS, targets) < 0.18) {
       return targets;
     }
   }
