@@ -27,6 +27,8 @@ export interface TvStore {
   touched: boolean;
   /** Scene clock time when the CRT starts powering on, once visible. */
   powerOnAt: number | null;
+  /** A passing UFO scrambling the reception, 0–1. */
+  interference: number;
 }
 
 export function createTvStore(reducedMotion: boolean): TvStore {
@@ -46,5 +48,6 @@ export function createTvStore(reducedMotion: boolean): TvStore {
     reducedMotion,
     touched: false,
     powerOnAt: null,
+    interference: 0,
   };
 }

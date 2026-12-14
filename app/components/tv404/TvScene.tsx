@@ -42,6 +42,7 @@ import {
 } from "./landscape";
 import { createScreenMaterial } from "./screenMaterial";
 import { paintOsd } from "./osd";
+import { Birds, Ufo } from "./SkyLife";
 import { tubeOutline, tubeSdfGlsl } from "./tubeShape";
 import {
   clampRod,
@@ -452,6 +453,7 @@ function Television({
   const screenMaterial = useMemo(() => createScreenMaterial(SCREEN_ASPECT), []);
   const lockFade = useRef(0);
   const osdShown = useRef(0);
+  const osdLevel = useRef(0);
 
   const glowMaterial = useMemo(
     () =>
@@ -565,7 +567,11 @@ function Television({
     lockFade.current = Math.max(0, lockFade.current);
 
     screenMaterial.uniforms.uTime.value = time;
-    screenMaterial.uniforms.uSignal.value = store.signal;
+    // A passing UFO knocks the picture back toward snow, with a stutter.
+    const scramble = store.locked
+      ? 0
+      : store.interference * (0.55 + 0.45 * Math.abs(Math.sin(time * 23)));
+    screenMaterial.uniforms.uSignal.value = store.signal * (1 - scramble);
     screenMaterial.uniforms.uLock.value = lockFade.current;
     screenMaterial.uniforms.uRoll.value = store.reducedMotion ? 0.3 : 1;
 
@@ -586,9 +592,10 @@ function Television({
         dots: store.dots,
       });
     }
-    const osd = screenMaterial.uniforms.uOsdAmount;
     const osdTarget = store.locked ? 0 : smoothstep01((power - 0.85) / 0.15);
-    osd.value += (osdTarget - osd.value) * Math.min(1, delta * 6);
+    osdLevel.current += (osdTarget - osdLevel.current) * Math.min(1, delta * 6);
+    // The UFO's interference breaks the display up too.
+    screenMaterial.uniforms.uOsdAmount.value = osdLevel.current * (1 - scramble * 0.8);
     glowMaterial.uniforms.uAmount.value = screenGlow(store, time);
   });
 
@@ -1298,6 +1305,8 @@ export default function TvScene({ store, onDots, onLock, screenOverlay, onReady 
         <Television store={store} lights={lights} />
       </TvTilt>
       <Seeds store={store} />
+      <Birds store={store} ground={TV_BASE} span={seedSpan} />
+      <Ufo store={store} ground={TV_BASE} span={seedSpan} />
       <CameraRig store={store} />
       {screenOverlay ? <ScreenOverlay target={screenOverlay} rig={rig} /> : null}
       <SignalLoop store={store} lights={lights} onDots={onDots} onLock={onLock} />
