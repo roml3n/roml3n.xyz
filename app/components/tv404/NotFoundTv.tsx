@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import Button from "@/app/components/Button";
+import { Pixelify_Sans } from "next/font/google";
 import { RickRoll, SCREEN_PX_H, SCREEN_PX_W } from "./RickRoll";
 import {
   clampRod,
@@ -20,6 +21,9 @@ import {
 } from "./signal";
 import { createTvStore, type TvStore } from "./store";
 import { useStaticHiss } from "./useStaticHiss";
+
+// Chunky pixel type for the 404, like the set's own display.
+const pixelify = Pixelify_Sans({ subsets: ["latin"], weight: "600", display: "swap" });
 
 const TvScene = dynamic(() => import("./TvScene"), {
   ssr: false,
@@ -126,7 +130,7 @@ export default function NotFoundTv() {
   // How close the signal is now shows on the TV itself.
   const caption = locked
     ? "Never gonna give you up 🕺"
-    : "No signal. Drag the antenna tips to find one.";
+    : "No signal! Drag the antenna tips to find one.";
 
   return (
     <section
@@ -189,15 +193,24 @@ export default function NotFoundTv() {
         </p>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-3 px-6 pt-24 text-center md:gap-4 md:pt-28">
-        <h1 className="font-montreal text-4xl font-medium text-fullwhite drop-shadow-[0_1px_12px_rgba(0,0,0,0.35)] md:text-5xl">
-          404
-        </h1>
-        <p className="min-h-[1.5em] font-montreal text-lg text-fullwhite/90 drop-shadow-[0_1px_8px_rgba(0,0,0,0.4)] md:text-xl">
-          {caption}
-        </p>
-        <div className="pointer-events-auto flex items-center gap-3">
-          <Button variant="secondary" url="/" label="Take me home" className="!text-fullwhite" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-8 px-6 pt-24 text-center text-fullwhite md:pt-28">
+        <div className="flex flex-col items-center">
+          <h1
+            className={`${pixelify.className} text-[76px] font-semibold leading-[0.9] md:text-[101px]`}
+          >
+            404
+          </h1>
+          <p className="min-h-[1.25em] text-balance font-montreal text-lg font-medium leading-normal">
+            {caption}
+          </p>
+        </div>
+        <div className="pointer-events-auto">
+          <Button
+            variant="glass"
+            url="/"
+            label="Take me home"
+            className="!text-[14px] !leading-normal !tracking-[-0.084px]"
+          />
         </div>
       </div>
     </section>

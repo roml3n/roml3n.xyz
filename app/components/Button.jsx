@@ -5,6 +5,7 @@ import TransitionLink from "./transitions/TransitionLink";
  * Pill button, two variants and two sizes.
  * - primary: solid brand blue, white label, a soft inner bevel, trailing arrow.
  * - secondary: clear glass, hairline border, dark label, a pressed-in bottom.
+ * - glass: frosted, for coloured backgrounds.
  * `ghost` is kept as an alias of secondary for older call sites.
  */
 
@@ -25,6 +26,12 @@ const variants = {
     "bg-transparent backdrop-blur-[6px] !text-fullgrey border border-solid border-[rgba(34,34,34,0.08)] " +
     "shadow-[0_2px_8px_rgba(0,0,0,0.04),inset_0_-3px_3px_#FFFFFF,inset_0_-6px_14px_rgba(0,0,0,0.08)] " +
     "[@media(hover:hover)]:hover:bg-white/30",
+  // Frosted pill for coloured backgrounds (the 404 sky): a whisper of white,
+  // a lit bottom edge and a deep blue inner shade.
+  glass:
+    "bg-white/10 backdrop-blur-[6px] !text-fullwhite border-[0.5px] border-solid border-[#22222214] " +
+    "shadow-[0_9px_8px_0_#0000000a,inset_0_-1px_4px_0_#ffffff4d,inset_0_-11px_14px_0_#0000a659] " +
+    "[@media(hover:hover)]:hover:bg-white/20",
 };
 
 const sizes = {
