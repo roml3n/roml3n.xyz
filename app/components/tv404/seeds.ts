@@ -1,170 +1,142 @@
-import { CanvasTexture, SRGBColorSpace } from "three";
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  LatheGeometry,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+} from "three";
 
 /**
- * Dandelion seeds, painted once into canvases: a pappus of many fine,
- * tapering filaments (each with tiny side hairs near its tip), a long thin
- * beak, and a ridged brown achene. The pappus apex sits at the texture's
- * centre so sprites hang and spin from the parachute, like the real thing.
+ * Real 3D dandelion seeds. The pappus is a bowl of hair-thin filaments (GL
+ * lines) fanning up and out from the apex, tips drooping; a thin beak hangs
+ * below it to a small ridged achene. Each filament catches the sun on its
+ * own, like hair: it only glints when its direction sits square to the
+ * light, so a turning seed sparkles strand by strand.
  */
 
-const SIZE = 256;
-const C = SIZE / 2;
+const FILAMENTS = 90;
+const SEGMENTS = 4;
 
 function rand(min: number, max: number) {
   return min + Math.random() * (max - min);
 }
 
-type View = "side" | "tilted" | "wisp";
+/** Template geometry in metres-ish units: apex at the origin, ~0.15 tall. */
+export function createSeedGeometry() {
+  const positions: number[] = [];
+  const tangents: number[] = [];
+  const along: number[] = [];
 
-function filament(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  angle: number,
-  length: number,
-  droop: number,
-  squash: number,
-) {
-  const ex = x + Math.cos(angle) * length;
-  const ey = y + Math.sin(angle) * length * squash;
-  // Curves outward, tips sagging a touch.
-  const cx = x + Math.cos(angle) * length * 0.55;
-  const cy = y + Math.sin(angle) * length * 0.55 * squash - droop * 0.3;
-  const tipY = ey + droop;
+  const push = (a: Vector3, b: Vector3, ta: number, tb: number) => {
+    const t = b.clone().sub(a).normalize();
+    positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    tangents.push(t.x, t.y, t.z, t.x, t.y, t.z);
+    along.push(ta, tb);
+  };
 
-  const gradient = ctx.createLinearGradient(x, y, ex, tipY);
-  gradient.addColorStop(0, "rgba(255,255,255,0.95)");
-  gradient.addColorStop(0.7, "rgba(250,250,246,0.75)");
-  gradient.addColorStop(1, "rgba(245,245,240,0.25)");
-  ctx.strokeStyle = gradient;
-  ctx.lineWidth = rand(0.45, 0.9);
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.quadraticCurveTo(cx, cy, ex, tipY);
-  ctx.stroke();
-
-  // Branching hairs on the outer half of the filament.
-  ctx.lineWidth = 0.35;
-  ctx.strokeStyle = "rgba(255,255,255,0.45)";
-  const hairs = Math.floor(rand(3, 7));
-  for (let i = 0; i < hairs; i += 1) {
-    const t = rand(0.5, 0.95);
-    const hx = x + (ex - x) * t;
-    const hy = y + (tipY - y) * t;
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const ha = angle + side * rand(0.35, 0.7);
-    const hl = rand(4, 10) * (1 - t * 0.4);
-    ctx.beginPath();
-    ctx.moveTo(hx, hy);
-    ctx.lineTo(hx + Math.cos(ha) * hl, hy + Math.sin(ha) * hl * squash);
-    ctx.stroke();
-  }
-}
-
-function paintSeed(view: View) {
-  const canvas = document.createElement("canvas");
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  const ctx = canvas.getContext("2d")!;
-  ctx.lineCap = "round";
-
-  const beakLength = view === "tilted" ? 58 : rand(78, 92);
-  const lean = view === "wisp" ? rand(-0.25, 0.25) : rand(-0.08, 0.08);
-  const bx = C + Math.sin(lean) * beakLength;
-  const by = C + Math.cos(lean) * beakLength;
-
-  // Beak: a hair-thin stalk, darker toward the seed.
-  const beak = ctx.createLinearGradient(C, C, bx, by);
-  beak.addColorStop(0, "rgba(235,232,222,0.9)");
-  beak.addColorStop(1, "rgba(120,96,64,0.95)");
-  ctx.strokeStyle = beak;
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(C, C);
-  ctx.quadraticCurveTo(C + Math.sin(lean) * beakLength * 0.4 + 2, C + beakLength * 0.5, bx, by);
-  ctx.stroke();
-
-  // Achene: a slim ridged spindle, warm brown with a lit edge.
-  ctx.save();
-  ctx.translate(bx, by);
-  ctx.rotate(-lean);
-  const al = view === "tilted" ? 24 : 32;
-  const aw = 4.2;
-  const body = ctx.createLinearGradient(-aw, 0, aw, 0);
-  body.addColorStop(0, "#5a4126");
-  body.addColorStop(0.45, "#a47c4c");
-  body.addColorStop(0.7, "#c9a06a");
-  body.addColorStop(1, "#6b4d2c");
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.moveTo(0, -2);
-  ctx.bezierCurveTo(aw, al * 0.25, aw, al * 0.7, 0, al);
-  ctx.bezierCurveTo(-aw, al * 0.7, -aw, al * 0.25, 0, -2);
-  ctx.fill();
-  // Tiny barbs and ridges along the top of the seed.
-  ctx.strokeStyle = "rgba(60,40,20,0.6)";
-  ctx.lineWidth = 0.5;
-  for (let i = 0; i < 6; i += 1) {
-    const y = al * (0.1 + i * 0.07);
-    ctx.beginPath();
-    ctx.moveTo(-aw * 0.8, y);
-    ctx.lineTo(aw * 0.8, y + 1.5);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Pappus: one to two hundred filaments.
-  if (view === "side") {
-    // Side-on parachute: a shallow bowl opening upward.
-    for (let i = 0; i < 150; i += 1) {
-      const a = -Math.PI / 2 + rand(-1.25, 1.25) * Math.pow(Math.random(), 0.35);
-      filament(ctx, C, C, a, rand(62, 96), rand(2, 10), 1);
-    }
-  } else if (view === "tilted") {
-    // Seen from above at an angle: a squashed starburst.
-    for (let i = 0; i < 190; i += 1) {
-      const a = rand(0, Math.PI * 2);
-      filament(ctx, C, C, a, rand(60, 92), rand(0, 5), 0.48);
-    }
-  } else {
-    // Windblown, lopsided and sparse.
-    for (let i = 0; i < 110; i += 1) {
-      const a = -Math.PI / 2 + rand(-1.5, 1.1);
-      filament(ctx, C, C, a, rand(48, 100), rand(4, 14), 0.8);
+  for (let i = 0; i < FILAMENTS; i += 1) {
+    const phi = rand(0, Math.PI * 2);
+    // Angle from straight up: a shallow bowl, mostly 45–80°.
+    const theta = rand(0.75, 1.4);
+    const length = rand(0.05, 0.068);
+    const droop = rand(0.004, 0.012);
+    const dir = new Vector3(
+      Math.sin(theta) * Math.cos(phi),
+      Math.cos(theta),
+      Math.sin(theta) * Math.sin(phi),
+    );
+    let prev = new Vector3();
+    for (let s = 1; s <= SEGMENTS; s += 1) {
+      const u = s / SEGMENTS;
+      const point = dir
+        .clone()
+        .multiplyScalar(length * u)
+        .add(new Vector3(0, -droop * u * u, 0));
+      push(prev, point, (s - 1) / SEGMENTS, u);
+      prev = point;
     }
   }
 
-  // A bright knot where the filaments meet.
-  const knot = ctx.createRadialGradient(C, C, 0, C, C, 5);
-  knot.addColorStop(0, "rgba(255,255,255,1)");
-  knot.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = knot;
-  ctx.fillRect(C - 6, C - 6, 12, 12);
+  // Beak: the long thin stalk down to the seed (marked with t < 0).
+  const beakTop = new Vector3(0, 0, 0);
+  const beakMid = new Vector3(0.002, -0.035, 0);
+  const beakEnd = new Vector3(0, -0.07, 0);
+  push(beakTop, beakMid, -1, -1);
+  push(beakMid, beakEnd, -1, -1);
 
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("aTangent", new Float32BufferAttribute(tangents, 3));
+  geometry.setAttribute("aT", new Float32BufferAttribute(along, 1));
+  return geometry;
 }
 
-export function createSeedTextures() {
-  return [paintSeed("side"), paintSeed("side"), paintSeed("tilted"), paintSeed("wisp")];
+/** The achene: a slim spindle, hung from the beak's end. */
+export function createAcheneGeometry() {
+  const points: Vector2[] = [];
+  const length = 0.024;
+  for (let i = 0; i <= 12; i += 1) {
+    const u = i / 12;
+    // Fat in the upper middle, pointed at both ends, with fine ridges.
+    const r = 0.0028 * Math.sin(Math.PI * Math.pow(u, 0.8)) * (1 + 0.08 * Math.sin(u * 40));
+    points.push(new Vector2(r, -u * length));
+  }
+  const geometry = new LatheGeometry(points, 10);
+  geometry.translate(0, -0.07, 0);
+  return geometry;
 }
 
-/** Soft warm glow used for the halation when a seed catches the sun. */
-export function createSeedGlowTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255,250,235,0.9)");
-  g.addColorStop(0.15, "rgba(255,240,210,0.45)");
-  g.addColorStop(0.45, "rgba(255,230,190,0.12)");
-  g.addColorStop(1, "rgba(255,230,190,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
+export function createFilamentMaterial(sun: Vector3) {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uSun: { value: sun.clone().normalize() },
+      uOpacity: { value: 1 },
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 aTangent;
+      attribute float aT;
+      varying vec3 vTangent;
+      varying vec3 vView;
+      varying float vT;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vTangent = normalize(mat3(modelMatrix) * aTangent);
+        vView = normalize(cameraPosition - world.xyz);
+        vT = aT;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uSun;
+      uniform float uOpacity;
+      varying vec3 vTangent;
+      varying vec3 vView;
+      varying float vT;
+      void main() {
+        if (vT < 0.0) {
+          // Beak: a fine pale-brown stalk.
+          gl_FragColor = vec4(vec3(0.42, 0.34, 0.24), 0.85 * uOpacity);
+          #include <colorspace_fragment>
+          return;
+        }
+        vec3 T = normalize(vTangent);
+        vec3 H = normalize(uSun + vView);
+        // Hair shading: diffuse from how square the strand is to the sun,
+        // and a narrow glint when it's square to the half vector.
+        float tl = dot(T, uSun);
+        float th = dot(T, H);
+        float diffuse = sqrt(max(0.0, 1.0 - tl * tl));
+        float glint = pow(sqrt(max(0.0, 1.0 - th * th)), 90.0);
+        vec3 base = vec3(0.78, 0.8, 0.84) * (0.5 + 0.4 * diffuse);
+        vec3 col = base + vec3(1.0, 0.94, 0.82) * glint * 1.1;
+        // Strands thin out toward their tips.
+        float alpha = mix(0.8, 0.3, vT) + glint * 0.5;
+        gl_FragColor = vec4(col, min(alpha, 1.0) * uOpacity);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
 }

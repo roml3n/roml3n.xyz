@@ -26,13 +26,10 @@ import {
   Plane,
   Ray,
   ShaderMaterial,
-  SRGBColorSpace,
-  Sprite,
-  SpriteMaterial,
   Vector3,
 } from "three";
 
-import { createSeedGlowTexture, createSeedTextures } from "./seeds";
+import { createAcheneGeometry, createFilamentMaterial, createSeedGeometry } from "./seeds";
 import {
   createGrassGeometry,
   createGrassMaterial,
@@ -865,8 +862,6 @@ function Antenna({ store }: { store: TvStore }) {
 /* ---------------------------------------------------------------- seeds */
 
 const SEED_COUNT = 18;
-/** Where the sun sits as seen in the seed's spin (radians). */
-const SEED_SUN_YAW = 0.6;
 
 interface Seed {
   x: number;
@@ -874,21 +869,23 @@ interface Seed {
   z: number;
   vx: number;
   vy: number;
-  size: number;
+  scale: number;
   phase: number;
-  yaw: number;
-  yawSpeed: number;
   spin: number;
+  spinSpeed: number;
+  tumble: number;
   life: number;
-  sprite: Sprite | null;
-  glow: Sprite | null;
-  material: SpriteMaterial;
-  glowMaterial: SpriteMaterial;
+  group: Group | null;
+  material: ShaderMaterial;
 }
 
 /** Half the visible width at depth z, with a margin. */
 function seedSpan(z: number) {
   return (CAMERA_DISTANCE - z) * 0.3 + 0.6;
+}
+
+function rand(min: number, max: number) {
+  return min + Math.random() * (max - min);
 }
 
 function respawnSeed(seed: Seed, anywhere: boolean) {
@@ -899,56 +896,37 @@ function respawnSeed(seed: Seed, anywhere: boolean) {
   seed.y = TV_BASE - 0.2 + Math.random() * 3.4;
   seed.vx = rand(0.14, 0.3);
   seed.vy = rand(0.02, 0.09);
-  seed.size = rand(0.11, 0.17);
+  seed.scale = rand(0.85, 1.25);
   seed.phase = Math.random() * Math.PI * 2;
-  seed.yaw = Math.random() * Math.PI * 2;
-  seed.yawSpeed = rand(0.5, 1.4) * (Math.random() < 0.5 ? -1 : 1);
-  seed.spin = rand(-0.25, 0.25);
+  seed.spin = Math.random() * Math.PI * 2;
+  seed.spinSpeed = rand(0.4, 1.2) * (Math.random() < 0.5 ? -1 : 1);
+  seed.tumble = rand(0.25, 0.6);
   seed.life = anywhere ? 1 : 0;
 }
 
-function rand(min: number, max: number) {
-  return min + Math.random() * (max - min);
-}
-
 function Seeds({ store }: { store: TvStore }) {
-  const textures = useMemo(() => createSeedTextures(), []);
-  const glowTexture = useMemo(() => createSeedGlowTexture(), []);
+  const geometry = useMemo(() => createSeedGeometry(), []);
+  const achene = useMemo(() => createAcheneGeometry(), []);
   const seeds = useMemo<Seed[]>(
     () =>
-      Array.from({ length: SEED_COUNT }, (_, i) => {
+      Array.from({ length: SEED_COUNT }, () => {
         const seed = {
-          sprite: null,
-          glow: null,
-          material: new SpriteMaterial({
-            map: textures[i % textures.length],
-            transparent: true,
-            depthWrite: false,
-          }),
-          glowMaterial: new SpriteMaterial({
-            map: glowTexture,
-            transparent: true,
-            depthWrite: false,
-            ...LIGHT_ONLY,
-            opacity: 0,
-          }),
+          group: null,
+          material: createFilamentMaterial(SUN_DIRECTION),
         } as unknown as Seed;
         respawnSeed(seed, true);
         return seed;
       }),
-    [textures, glowTexture],
+    [],
   );
 
   useEffect(
     () => () => {
-      textures.forEach((t) => t.dispose());
-      glowTexture.dispose();
-      seeds.forEach((seed) => {
-        seed.material.dispose();
-        seed.glowMaterial.dispose();
-      });
+      geometry.dispose();
+      achene.dispose();
+      seeds.forEach((seed) => seed.material.dispose());
     },
-    [textures, glowTexture, seeds],
+    [geometry, achene, seeds],
   );
 
   useFrame((state, rawDelta) => {
@@ -959,39 +937,34 @@ function Seeds({ store }: { store: TvStore }) {
     for (const seed of seeds) {
       seed.x += seed.vx * delta * pace;
       seed.y += seed.vy * delta * pace;
-      seed.yaw += seed.yawSpeed * delta * pace;
+      seed.spin += seed.spinSpeed * delta * pace;
       seed.life = Math.min(1, seed.life + delta * 0.6);
       if (seed.x > seedSpan(seed.z) || seed.y > TV_BASE + 4.6) respawnSeed(seed, false);
 
-      const { sprite, glow } = seed;
-      if (!sprite || !glow) continue;
+      const group = seed.group;
+      if (!group) continue;
       const bob = Math.sin(time * 0.8 + seed.phase) * 0.12;
-      sprite.position.set(seed.x, seed.y + bob, seed.z);
-      glow.position.copy(sprite.position);
-
-      // Tumbling: the parachute turns edge-on and back as it spins, and
-      // sways from side to side.
-      const turn = Math.abs(Math.cos(seed.yaw));
-      sprite.scale.set(seed.size * (0.3 + 0.7 * turn), seed.size, 1);
-      seed.material.rotation =
-        Math.sin(time * 0.9 + seed.phase) * 0.35 + seed.spin * time;
-
-      // Halation: the filaments flare when they face the low sun.
-      const glint = Math.pow(Math.max(0, Math.cos(seed.yaw - SEED_SUN_YAW)), 6);
-      const fade = seed.life * Math.min(1, (seedSpan(seed.z) - seed.x) * 2);
-      seed.material.opacity = fade;
-      seed.glowMaterial.opacity = (0.06 + glint * 0.45) * fade;
-      seed.material.color.setScalar(0.82 + glint * 0.18);
-      glow.scale.setScalar(seed.size * (0.9 + glint * 0.7));
+      group.position.set(seed.x, seed.y + bob, seed.z);
+      // Spinning slowly about its stalk while the breeze rocks it.
+      group.rotation.set(
+        Math.sin(time * 0.7 + seed.phase) * seed.tumble,
+        seed.spin,
+        Math.sin(time * 0.55 + seed.phase * 1.7) * seed.tumble - 0.25,
+      );
+      group.scale.setScalar(seed.scale);
+      seed.material.uniforms.uOpacity.value =
+        seed.life * Math.min(1, (seedSpan(seed.z) - seed.x) * 2);
     }
   });
 
   return (
     <>
       {seeds.map((seed, i) => (
-        <group key={i}>
-          <sprite ref={(s) => void (seed.glow = s)} material={seed.glowMaterial} />
-          <sprite ref={(s) => void (seed.sprite = s)} material={seed.material} />
+        <group key={i} ref={(g) => void (seed.group = g)}>
+          <lineSegments geometry={geometry} material={seed.material} />
+          <mesh geometry={achene}>
+            <meshStandardMaterial color="#8a6a44" roughness={0.75} />
+          </mesh>
         </group>
       ))}
     </>
