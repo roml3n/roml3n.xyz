@@ -59,7 +59,7 @@ export default function NotFoundTv() {
   const soundTried = useRef(false);
 
   // Once the player has been mounted, keep it (remounting would reload it).
-  if (dots >= 3 || locked) {
+  if (interacted || dots >= 3 || locked) {
     warm.current = true;
   }
 
@@ -94,6 +94,16 @@ export default function NotFoundTv() {
     document.documentElement.classList.add("tv404-page");
     return () => document.documentElement.classList.remove("tv404-page");
   }, []);
+
+  // Every touch before the lock primes the player's sound (see RickRoll).
+  useEffect(() => {
+    if (!interacted || locked) return;
+    const prime = () => window.dispatchEvent(new Event("rickroll:prime"));
+    const events = ["pointerdown", "pointerup", "touchend", "keydown"] as const;
+    events.forEach((e) => window.addEventListener(e, prime, { capture: true }));
+    return () =>
+      events.forEach((e) => window.removeEventListener(e, prime, { capture: true }));
+  }, [interacted, locked]);
 
   // Sound with the Rick Roll. Browsers only let the player unmute inside a
   // user gesture, and the lock usually lands mid-drag, so the very next
@@ -175,7 +185,7 @@ export default function NotFoundTv() {
         </p>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 px-6 pb-10 text-center md:pb-14">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-3 px-6 pt-24 text-center md:gap-4 md:pt-28">
         <h1 className="font-montreal text-4xl font-medium text-fullwhite drop-shadow-[0_1px_12px_rgba(0,0,0,0.35)] md:text-5xl">
           404
         </h1>

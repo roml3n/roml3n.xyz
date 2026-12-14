@@ -39,17 +39,6 @@ export function RickRoll({
   const frame = useRef<HTMLIFrameElement>(null);
   const info = useRef<PlayerInfo>({});
   const [loaded, setLoaded] = useState(false);
-  // YouTube flashes its own play/pause bezel for ~1s whenever playback
-  // starts. It lives inside the cross-origin iframe, so it can't be styled
-  // away: keep the picture hidden (static shows through) until it's gone.
-  const [revealed, setRevealed] = useState(false);
-  const revealTimer = useRef<number | undefined>(undefined);
-  const hideBezel = useCallback(() => {
-    setRevealed(false);
-    window.clearTimeout(revealTimer.current);
-    revealTimer.current = window.setTimeout(() => setRevealed(true), 1300);
-  }, []);
-  useEffect(() => () => window.clearTimeout(revealTimer.current), []);
 
   const command = useCallback((func: string, args: unknown[] = []) => {
     frame.current?.contentWindow?.postMessage(
@@ -66,9 +55,7 @@ export function RickRoll({
       try {
         const data = JSON.parse(event.data);
         if (data.event === "infoDelivery" && data.info) {
-          const wasPlaying = info.current.playerState === 1;
           Object.assign(info.current, data.info);
-          if (!wasPlaying && info.current.playerState === 1) hideBezel();
         }
       } catch {
         // Not a player message.
@@ -76,7 +63,35 @@ export function RickRoll({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [hideBezel]);
+  }, []);
+
+  // Pre-roll: the player is mounted as soon as the antenna is touched and
+  // starts playing, muted and hidden behind the static. By the time the
+  // signal locks, YouTube's play bezel is long gone and the picture is
+  // already moving, so it cuts straight in.
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  useEffect(() => {
+    if (!loaded || playingRef.current) return;
+    command("mute");
+    command("playVideo");
+    command("unloadModule", ["captions"]);
+    command("unloadModule", ["cc"]);
+  }, [loaded, command]);
+
+  // Phones only allow sound that a touch turned on. Every touch on the
+  // antenna (relayed as "rickroll:prime") flips sound on and straight back
+  // off inside that gesture, which unlocks sound for this player, so the
+  // lock can unmute it with no extra tap.
+  useEffect(() => {
+    const prime = () => {
+      if (playingRef.current) return;
+      command("unMute");
+      command("mute");
+    };
+    window.addEventListener("rickroll:prime", prime);
+    return () => window.removeEventListener("rickroll:prime", prime);
+  }, [command]);
 
   useEffect(() => {
     if (!playing || !loaded) return;
@@ -89,8 +104,8 @@ export function RickRoll({
     command("unloadModule", ["captions"]);
     command("unloadModule", ["cc"]);
 
-    // If sound was refused the player either stalls or reports muted: fall
-    // back to muted playback and offer a tap.
+    // If sound was still refused the player either stalls or reports
+    // muted: fall back to muted playback and offer a tap.
     const check = window.setTimeout(() => {
       const { playerState, muted } = info.current;
       if (playerState !== 1) {
@@ -107,8 +122,6 @@ export function RickRoll({
 
   useEffect(() => {
     const unmute = () => {
-      // Only re-hide for the bezel if this actually changes playback.
-      if (info.current.muted !== false || info.current.playerState !== 1) hideBezel();
       command("unMute");
       command("setVolume", [100]);
       command("playVideo");
@@ -116,7 +129,7 @@ export function RickRoll({
     };
     window.addEventListener("rickroll:unmute", unmute);
     return () => window.removeEventListener("rickroll:unmute", unmute);
-  }, [command, onNeedsTap, hideBezel]);
+  }, [command, onNeedsTap]);
 
   // CRT-era glitches: every few seconds the picture jitters sideways, slips
   // up a few lines, tears (a skew with a bright line) or flickers bright.
@@ -188,7 +201,7 @@ export function RickRoll({
         height: SCREEN_PX_H,
         // Matches the tube's bowed glass.
         clipPath: tubeClipPath(SCREEN_PX_W, SCREEN_PX_H),
-        opacity: playing && revealed ? 1 : 0,
+        opacity: playing ? 1 : 0,
         transition: "opacity 320ms cubic-bezier(0.23, 1, 0.32, 1)",
       }}
     >

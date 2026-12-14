@@ -937,9 +937,9 @@ function CameraRig({ store }: { store: TvStore }) {
         Math.PI,
     );
 
-    // Portrait phones: slide the frame down so the TV sits higher, clear of
-    // the caption and buttons at the bottom.
-    const lift = aspect < 0.8 ? Math.round(size.height * 0.14) : 0;
+    // Slide the frame up so the TV sits low, leaving open sky above it for
+    // the caption and buttons.
+    const lift = Math.round(size.height * (aspect < 0.8 ? -0.15 : -0.13));
     const view = perspective.view;
     const currentLift = view && view.enabled ? view.offsetY : 0;
     if (
