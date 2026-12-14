@@ -49,12 +49,11 @@ const variants = {
   },
 };
 
-// Label sizes stay the site's responsive scale (16px on phones, as in the
-// spec). Padding is from the spec; the arrow side is tighter so the chip
-// sits evenly in the pill's end cap.
+// 16px labels at both sizes, as in the spec. Padding is from the spec; the
+// arrow side is tighter so the chip sits evenly in the pill's end cap.
 const sizes = {
   lg: {
-    text: "text-base sm:text-lg md:text-xl lg:text-2xl",
+    text: "text-base",
     plain: "px-4 py-3",
     withArrow: "gap-4 pl-4 pr-3 py-3",
   },
