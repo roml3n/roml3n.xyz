@@ -197,7 +197,7 @@ export default function NotFoundTv() {
           {caption}
         </p>
         <div className="pointer-events-auto flex items-center gap-3">
-          <Button variant="ghost" url="/" label="Take me home" />
+          <Button variant="secondary" url="/" label="Take me home" />
         </div>
       </div>
     </section>

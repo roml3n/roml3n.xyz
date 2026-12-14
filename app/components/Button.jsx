@@ -1,72 +1,53 @@
 import React from "react";
 import TransitionLink from "./transitions/TransitionLink";
 
+/*
+ * Pill button, two variants and two sizes.
+ * - primary: solid brand blue, white label, a soft inner bevel.
+ * - secondary: white, hairline border, dark label, a pressed-in bottom.
+ * `ghost` is kept as an alias of secondary for older call sites.
+ */
+
+const base =
+  "group/button relative inline-flex w-fit items-center justify-center gap-[5px] rounded-full " +
+  "font-montreal font-medium text-[14px] leading-[18px] tracking-[-0.006em] [font-feature-settings:'calt'_0,'liga'_0] " +
+  "transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] " +
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mainblue/40 focus-visible:ring-offset-2";
+
+const variants = {
+  primary:
+    "bg-mainblue !text-fullwhite " +
+    "shadow-[0_2px_8px_rgba(0,0,0,0.04),inset_0_1px_1px_rgba(255,255,255,0.25),inset_0_2px_6px_rgba(255,255,255,0.1),inset_0_-12px_20px_rgba(0,0,0,0.13),inset_0_-2px_2px_rgba(255,255,255,0.1)] " +
+    "[@media(hover:hover)]:hover:bg-[#1414FF]",
+  secondary:
+    "bg-fullwhite !text-fullgrey border border-solid border-[rgba(34,34,34,0.08)] " +
+    "shadow-[0_2px_8px_rgba(0,0,0,0.04),inset_0_-3px_3px_#FFFFFF,inset_0_-6px_14px_rgba(0,0,0,0.08)] " +
+    "[@media(hover:hover)]:hover:bg-almostwhite",
+};
+
+const sizes = {
+  lg: "h-[42px] px-4 py-3",
+  md: "h-[34px] px-3 py-2",
+};
+
 const Button = ({
   url = "#",
   label = "Button",
   className = "",
   newTab = false,
-  variant = "ghost",
+  variant = "primary",
+  size = "lg",
 }) => {
-  const baseLinkClasses = "inline-flex z-10 w-fit items-center rounded-full";
-
-  const variantStyles = {
-    primary:
-      "pl-4 pr-1.5 py-1.5 sm:pl-6 sm:pr-3 sm:py-3 bg-mainblue hover:bg-[#0A65A6] !text-fullwhite gap-2 sm:gap-4 justify-between ",
-    secondary:
-      "pl-4 pr-1.5 py-1.5 sm:pl-6 sm:pr-3 sm:py-3 bg-white hover:bg-almostwhite border border-solid border-midgrey !text-fullgrey gap-2 sm:gap-4 justify-between",
-    ghost:
-      "gap-1 justify-end sm:justify-start py-1.5 px-3 sm:py-2 sm:px-4 box-border border border-solid border-midgrey !bg-fullwhite",
-  };
-
-  const circleStyles = {
-    primary: "bg-fullwhite text-fullgrey",
-    secondary: "bg-mainblue text-fullwhite",
-  };
-
-  const labelStyles = {
-    primary: "!text-fullwhite",
-    secondary: "!text-fullgrey",
-  };
-
-  const isGhost = variant === "ghost";
+  const look = variants[variant === "ghost" ? "secondary" : variant] || variants.primary;
 
   return (
     <TransitionLink
       href={url}
       target={newTab ? "_blank" : "_self"}
       rel={newTab ? "noopener noreferrer" : undefined}
-      className={`${baseLinkClasses} ${variantStyles[variant] || variantStyles.ghost} ${className}`}
+      className={`${base} ${look} ${sizes[size] || sizes.lg} ${className}`}
     >
-      {isGhost ? (
-        <p className="h4 !text-base sm:!text-lg md:!text-xl lg:!text-2xl">
-          {label}
-        </p>
-      ) : (
-        <>
-          <p
-            className={`h4 !text-base sm:!text-lg md:!text-xl lg:!text-2xl ${labelStyles[variant] || ""}`}
-          >
-            {label}
-          </p>
-          <span
-            className={`flex items-center justify-center p-2 sm:p-3 rounded-full ${circleStyles[variant]}`}
-          >
-            <svg
-              className="w-3 h-3 sm:w-4 sm:h-4"
-              viewBox="0 0 10 10"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden
-            >
-              <path
-                d="M9.7002 4.88574L5.3457 9.2666H4.01855L7.90918 5.36328H0.00976562V4.4082H7.91016L4.03223 0.504883H5.35938L9.7002 4.88574Z"
-                fill="currentColor"
-              />
-            </svg>
-          </span>
-        </>
-      )}
+      {label}
     </TransitionLink>
   );
 };
