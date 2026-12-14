@@ -21,14 +21,21 @@ export function createScreenMaterial(aspect: number) {
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
       void main() {
         vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vec4 view = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = view.xyz;
+        gl_Position = projectionMatrix * view;
       }
     `,
     fragmentShader: /* glsl */ `
       precision highp float;
       varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
       uniform float uTime;
       uniform float uSignal;
       uniform float uLock;
@@ -75,7 +82,8 @@ export function createScreenMaterial(aspect: number) {
         // Convex tube: the picture bows outward (barrel distortion), so it
         // reads as curved glass rather than a flat panel.
         vec2 e0 = vUv - 0.5;
-        vec2 uv = 0.5 + e0 * (1.0 + 0.22 * dot(e0, e0));
+        // Like a magnifying glass: the middle is enlarged, the edges squeezed.
+        vec2 uv = 0.5 + e0 * 0.9 * (1.0 + 0.55 * dot(e0, e0));
 
         // Kurukaruka: vertical roll, fast when the signal is weak.
         float rollSpeed = pow(weak, 1.6) * 0.9 * uRoll;
@@ -126,12 +134,23 @@ export function createScreenMaterial(aspect: number) {
         lum = mix(lum, 0.02, uLock);
         vec3 col = vec3(lum) * vec3(0.93, 0.97, 1.05);
 
-        // Glass on the bulge: a broad soft reflection of the sky up top-left
-        // (the sun's side) and a thin bright rim where the curve turns.
-        float sheen = smoothstep(0.62, 0.0, length((vUv - vec2(0.3, 0.8)) * vec2(1.0, 1.6))) * 0.09;
-        float rim = smoothstep(-0.035, -0.012, corner) * (1.0 - smoothstep(-0.012, -0.002, corner));
-        rim *= 0.05 + 0.1 * smoothstep(0.3, 0.9, vUv.y) * smoothstep(0.9, 0.2, vUv.x);
-        col += vec3(0.75, 0.85, 1.0) * (sheen + rim);
+        // Reflections off the domed glass, from its real curvature: the sky
+        // mirrored in it (stronger toward the edges, where the glass turns
+        // away), a soft haze, and a bright hotspot up and to the right that
+        // slides across the dome as the view tilts.
+        vec3 N = normalize(vNormalView);
+        vec3 V = normalize(-vViewPos);
+        float facing = max(dot(N, V), 0.0);
+        float fresnel = pow(1.0 - facing, 2.5);
+        vec3 R = reflect(-V, N);
+        vec3 sky = mix(vec3(0.66, 0.78, 0.94), vec3(0.36, 0.52, 0.85), clamp(R.y * 2.0, 0.0, 1.0));
+        vec3 H = normalize(normalize(vec3(0.42, 0.5, 0.76)) + V);
+        // Stretched vertically, like a window reflected in curved glass.
+        vec3 Ns = normalize(vec3(N.x, N.y * 0.45 + H.y * 0.55, N.z));
+        float hot = pow(max(dot(Ns, H), 0.0), 220.0) * 0.6;
+        float haze = pow(max(dot(N, H), 0.0), 8.0) * 0.06;
+        float rim = smoothstep(-0.03, -0.006, corner) * 0.06;
+        col += sky * (0.035 + fresnel * 0.5) + vec3(1.0) * (hot + haze) + sky * rim;
 
         col *= 1.0 - smoothstep(-0.004, 0.0, corner);
         gl_FragColor = vec4(col, 1.0);

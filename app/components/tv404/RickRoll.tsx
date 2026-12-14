@@ -193,8 +193,9 @@ export function RickRoll({
         style={{
           // 16:9 video cropped to the 4:3 tube; a little extra crops YouTube's
           // title overlay off the top.
-          width: SCREEN_PX_H * (16 / 9) * 1.14,
-          height: SCREEN_PX_H * 1.14,
+          // Slightly enlarged: the magnifying-glass tube.
+          width: SCREEN_PX_H * (16 / 9) * 1.2,
+          height: SCREEN_PX_H * 1.2,
           transform: "translate(-50%, -50%)",
           filter: "grayscale(1) contrast(1.18) brightness(0.96)",
         }}
@@ -218,7 +219,9 @@ export function RickRoll({
           background:
             // Glass sheen, scanlines and corner vignetting, matching the
             // tube's convex look.
-            "radial-gradient(ellipse 60% 40% at 30% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.65) 100%)",
+            // The domed glass: a hotspot up-right, sky sheen, darker edges
+            // where the dome curves away.
+            "radial-gradient(ellipse 9% 7% at 74% 20%, rgba(255,255,255,0.4), transparent 70%), radial-gradient(ellipse 60% 40% at 32% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,0.78) 100%)",
         }}
       />
     </div>

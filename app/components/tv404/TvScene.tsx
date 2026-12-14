@@ -88,6 +88,8 @@ const WELL_OUTER_H = 383 * PX;
 const WELL_DEPTH = 0.1;
 const FRAME_Z = FRONT_Z - 0.008;
 const GLASS_Z = FRAME_Z - WELL_DEPTH;
+/** How far the middle of the glass domes out past its corners. */
+const GLASS_BULGE = 0.12;
 
 /** Casing plate thickness; the body box starts behind it. */
 const PLATE_DEPTH = 0.17;
@@ -414,10 +416,11 @@ function createSignalLights(): SignalLight[] {
 
 const casing = {
   ...{
-    color: "#4a4a4e",
-    envMapIntensity: 0.3,
-    roughness: 0.42,
-    clearcoat: 0.35,
+    // Light grey, a touch warm, like the reference.
+    color: "#bdb9b3",
+    envMapIntensity: 0.55,
+    roughness: 0.5,
+    clearcoat: 0.25,
     clearcoatRoughness: 0.4,
   },
 };
@@ -489,12 +492,17 @@ function Television({
 
   // The screen bulges out of the bezel like CRT glass.
   const screenGeometry = useMemo(() => {
-    const geometry = new PlaneGeometry(SCREEN_W, SCREEN_H, 24, 18);
+    // A spherical cap, like a magnifying glass: corners on the rim, the
+    // middle domed GLASS_BULGE out toward the viewer.
+    const geometry = new PlaneGeometry(SCREEN_W, SCREEN_H, 48, 36);
     const position = geometry.getAttribute("position");
+    const cornerSq = (SCREEN_W / 2) ** 2 + (SCREEN_H / 2) ** 2;
+    const radius = (cornerSq + GLASS_BULGE ** 2) / (2 * GLASS_BULGE);
+    const base = Math.sqrt(radius ** 2 - cornerSq);
     for (let i = 0; i < position.count; i += 1) {
-      const u = position.getX(i) / (SCREEN_W / 2);
-      const v = position.getY(i) / (SCREEN_H / 2);
-      position.setZ(i, 0.05 * (1 - u * u * 0.7) * (1 - v * v * 0.7));
+      const x = position.getX(i);
+      const y = position.getY(i);
+      position.setZ(i, Math.sqrt(radius ** 2 - x * x - y * y) - base);
     }
     geometry.computeVertexNormals();
     return geometry;
@@ -645,12 +653,12 @@ function Television({
       {/* Upper strip: a shallow channel across the face */}
       <mesh position={[0, UPPER_STRIP_Y, FRONT_Z + 0.001]}>
         <planeGeometry args={[TV_W - 0.05, UPPER_STRIP_H]} />
-        <meshPhysicalMaterial {...casing} color="#1f1f21" />
+        <meshPhysicalMaterial {...casing} color="#a9a59f" />
       </mesh>
       {[UPPER_STRIP_Y + UPPER_STRIP_H / 2, UPPER_STRIP_Y - UPPER_STRIP_H / 2].map((y) => (
         <mesh key={y} position={[0, y, FRONT_Z + 0.0015]}>
           <planeGeometry args={[TV_W - 0.05, 0.004]} />
-          <meshBasicMaterial color="#0c0c0d" />
+          <meshBasicMaterial color="#6f6b65" />
         </mesh>
       ))}
       {/* Slot holding the signal lights and the power button */}
@@ -685,7 +693,7 @@ function Television({
         smoothness={2}
         position={[refX(617), refY(652.5), FRONT_Z + 0.008]}
       >
-        <meshPhysicalMaterial color="#2e2e30" roughness={0.4} clearcoat={0.5} />
+        <meshPhysicalMaterial color="#8f8a83" roughness={0.45} clearcoat={0.3} />
       </RoundedBox>
 
       {/* Lower strip, standing slightly proud of the face */}
@@ -700,12 +708,12 @@ function Television({
       {/* Groove between the strips */}
       <mesh position={[0, refY(672), FRONT_Z + 0.0015]}>
         <planeGeometry args={[TV_W - 0.05, 0.008]} />
-        <meshBasicMaterial color="#09090a" />
+        <meshBasicMaterial color="#5a5650" />
       </mesh>
       {/* Inset jack panel */}
       <mesh position={[refX(598.5), refY(697), FRONT_Z + 0.0205]}>
         <planeGeometry args={[91 * PX, 40 * PX]} />
-        <meshPhysicalMaterial color="#1a1a1c" roughness={0.5} />
+        <meshPhysicalMaterial color="#b1ada7" roughness={0.5} />
       </mesh>
       <Jack x={refX(572)} />
       <Jack x={refX(600)} />
@@ -1083,7 +1091,7 @@ export default function TvScene({ store, onDots, onLock, screenContent }: TvScen
         {screenContent ? (
           <Html
             transform
-            position={[0, SCREEN_Y, GLASS_Z + 0.05]}
+            position={[0, SCREEN_Y, GLASS_Z + GLASS_BULGE + 0.005]}
             scale={htmlScale}
             pointerEvents="none"
             zIndexRange={[10, 0]}
