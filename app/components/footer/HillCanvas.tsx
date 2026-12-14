@@ -18,7 +18,7 @@ import { HEADROOM } from "./hillFrame";
  */
 
 // A gentler hill than the 404 page's, so it reads as a long rise.
-const FLATTEN = 0.55;
+const FLATTEN = 0.4;
 const CREST = HILL_HEIGHT * FLATTEN;
 // The same long lens from down the slope, just over the crest.
 const CAMERA = { y: CREST + 0.12, distance: 11 };

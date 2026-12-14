@@ -14,9 +14,14 @@ const Footer = () => {
     <footer
       className={
         // Full bleed out of <main>; a pale sky glow rising behind the hill.
-        "relative isolate ml-[calc(50%-50vw)] mt-24 flex h-[223px] w-screen flex-col items-center overflow-x-clip md:mt-32 lg:mt-40 " +
+        // The hill strip grows with the page width ((100vw + 363px) / 11.78
+        // tall), so the footer grows with it: the links' band on top, then
+        // the whole hill below, never the hill climbing over the links.
+        "relative isolate ml-[calc(50%-50vw)] mt-12 flex w-screen flex-col items-center overflow-x-clip md:mt-16 lg:mt-20 " +
         "bg-[radial-gradient(92.96%_49.75%_at_50%_100%,#B3E2EF_0%,rgba(255,255,255,0)_79.81%)] " +
-        "py-6 md:h-[194px] lg:h-[249px] lg:pb-12 lg:pt-16"
+        "h-[max(223px,calc(140px_+_(100vw_+_363px)_/_11.78))] py-6 " +
+        "md:h-[max(194px,calc(80px_+_(100vw_+_363px)_/_11.78))] " +
+        "lg:h-[max(249px,calc(116px_+_(100vw_+_363px)_/_11.78))] lg:pb-12 lg:pt-16"
       }
     >
       <FooterHill />
