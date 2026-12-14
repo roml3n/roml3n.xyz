@@ -18,7 +18,7 @@ import { HEADROOM } from "./hillFrame";
  */
 
 // A gentler hill than the 404 page's, so it reads as a long rise.
-const FLATTEN = 0.72;
+const FLATTEN = 0.55;
 const CREST = HILL_HEIGHT * FLATTEN;
 // The same long lens from down the slope, just over the crest.
 const CAMERA = { y: CREST + 0.12, distance: 11 };
@@ -94,7 +94,7 @@ function Hill({ still, touch, onOver }: { still: boolean; touch: Touch; onOver: 
       // Stroke direction, eased, so blades get swept along and settle back.
       const vx = (hand.at.x - hand.last.x) / Math.max(dt, 1e-3);
       const vz = (hand.at.z - hand.last.z) / Math.max(dt, 1e-3);
-      hand.stir.lerp(new Vector2(vx, vz).clampLength(0, 1.4), 1 - Math.exp(-dt * 6));
+      hand.stir.lerp(new Vector2(vx, vz).clampLength(0, 1.8), 1 - Math.exp(-dt * 6));
     } else {
       hand.placed = false;
       hand.stir.multiplyScalar(Math.exp(-dt * 4));

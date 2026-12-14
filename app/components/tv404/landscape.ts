@@ -319,12 +319,12 @@ export function createGrassMaterial() {
         // get dragged along with the stroke, and shiver.
         vec2 away = aOffset.xz - uPointer.xz;
         float reachSq = dot(away, away);
-        float touch = uPush * exp(-reachSq / 0.2);
+        float touch = uPush * exp(-reachSq / 0.35);
         vec2 awayDir = away * inversesqrt(max(reachSq, 1e-6));
-        world.xz += (awayDir * 0.6 + uStir * 0.45) * touch * height * arch;
-        world.y -= touch * height * 0.3 * arch;
+        world.xz += (awayDir * 1.0 + uStir * 0.8) * touch * height * arch;
+        world.y -= touch * height * 0.45 * arch;
         float flutter = sin(aMotion.x + uTime * 5.4 + t * 3.2) + 0.45 * sin(aMotion.x * 0.8 - uTime * 7.1 + t * 5.0);
-        world.xz += across * flutter * height * (0.006 + gust * 0.02 + touch * 0.06) * tipT;
+        world.xz += across * flutter * height * (0.006 + gust * 0.02 + touch * 0.12) * tipT;
         world.xz += face * side * width * taper;
 
         vec2 slope = (bend * (lean * 1.0 + 0.08) + windDir * (wind * 0.4 + gust * 0.4)) * arch;
