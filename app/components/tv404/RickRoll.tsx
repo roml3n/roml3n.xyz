@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { tubeClipPath } from "./tubeShape";
 
@@ -39,6 +39,8 @@ export function RickRoll({
   const frame = useRef<HTMLIFrameElement>(null);
   const info = useRef<PlayerInfo>({});
   const [loaded, setLoaded] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const grain = useMemo(grainTexture, []);
 
   const command = useCallback((func: string, args: unknown[] = []) => {
     frame.current?.contentWindow?.postMessage(
@@ -55,7 +57,14 @@ export function RickRoll({
       try {
         const data = JSON.parse(event.data);
         if (data.event === "infoDelivery" && data.info) {
+          const before = info.current.playerState;
           Object.assign(info.current, data.info);
+          const now = info.current.playerState;
+          if (now !== before) {
+            // Captions can come back whenever the player (re)starts.
+            if (now === 1) killCaptionsRef.current();
+            if (now === 0 && playingRef.current) setEnded(true);
+          }
         }
       } catch {
         // Not a player message.
@@ -64,6 +73,18 @@ export function RickRoll({
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, []);
+
+  // No captions, whatever the viewer's YouTube settings say. The player
+  // can load them late, so this is repeated at every start and for a few
+  // seconds after the lock.
+  const killCaptions = useCallback(() => {
+    command("unloadModule", ["captions"]);
+    command("unloadModule", ["cc"]);
+    command("setOption", ["captions", "track", {}]);
+    command("setOption", ["cc", "track", {}]);
+  }, [command]);
+  const killCaptionsRef = useRef(killCaptions);
+  killCaptionsRef.current = killCaptions;
 
   // Pre-roll: the player is mounted as soon as the antenna is touched and
   // starts playing, muted and hidden behind the static. By the time the
@@ -75,9 +96,8 @@ export function RickRoll({
     if (!loaded || playingRef.current) return;
     command("mute");
     command("playVideo");
-    command("unloadModule", ["captions"]);
-    command("unloadModule", ["cc"]);
-  }, [loaded, command]);
+    killCaptions();
+  }, [loaded, command, killCaptions]);
 
   // Phones only allow sound that a touch turned on. Every touch on the
   // antenna (relayed as "rickroll:prime") flips sound on and straight back
@@ -100,9 +120,9 @@ export function RickRoll({
     command("playVideo");
     command("unMute");
     command("setVolume", [100]);
-    // No captions, whatever the viewer's YouTube settings say.
-    command("unloadModule", ["captions"]);
-    command("unloadModule", ["cc"]);
+    killCaptions();
+    const sweep = window.setInterval(killCaptions, 1000);
+    const stopSweep = window.setTimeout(() => window.clearInterval(sweep), 12000);
 
     // If sound was still refused the player either stalls or reports
     // muted: fall back to muted playback and offer a tap.
@@ -117,8 +137,12 @@ export function RickRoll({
       }
     }, 1400);
 
-    return () => window.clearTimeout(check);
-  }, [playing, loaded, command, onNeedsTap]);
+    return () => {
+      window.clearTimeout(check);
+      window.clearInterval(sweep);
+      window.clearTimeout(stopSweep);
+    };
+  }, [playing, loaded, command, onNeedsTap, killCaptions]);
 
   useEffect(() => {
     const unmute = () => {
@@ -231,6 +255,17 @@ export function RickRoll({
         }}
       />
       </div>
+      {ended ? <StandBy /> : null}
+      {/* Film grain: a noise tile jumping around every frame. */}
+      <div
+        className="tv404-grain pointer-events-none absolute -inset-[50%]"
+        style={{
+          backgroundImage: grain ? `url(${grain})` : undefined,
+          backgroundSize: "160px 160px",
+          mixBlendMode: "overlay",
+          opacity: 0.5,
+        }}
+      />
       {/* Tear line flashed during a glitch */}
       <div
         ref={tearLine}
@@ -254,6 +289,56 @@ export function RickRoll({
             "radial-gradient(ellipse 9% 7% at 74% 20%, rgba(255,255,255,0.4), transparent 70%), radial-gradient(ellipse 60% 40% at 32% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse 72% 72% at center, transparent 55%, rgba(0,0,0,0.85) 100%)",
         }}
       />
+    </div>
+  );
+}
+
+/** A 160px tile of film grain, made once. */
+function grainTexture() {
+  if (typeof document === "undefined") return null;
+  const size = 160;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const image = ctx.createImageData(size, size);
+  for (let i = 0; i < image.data.length; i += 4) {
+    // Mid-grey centred noise: overlay leaves mid-grey untouched.
+    const v = 128 + (Math.random() + Math.random() + Math.random() - 1.5) * 120;
+    image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
+    image.data[i + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
+/**
+ * What the station puts up when the tape runs out: greyscale bars and a
+ * stand-by card.
+ */
+function StandBy() {
+  const bars = ["#ebebeb", "#cfcfcf", "#b3b3b3", "#939393", "#747474", "#555555", "#363636"];
+  return (
+    <div className="absolute inset-0 flex flex-col bg-black">
+      <div className="flex h-[62%]">
+        {bars.map((c) => (
+          <div key={c} className="flex-1" style={{ background: c }} />
+        ))}
+      </div>
+      <div className="flex h-[8%]">
+        {[...bars].reverse().map((c, i) => (
+          <div key={c} className="flex-1" style={{ background: i % 2 ? "#111" : c }} />
+        ))}
+      </div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 bg-[#0c0c0c] text-center font-montreal text-[#e8e8e8]">
+        <p className="text-[34px] font-medium uppercase tracking-[0.14em]">
+          Technical difficulties
+        </p>
+        <p className="text-[22px] tracking-[0.06em] text-[#bdbdbd]">
+          Please stand by · Samahani kwa usumbufu
+        </p>
+      </div>
     </div>
   );
 }

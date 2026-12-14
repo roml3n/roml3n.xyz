@@ -54,6 +54,8 @@ export default function NotFoundTv() {
   const [needsTap, setNeedsTap] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [interacted, setInteracted] = useState(false);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
   const warm = useRef(false);
   const screenOverlay = useRef<HTMLDivElement>(null);
   const soundTried = useRef(false);
@@ -139,12 +141,21 @@ export default function NotFoundTv() {
       aria-label="Page not found"
       className="relative ml-[calc(50%-50vw)] h-[100svh] min-h-[560px] w-screen overflow-hidden"
       style={{
-        background: "linear-gradient(to bottom, #2a63c4 0%, #a6c6ea 62%, #2b4517 62%)",
+        // Sky only (matches the scene's), so nothing odd shows before the
+        // 3D fades in.
+        background: "linear-gradient(to bottom, #2a63c4 0%, #a6c6ea 100%)",
       }}
       onPointerDown={() => setInteracted(true)}
     >
-      <div className="absolute inset-0">
+      <div
+        className="absolute inset-0"
+        style={{
+          opacity: ready ? 1 : 0,
+          transition: "opacity 600ms cubic-bezier(0.23, 1, 0.32, 1)",
+        }}
+      >
         <TvScene
+          onReady={onReady}
           store={store}
           onDots={setDots}
           onLock={onLock}

@@ -335,3 +335,24 @@ html.custom-cursor [data-cursor="native"] * {
 html.tv404-page footer {
   display: none;
 }
+
+/* 404 TV: film grain over the Rick Roll, jumping every frame. */
+@keyframes tv404-grain {
+  0% { transform: translate(0, 0); }
+  12% { transform: translate(-7%, 4%); }
+  25% { transform: translate(5%, -6%); }
+  37% { transform: translate(-3%, -9%); }
+  50% { transform: translate(8%, 3%); }
+  62% { transform: translate(-9%, 7%); }
+  75% { transform: translate(2%, 9%); }
+  87% { transform: translate(6%, -2%); }
+  100% { transform: translate(-4%, 5%); }
+}
+.tv404-grain {
+  animation: tv404-grain 0.5s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv404-grain {
+    animation: none;
+  }
+}

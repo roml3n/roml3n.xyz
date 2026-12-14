@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Environment, RoundedBox } from "@react-three/drei";
+import { Environment, PerformanceMonitor, RoundedBox } from "@react-three/drei";
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -14,12 +14,14 @@ import {
   CanvasTexture,
   Color,
   Group,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   Plane,
+  Ray,
   ShaderMaterial,
   SRGBColorSpace,
   Sprite,
@@ -34,6 +36,7 @@ import {
   displaceGround,
   HILL_HEIGHT,
   hillHeight,
+  SKY_HORIZON,
   SUN_DIRECTION,
 } from "./landscape";
 import { createScreenMaterial } from "./screenMaterial";
@@ -316,7 +319,7 @@ function Hill({ store }: { store: TvStore }) {
   const grassGeometry = useMemo(
     () =>
       createGrassGeometry({
-        count: coarse ? 38000 : 90000,
+        count: coarse ? 34000 : 72000,
         clearX: TV_W / 2 - 0.03,
         clearZ: TV_D / 2 - 0.03,
       }),
@@ -727,6 +730,8 @@ function Television({
 
 const dragPlane = new Plane(new Vector3(0, 0, 1), -ANTENNA_BASE.z);
 const dragPoint = new Vector3();
+const localRay = new Ray();
+const toLocal = new Matrix4();
 
 function Rod({ side, store }: { side: RodSide; store: TvStore }) {
   const group = useRef<Group>(null);
@@ -769,7 +774,12 @@ function Rod({ side, store }: { side: RodSide; store: TvStore }) {
 
   const onMove = (event: ThreeEvent<PointerEvent>) => {
     if (store.dragging !== side) return;
-    if (!event.ray.intersectPlane(dragPlane, dragPoint)) return;
+    // The TV (and its antenna) can be tilted: work in its own space.
+    const antenna = group.current?.parent;
+    if (!antenna) return;
+    toLocal.copy(antenna.matrixWorld).invert();
+    localRay.copy(event.ray).applyMatrix4(toLocal);
+    if (!localRay.intersectPlane(dragPlane, dragPoint)) return;
 
     const dx = dragPoint.x - ANTENNA_BASE.x;
     const dy = dragPoint.y - ANTENNA_BASE.y;
@@ -1070,6 +1080,8 @@ export interface TvSceneProps {
   /** HTML laid onto the screen glass (the video). */
   /** DOM element to pin onto the glass (see ScreenOverlay). */
   screenOverlay?: RefObject<HTMLDivElement | null>;
+  /** Called once the first frames have rendered (shaders compiled). */
+  onReady?: () => void;
 }
 
 /** Pixels of HTML per world unit for content placed on the screen. */
@@ -1082,52 +1094,149 @@ export const SCREEN_HTML_HEIGHT = 465;
  * projecting the glass corners every frame. A 2D transform, not CSS 3D:
  * mobile Safari misplaces CSS-3D matrices, and the camera barely tilts.
  */
-function ScreenOverlay({ target }: { target: RefObject<HTMLDivElement | null> }) {
+function ScreenOverlay({
+  target,
+  rig,
+}: {
+  target: RefObject<HTMLDivElement | null>;
+  rig: RefObject<Group | null>;
+}) {
   const { camera, size } = useThree();
   const corner = useMemo(() => new Vector3(), []);
+  // Glass corners in the TV's space, in DOM order: top-left, top-right,
+  // bottom-right, bottom-left.
+  const corners = useMemo(
+    () =>
+      [
+        [-1, 1],
+        [1, 1],
+        [1, -1],
+        [-1, -1],
+      ].map(
+        ([sx, sy]) =>
+          new Vector3((sx * SCREEN_W) / 2, SCREEN_Y + (sy * SCREEN_H) / 2, GLASS_Z + 0.02),
+      ),
+    [],
+  );
+  const px = useMemo(() => new Float64Array(8), []);
 
   useFrame(() => {
     const el = target.current;
     if (!el) return;
     camera.updateMatrixWorld();
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const sx of [-1, 1]) {
-      for (const sy of [-1, 1]) {
-        corner
-          .set((sx * SCREEN_W) / 2, SCREEN_Y + (sy * SCREEN_H) / 2, GLASS_Z + 0.02)
-          .project(camera);
-        const x = ((corner.x + 1) / 2) * size.width;
-        const y = ((1 - corner.y) / 2) * size.height;
-        minX = Math.min(minX, x);
-        maxX = Math.max(maxX, x);
-        minY = Math.min(minY, y);
-        maxY = Math.max(maxY, y);
-      }
-    }
-    el.style.transform =
-      `translate(${minX.toFixed(2)}px, ${minY.toFixed(2)}px) ` +
-      `scale(${((maxX - minX) / SCREEN_HTML_WIDTH).toFixed(4)}, ` +
-      `${((maxY - minY) / SCREEN_HTML_HEIGHT).toFixed(4)})`;
+    rig.current?.updateWorldMatrix(true, false);
+    corners.forEach((c, i) => {
+      corner.copy(c);
+      if (rig.current) corner.applyMatrix4(rig.current.matrixWorld);
+      corner.project(camera);
+      px[i * 2] = ((corner.x + 1) / 2) * size.width;
+      px[i * 2 + 1] = ((1 - corner.y) / 2) * size.height;
+    });
+    el.style.transform = quadTransform(px, SCREEN_HTML_WIDTH, SCREEN_HTML_HEIGHT);
   });
 
   return null;
 }
 
-export default function TvScene({ store, onDots, onLock, screenOverlay }: TvSceneProps) {
+/**
+ * CSS matrix3d mapping a w × h box (origin top-left) onto the quad
+ * p = [x0,y0 (top-left), x1,y1 (top-right), x2,y2 (bottom-right),
+ * x3,y3 (bottom-left)]: a flat 2D projective warp, so the picture keeps
+ * the glass's perspective when the TV turns, with no CSS 3D context.
+ */
+function quadTransform(p: Float64Array, w: number, h: number) {
+  const [x0, y0, x1, y1, x2, y2, x3, y3] = p;
+  const dx1 = x1 - x2;
+  const dx2 = x3 - x2;
+  const dx3 = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2;
+  const dy2 = y3 - y2;
+  const dy3 = y0 - y1 + y2 - y3;
+  let g = 0;
+  let k = 0;
+  if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
+    const det = dx1 * dy2 - dx2 * dy1;
+    g = (dx3 * dy2 - dx2 * dy3) / det;
+    k = (dx1 * dy3 - dx3 * dy1) / det;
+  }
+  const a = x1 - x0 + g * x1;
+  const b = x3 - x0 + k * x3;
+  const d = y1 - y0 + g * y1;
+  const e = y3 - y0 + k * y3;
+  const m = [a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1];
+  return `matrix3d(${m.map((v) => v.toFixed(6)).join(",")})`;
+}
+
+/**
+ * Turns the whole TV a little toward the pointer, pivoting on its base, so
+ * its sides and a sliver of its top show as you look around. Frozen while
+ * an antenna is being dragged.
+ */
+function TvTilt({
+  store,
+  rig,
+  children,
+}: {
+  store: TvStore;
+  rig: RefObject<Group | null>;
+  children: ReactNode;
+}) {
+  const pivot = useRef<Group>(null);
+  const { pointer } = useThree();
+  const target = useRef({ yaw: 0, pitch: TV_LEAN });
+
+  useFrame((_, delta) => {
+    if (!pivot.current) return;
+    if (!store.dragging && !store.reducedMotion) {
+      target.current.yaw = pointer.x * 0.3;
+      target.current.pitch = TV_LEAN - pointer.y * 0.07;
+    }
+    const ease = 1 - Math.exp(-Math.min(delta, 0.1) * 3);
+    pivot.current.rotation.y += (target.current.yaw - pivot.current.rotation.y) * ease;
+    pivot.current.rotation.x += (target.current.pitch - pivot.current.rotation.x) * ease;
+  });
+
+  return (
+    <group ref={pivot} position={[0, TV_BASE, 0]} rotation={[TV_LEAN, 0, 0]}>
+      <group ref={rig} position={[0, -TV_BASE, 0]}>
+        {children}
+      </group>
+    </group>
+  );
+}
+
+/** Reports once a few frames are on screen (shaders compiled, sky drawn). */
+function ReadySignal({ onReady }: { onReady: () => void }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    frames.current += 1;
+    if (frames.current === 3) onReady();
+  });
+  return null;
+}
+
+/** Resting forward lean (radians): just enough to catch the top. */
+const TV_LEAN = 0.05;
+
+export default function TvScene({ store, onDots, onLock, screenOverlay, onReady }: TvSceneProps) {
+  const rig = useRef<Group>(null);
+  const [dpr, setDpr] = useState<number | [number, number]>([1, 1.5]);
   const lights = useMemo(() => createSignalLights(), []);
 
   const sky = useMemo(() => createSkyMaterial(), []);
 
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={dpr}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      camera={{ fov: BASE_FOV, near: 0.1, far: 200, position: [0, 1, CAMERA_DISTANCE] }}
+      camera={{ fov: BASE_FOV, near: 0.1, far: 200, position: [0, CAMERA_Y, CAMERA_DISTANCE] }}
       style={{ touchAction: "none" }}
     >
+      {/* Drop resolution if the device can't keep up. */}
+      <PerformanceMonitor onDecline={() => setDpr(1)} />
+      {/* The flat ground past the hill melts into the horizon, so no dark
+          band shows at the frame edges. (Custom shaders ignore fog.) */}
+      <fog attach="fog" args={[SKY_HORIZON, 15, 30]} />
       <Sky />
       <Environment resolution={64} frames={1}>
         <mesh material={sky}>
@@ -1147,11 +1256,14 @@ export default function TvScene({ store, onDots, onLock, screenOverlay }: TvScen
       />
 
       <Hill store={store} />
-      <Television store={store} lights={lights} />
+      <TvTilt store={store} rig={rig}>
+        <Television store={store} lights={lights} />
+      </TvTilt>
       <Seeds store={store} />
       <CameraRig store={store} />
-      {screenOverlay ? <ScreenOverlay target={screenOverlay} /> : null}
+      {screenOverlay ? <ScreenOverlay target={screenOverlay} rig={rig} /> : null}
       <SignalLoop store={store} lights={lights} onDots={onDots} onLock={onLock} />
+      {onReady ? <ReadySignal onReady={onReady} /> : null}
     </Canvas>
   );
 }
