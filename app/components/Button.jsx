@@ -4,13 +4,13 @@ import TransitionLink from "./transitions/TransitionLink";
 /*
  * Pill button, two variants and two sizes.
  * - primary: solid brand blue, white label, a soft inner bevel, trailing arrow.
- * - secondary: white, hairline border, dark label, a pressed-in bottom.
+ * - secondary: clear glass, hairline border, dark label, a pressed-in bottom.
  * `ghost` is kept as an alias of secondary for older call sites.
  */
 
 const base =
   "group/button relative inline-flex w-fit items-center justify-center gap-[5px] rounded-full " +
-  "font-montreal font-medium text-[14px] leading-[18px] tracking-[-0.006em] [font-feature-settings:'calt'_0,'liga'_0] " +
+  "font-montreal font-medium leading-[1.25] tracking-[-0.006em] [font-feature-settings:'calt'_0,'liga'_0] " +
   "transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mainblue/40 focus-visible:ring-offset-2";
 
@@ -20,14 +20,17 @@ const variants = {
     "shadow-[0_2px_8px_rgba(0,0,0,0.04),inset_0_1px_1px_rgba(255,255,255,0.25),inset_0_2px_6px_rgba(255,255,255,0.1),inset_0_-12px_20px_rgba(0,0,0,0.13),inset_0_-2px_2px_rgba(255,255,255,0.1)] " +
     "[@media(hover:hover)]:hover:bg-[#1414FF]",
   secondary:
-    "bg-fullwhite !text-fullgrey border border-solid border-[rgba(34,34,34,0.08)] " +
+    // Clear glass: no fill, just a light blur of what's behind, so the
+    // bevel shadows do all the shaping.
+    "bg-transparent backdrop-blur-[6px] !text-fullgrey border border-solid border-[rgba(34,34,34,0.08)] " +
     "shadow-[0_2px_8px_rgba(0,0,0,0.04),inset_0_-3px_3px_#FFFFFF,inset_0_-6px_14px_rgba(0,0,0,0.08)] " +
-    "[@media(hover:hover)]:hover:bg-almostwhite",
+    "[@media(hover:hover)]:hover:bg-white/30",
 };
 
 const sizes = {
-  lg: "h-[42px] px-4 py-3",
-  md: "h-[34px] px-3 py-2",
+  // Label sizes as the site always had them; padding from the spec.
+  lg: "px-4 py-3 text-base sm:text-lg md:text-xl lg:text-2xl",
+  md: "px-3 py-2 text-sm sm:text-base md:text-lg lg:text-xl",
 };
 
 const Button = ({
@@ -50,9 +53,9 @@ const Button = ({
       {label}
       {look === variants.primary && (
         // Trailing icon slot from the spec (20px); the arrow leans forward on hover.
-        <span className="flex h-5 w-5 items-center justify-center" aria-hidden>
+        <span className="flex h-5 w-5 items-center justify-center sm:h-6 sm:w-6" aria-hidden>
           <svg
-            className="h-3 w-3 transition-transform duration-150 ease-out [@media(hover:hover)]:group-hover/button:translate-x-0.5"
+            className="h-3 w-3 sm:h-4 sm:w-4 transition-transform duration-150 ease-out [@media(hover:hover)]:group-hover/button:translate-x-0.5"
             viewBox="0 0 10 10"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
