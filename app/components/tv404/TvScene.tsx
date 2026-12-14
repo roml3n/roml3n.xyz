@@ -36,14 +36,15 @@ import {
   hillHeight,
   SUN_DIRECTION,
 } from "./landscape";
-import { TUBE_EXPONENT, createScreenMaterial } from "./screenMaterial";
+import { createScreenMaterial } from "./screenMaterial";
+import { tubeOutline, tubeSdfGlsl } from "./tubeShape";
 import {
   clampRod,
   dotsFor,
   rodCloseness,
   signalOf,
-  SNAP_CLOSENESS,
   type RodSide,
+  snapCloseness,
 } from "./signal";
 import type { TvStore } from "./store";
 
@@ -112,6 +113,8 @@ const CAMERA_Y = HILL_HEIGHT + 0.38;
 const BASE_FOV = 20;
 /** Half the width that must stay in frame at the TV: antennas fully out. */
 const FRAME_HALF_WIDTH = 1.75;
+/** On portrait phones, frame tighter so the TV and rods are bigger. */
+const FRAME_HALF_WIDTH_PORTRAIT = 1.3;
 const LOCK_HOLD_SECONDS = 0.5;
 const HINT_AFTER_SECONDS = 30;
 
@@ -182,25 +185,6 @@ function taperedBox(
   return geometry;
 }
 
-/**
- * Points around a superellipse |x/a|^n + |y/b|^n = 1, counter-clockwise from
- * the right. This is the bowed-out CRT outline: every edge curves outward,
- * no straight runs, so the glass reads as a dome rather than a rounded rect.
- */
-function tubeOutline(w: number, h: number, n: number, steps = 96) {
-  const points: [number, number][] = [];
-  for (let i = 0; i < steps; i += 1) {
-    const t = (i / steps) * Math.PI * 2;
-    const c = Math.cos(t);
-    const s = Math.sin(t);
-    points.push([
-      (w / 2) * Math.sign(c) * Math.abs(c) ** (2 / n),
-      (h / 2) * Math.sign(s) * Math.abs(s) ** (2 / n),
-    ]);
-  }
-  return points;
-}
-
 function roundedRectPath(
   path: Shape | Path,
   w: number,
@@ -233,13 +217,13 @@ function bezelPlate(
   holeY: number,
   depth: number,
   outerRadius: number,
-  holeExponent?: number,
+  tubeHole = false,
 ) {
   const shape = roundedRectPath(new Shape(), w, h, outerRadius) as Shape;
   const hole = new Path();
-  if (holeExponent) {
+  if (tubeHole) {
     // Bowed tube opening; holes wind clockwise.
-    const pts = tubeOutline(holeW, holeH, holeExponent).reverse();
+    const pts = tubeOutline(holeW, holeH).reverse();
     hole.moveTo(pts[0][0], pts[0][1] + holeY);
     for (const [x, y] of pts.slice(1)) hole.lineTo(x, y + holeY);
     hole.closePath();
@@ -282,8 +266,8 @@ function wellGeometry(
   innerH: number,
   depth: number,
 ) {
-  const outer = tubeOutline(outerW, outerH, TUBE_EXPONENT);
-  const inner = tubeOutline(innerW, innerH, TUBE_EXPONENT);
+  const outer = tubeOutline(outerW, outerH);
+  const inner = tubeOutline(innerW, innerH);
   const positions: number[] = [];
 
   for (let i = 0; i < outer.length; i += 1) {
@@ -491,13 +475,13 @@ function Television({
         fragmentShader: /* glsl */ `
           varying vec2 vUv;
           uniform float uAmount;
+          ${tubeSdfGlsl()}
           void main() {
             vec2 p = (vUv - 0.5) * vec2(1.62, 1.6);
             vec2 inner = vec2(0.46, 0.35) * 1.02;
-            // Distance past the bowed tube outline (same superellipse as the glass).
-            vec2 q = abs(p) / inner;
-            float n = ${TUBE_EXPONENT.toFixed(2)};
-            float d = max(pow(pow(q.x, n) + pow(q.y, n), 1.0 / n) - 1.0, 0.0) * inner.y;
+            // Distance past the bowed tube outline (same shape as the glass).
+            float aspect = inner.x / inner.y;
+            float d = max(tubeSdf(p / inner.y, aspect), 0.0) * inner.y;
             // Only outside the glass: the light spilling over the bezel.
             float glow = exp(-d * 10.0) * smoothstep(0.0, 0.03, d);
             gl_FragColor = vec4(vec3(0.72, 0.8, 1.0) * glow * uAmount * 0.3, 1.0);
@@ -554,7 +538,7 @@ function Television({
         SCREEN_Y - FRAME_Y,
         0.05,
         0.02,
-        TUBE_EXPONENT,
+        true,
       ),
     [],
   );
@@ -803,7 +787,7 @@ function Rod({ side, store }: { side: RodSide; store: TvStore }) {
     store.dragging = null;
     (event.target as unknown as Element).releasePointerCapture?.(event.pointerId);
 
-    if (rodCloseness(store.rods[side], store.targets[side]) > SNAP_CLOSENESS) {
+    if (rodCloseness(store.rods[side], store.targets[side]) > snapCloseness()) {
       store.snapping[side] = { ...store.targets[side] };
     }
   };
@@ -811,7 +795,7 @@ function Rod({ side, store }: { side: RodSide; store: TvStore }) {
   const radii = [0.013, 0.0095, 0.0068];
   // Bigger grab area for thumbs.
   const hitRadius = useMemo(
-    () => (window.matchMedia("(pointer: coarse)").matches ? 0.26 : 0.16),
+    () => (window.matchMedia("(pointer: coarse)").matches ? 0.32 : 0.16),
     [],
   );
 
@@ -947,7 +931,13 @@ function CameraRig({ store }: { store: TvStore }) {
     // lens just enough to keep both antenna tips in frame.
     const fov = Math.max(
       BASE_FOV,
-      (2 * Math.atan(FRAME_HALF_WIDTH / (CAMERA_DISTANCE * aspect)) * 180) / Math.PI,
+      (2 *
+        Math.atan(
+          (aspect < 0.8 ? FRAME_HALF_WIDTH_PORTRAIT : FRAME_HALF_WIDTH) /
+            (CAMERA_DISTANCE * aspect),
+        ) *
+        180) /
+        Math.PI,
     );
 
     if (Math.abs(perspective.fov - fov) > 0.01) {

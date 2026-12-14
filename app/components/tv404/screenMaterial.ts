@@ -1,5 +1,7 @@
 import { ShaderMaterial } from "three";
 
+import { tubeSdfGlsl } from "./tubeShape";
+
 /**
  * The CRT picture. One `uSignal` (0–1) drives everything:
  * - mchele: per-pixel static that thins out as the signal improves;
@@ -9,15 +11,8 @@ import { ShaderMaterial } from "three";
  * The picture under the static is a black-and-white test card.
  * `uLock` fades the picture to black so the video can take over.
  */
-/**
- * Superellipse exponent for the tube's outline. 2 would be an ellipse, very
- * large a rectangle; around 3.5 gives the bowed-out edges of a CRT face.
- */
-export const TUBE_EXPONENT = 3.0;
-
 export function createScreenMaterial(aspect: number) {
   const a = aspect.toFixed(4);
-  const TUBE_N = TUBE_EXPONENT.toFixed(2);
   return new ShaderMaterial({
     toneMapped: false,
     uniforms: {
@@ -82,6 +77,8 @@ export function createScreenMaterial(aspect: number) {
         return v;
       }
 
+      ${tubeSdfGlsl()}
+
       void main() {
         float s = clamp(uSignal, 0.0, 1.0);
         float weak = 1.0 - s;
@@ -124,11 +121,10 @@ export function createScreenMaterial(aspect: number) {
         // Scanlines follow the curved picture.
         float scan = 0.86 + 0.14 * sin(uv.y * 3.14159 * 240.0);
 
-        // Tube outline: a superellipse, so every edge bows outward and the
-        // corners are soft, like a real CRT face. Not a rounded rectangle.
-        // tube < 0 inside, 0 on the outline (in normalised radius).
-        vec2 p2 = abs(vUv - 0.5) * 2.0;
-        float tube = pow(pow(p2.x, ${TUBE_N}) + pow(p2.y, ${TUBE_N}), 1.0 / ${TUBE_N}) - 1.0;
+        // Tube outline: a 4:3 rectangle with tight corners whose sides bow
+        // gently outward (see tubeShape.ts). tube < 0 inside, 0 on the
+        // outline, in units of the half height.
+        float tube = tubeSdf((vUv - 0.5) * 2.0 * vec2(${a}, 1.0), ${a});
         // Outside the tube outline the flat plane must not show at all.
         if (tube > 0.0) discard;
 

@@ -14,8 +14,9 @@ import { RickRoll } from "./RickRoll";
 import {
   clampRod,
   rodCloseness,
-  SNAP_CLOSENESS,
   type RodSide,
+  setTouchEase,
+  snapCloseness,
 } from "./signal";
 import { createTvStore, type TvStore } from "./store";
 import { useStaticHiss } from "./useStaticHiss";
@@ -37,12 +38,17 @@ const CAPTIONS = [
 const KEY_STEP = 0.035;
 
 export default function NotFoundTv() {
-  const [store] = useState<TvStore>(() =>
-    createTvStore(
+  const [store] = useState<TvStore>(() => {
+    // Must run before the sweet spot is rolled.
+    setTouchEase(
+      typeof window !== "undefined" &&
+        window.matchMedia("(pointer: coarse)").matches,
+    );
+    return createTvStore(
       typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    ),
-  );
+    );
+  });
   const [dots, setDots] = useState(0);
   const [locked, setLocked] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
@@ -74,7 +80,7 @@ export default function NotFoundTv() {
     delete store.snapping[side];
     store.rods[side] = clampRod(side, next);
 
-    if (rodCloseness(store.rods[side], store.targets[side]) > SNAP_CLOSENESS) {
+    if (rodCloseness(store.rods[side], store.targets[side]) > snapCloseness()) {
       store.snapping[side] = { ...store.targets[side] };
     }
   };

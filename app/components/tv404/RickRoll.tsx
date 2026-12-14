@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { TUBE_EXPONENT } from "./screenMaterial";
+import { tubeClipPath } from "./tubeShape";
 
 const VIDEO_ID = "dQw4w9WgXcQ";
 const EMBED_ORIGIN = "https://www.youtube-nocookie.com";
@@ -10,24 +10,6 @@ const EMBED_ORIGIN = "https://www.youtube-nocookie.com";
 /** Size of the HTML laid onto the TV glass, in CSS px (the glass's aspect). */
 export const SCREEN_PX_W = 640;
 export const SCREEN_PX_H = 465;
-
-/**
- * The tube's bowed outline (same superellipse as the 3D glass) as a CSS
- * clip-path, so the video takes the curved shape too.
- */
-function tubePath(w: number, h: number, n: number) {
-  const points: string[] = [];
-  const steps = 96;
-  for (let i = 0; i < steps; i += 1) {
-    const t = (i / steps) * Math.PI * 2;
-    const c = Math.cos(t);
-    const s = Math.sin(t);
-    const x = w / 2 + (w / 2) * Math.sign(c) * Math.abs(c) ** (2 / n);
-    const y = h / 2 + (h / 2) * Math.sign(s) * Math.abs(s) ** (2 / n);
-    points.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
-  }
-  return `path('M ${points.join(" L ")} Z')`;
-}
 
 type Glitch = "jitter" | "slip" | "tear" | "flicker";
 const GLITCHES: Glitch[] = ["jitter", "jitter", "tear", "flicker", "slip"];
@@ -204,7 +186,7 @@ export function RickRoll({
         width: SCREEN_PX_W,
         height: SCREEN_PX_H,
         // Matches the tube's bowed glass.
-        clipPath: tubePath(SCREEN_PX_W, SCREEN_PX_H, TUBE_EXPONENT),
+        clipPath: tubeClipPath(SCREEN_PX_W, SCREEN_PX_H),
         opacity: playing && revealed ? 1 : 0,
         transition: "opacity 320ms cubic-bezier(0.23, 1, 0.32, 1)",
       }}
