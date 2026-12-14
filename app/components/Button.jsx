@@ -3,7 +3,7 @@ import TransitionLink from "./transitions/TransitionLink";
 
 /*
  * Pill button, two variants and two sizes.
- * - primary: solid brand blue, white label, a soft inner bevel.
+ * - primary: solid brand blue, white label, a soft inner bevel, trailing arrow.
  * - secondary: white, hairline border, dark label, a pressed-in bottom.
  * `ghost` is kept as an alias of secondary for older call sites.
  */
@@ -48,6 +48,22 @@ const Button = ({
       className={`${base} ${look} ${sizes[size] || sizes.lg} ${className}`}
     >
       {label}
+      {look === variants.primary && (
+        // Trailing icon slot from the spec (20px); the arrow leans forward on hover.
+        <span className="flex h-5 w-5 items-center justify-center" aria-hidden>
+          <svg
+            className="h-3 w-3 transition-transform duration-150 ease-out [@media(hover:hover)]:group-hover/button:translate-x-0.5"
+            viewBox="0 0 10 10"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M9.7002 4.88574L5.3457 9.2666H4.01855L7.90918 5.36328H0.00976562V4.4082H7.91016L4.03223 0.504883H5.35938L9.7002 4.88574Z"
+              fill="currentColor"
+            />
+          </svg>
+        </span>
+      )}
     </TransitionLink>
   );
 };
