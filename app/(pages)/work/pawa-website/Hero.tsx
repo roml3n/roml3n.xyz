@@ -18,10 +18,8 @@ const Hero = () => {
 
       <div className="flex flex-col sm:flex-row gap-2 justify-start">
         <Button
-          variant="ghost"
-          target-blank
+          variant="primary"
           url="https://pawait.africa"
-          className="!bg-mainblue flex gap-2 group"
           newTab
           label="See Live"
         />
