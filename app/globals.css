@@ -336,6 +336,12 @@ html.tv404-page footer {
   display: none;
 }
 
+/* 404: white menu bars over the blue sky; back to blue once the light
+   menu panel opens behind them. */
+html.tv404-page button[aria-expanded="false"] .menu-bar {
+  background-color: #ffffff;
+}
+
 /* 404 TV: film grain over the Rick Roll, jumping every frame. */
 @keyframes tv404-grain {
   0% { transform: translate(0, 0); }

@@ -193,8 +193,8 @@ export default function NotFoundTv() {
         </p>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-8 px-6 pt-32 text-center text-fullwhite md:pt-36">
-        <div className="flex flex-col items-center">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-10 px-6 pt-40 text-center text-fullwhite md:gap-12 md:pt-44">
+        <div className="flex flex-col items-center gap-4 md:gap-5">
           <h1
             // Outlined: a 1px white stroke over a 10% white fill, so the sky
             // shows through the digits.
@@ -207,12 +207,7 @@ export default function NotFoundTv() {
           </p>
         </div>
         <div className="pointer-events-auto">
-          <Button
-            variant="glass"
-            url="/"
-            label="Take me home"
-            className="!text-[14px] !leading-normal !tracking-[-0.084px]"
-          />
+          <Button variant="glass" url="/" label="Take me home" />
         </div>
       </div>
     </section>

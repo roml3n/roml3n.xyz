@@ -172,13 +172,13 @@ const Header = ({ menuCounts }) => {
             aria-label={menuOpen ? "Close menu" : "Open menu"}
           >
             <span
-              className={`absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] ${
+              className={`menu-bar absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] ${
                 menuOpen ? "translate-y-0 rotate-45" : "-translate-y-1 rotate-0"
               }`}
               aria-hidden="true"
             />
             <span
-              className={`absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] ${
+              className={`menu-bar absolute h-[1.5px] w-6 rounded-full bg-mainblue transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] ${
                 menuOpen ? "translate-y-0 -rotate-45" : "translate-y-1 rotate-0"
               }`}
               aria-hidden="true"
