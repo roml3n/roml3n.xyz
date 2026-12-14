@@ -1,0 +1,123 @@
+import { ShaderMaterial } from "three";
+
+/**
+ * The CRT picture. One `uSignal` (0–1) drives everything:
+ * - mchele: per-pixel static that thins out as the signal improves;
+ * - kurukaruka: the picture rolling vertically, with the black blanking bar
+ *   sliding through, slowing to a jitter near full signal;
+ * - tearing and ghosting on the weak end.
+ * The picture under the static is a black-and-white test card.
+ * `uLock` fades the picture to black so the video can take over.
+ */
+export function createScreenMaterial() {
+  return new ShaderMaterial({
+    toneMapped: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uSignal: { value: 0 },
+      uLock: { value: 0 },
+      uRoll: { value: 1 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uSignal;
+      uniform float uLock;
+      uniform float uRoll;
+
+      float hash(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      // Black-and-white test card.
+      float testCard(vec2 uv) {
+        vec2 c = uv - 0.5;
+        c.x *= 4.0 / 3.0;
+        float r = length(c);
+
+        // Mid-grey field with a fine grid.
+        vec2 g = abs(fract(uv * vec2(16.0, 12.0)) - 0.5);
+        float grid = step(0.46, max(g.x, g.y));
+        float v = mix(0.42, 0.85, grid);
+
+        // Big circle with a darker disc inside.
+        float ring = smoothstep(0.012, 0.0, abs(r - 0.36));
+        v = mix(v, 0.18, step(r, 0.355) * 0.85);
+
+        // Grey-step band through the middle.
+        if (abs(c.y) < 0.11 && abs(c.x) < 0.33) {
+          v = floor((c.x + 0.33) / 0.66 * 6.0) / 5.0;
+        }
+
+        // Cross hair and centre dot.
+        float cross = step(abs(c.x), 0.004) + step(abs(c.y), 0.004);
+        v = mix(v, 1.0, clamp(cross, 0.0, 1.0) * step(r, 0.36) * step(0.12, abs(c.y) + step(0.33, abs(c.x))));
+        v = mix(v, 1.0, ring);
+        v = mix(v, 1.0, smoothstep(0.03, 0.025, r));
+        return v;
+      }
+
+      void main() {
+        float s = clamp(uSignal, 0.0, 1.0);
+        float weak = 1.0 - s;
+        vec2 uv = vUv;
+
+        // Kurukaruka: vertical roll, fast when the signal is weak.
+        float rollSpeed = pow(weak, 1.6) * 0.9 * uRoll;
+        float roll = fract(uTime * rollSpeed);
+        float jitter = (hash(vec2(floor(uTime * 24.0), 3.1)) - 0.5) * 0.006 * smoothstep(0.6, 1.0, s) * (1.0 - smoothstep(0.97, 1.0, s));
+        float v = fract(uv.y + roll + jitter);
+
+        // The blanking bar rolling through.
+        float bar = smoothstep(0.0, 0.03, v) * smoothstep(1.0, 0.94, v);
+        bar = mix(1.0, bar, step(0.002, rollSpeed));
+
+        // Horizontal tearing on weak lines.
+        float line = floor(v * 220.0);
+        float tear = (hash(vec2(line, floor(uTime * 30.0))) - 0.5) * 0.06 * pow(weak, 2.0);
+        float wave = sin(v * 18.0 + uTime * 6.0) * 0.012 * weak;
+        vec2 p = vec2(uv.x + tear + wave, v);
+
+        // Picture plus a ghost offset to the right.
+        float pic = testCard(p);
+        float ghost = testCard(p - vec2(0.035, 0.0));
+        pic = mix(pic, pic * 0.75 + ghost * 0.35, weak);
+        pic *= bar;
+
+        // Mchele.
+        float n = hash(floor(vUv * vec2(320.0, 240.0)) + fract(uTime * 61.0) * 97.0);
+        float snow = mix(n, n * n, 0.35);
+        float picVisible = smoothstep(0.08, 0.9, s);
+        float lum = mix(snow, pic, picVisible);
+        lum += (n - 0.5) * 0.18 * weak * picVisible;
+
+        // Scanlines, edge falloff, glass highlight.
+        float scan = 0.86 + 0.14 * sin(vUv.y * 3.14159 * 240.0);
+        vec2 e = vUv - 0.5;
+        float vignette = 1.0 - dot(e, e) * 1.25;
+        float glass = smoothstep(0.55, 0.0, length(vUv - vec2(0.25, 0.82))) * 0.08;
+
+        lum = lum * scan * vignette * 1.12;
+        lum = mix(lum, 0.02, uLock);
+        vec3 col = vec3(lum) * vec3(0.93, 0.97, 1.05) + glass;
+
+        // Rounded tube corners: black outside.
+        vec2 q = abs(vUv - 0.5) * vec2(4.0 / 3.0, 1.0);
+        vec2 b = vec2(0.5 * 4.0 / 3.0, 0.5) - 0.07;
+        float corner = length(max(q - b, 0.0)) - 0.07;
+        col *= 1.0 - smoothstep(-0.004, 0.0, corner);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+}

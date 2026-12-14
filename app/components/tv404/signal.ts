@@ -1,0 +1,95 @@
+/**
+ * Antenna signal model. Each rod has an angle (radians from vertical,
+ * negative = left) and a length. Every page visit rolls a random sweet spot
+ * per rod; the signal is how close both rods are to theirs.
+ */
+
+export interface RodState {
+  angle: number;
+  length: number;
+}
+
+export type RodSide = "left" | "right";
+
+export const ROD_LIMITS = {
+  left: { minAngle: -1.45, maxAngle: 0.12 },
+  right: { minAngle: -0.12, maxAngle: 1.45 },
+  minLength: 0.32,
+  maxLength: 1.35,
+} as const;
+
+/** How forgiving the sweet spot is (Gaussian widths). */
+const ANGLE_WIDTH = 0.3;
+const LENGTH_WIDTH = 0.26;
+
+/** Inside this closeness a released rod glides onto its sweet spot. */
+export const SNAP_CLOSENESS = 0.72;
+
+/** Signal at or above this counts as all five dots. */
+export const FULL_SIGNAL = 0.95;
+
+export const INITIAL_RODS: Record<RodSide, RodState> = {
+  left: { angle: -0.42, length: 0.62 },
+  right: { angle: 0.42, length: 0.62 },
+};
+
+export function clampRod(side: RodSide, rod: RodState): RodState {
+  const limits = ROD_LIMITS[side];
+
+  return {
+    angle: Math.min(limits.maxAngle, Math.max(limits.minAngle, rod.angle)),
+    length: Math.min(
+      ROD_LIMITS.maxLength,
+      Math.max(ROD_LIMITS.minLength, rod.length),
+    ),
+  };
+}
+
+export function rodCloseness(rod: RodState, target: RodState): number {
+  const da = (rod.angle - target.angle) / ANGLE_WIDTH;
+  const dl = (rod.length - target.length) / LENGTH_WIDTH;
+
+  return Math.exp(-(da * da + dl * dl));
+}
+
+export function signalOf(
+  rods: Record<RodSide, RodState>,
+  targets: Record<RodSide, RodState>,
+): number {
+  return (
+    0.5 * rodCloseness(rods.left, targets.left) +
+    0.5 * rodCloseness(rods.right, targets.right)
+  );
+}
+
+/** Lit dots (0–5) for a signal value. */
+export function dotsFor(signal: number): number {
+  if (signal >= FULL_SIGNAL) {
+    return 5;
+  }
+
+  return Math.min(4, Math.floor((signal / FULL_SIGNAL) * 5));
+}
+
+function randomIn(min: number, max: number) {
+  return min + Math.random() * (max - min);
+}
+
+/** A fresh sweet spot that the starting pose is nowhere near. */
+export function rollTargets(): Record<RodSide, RodState> {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const targets = {
+      left: { angle: randomIn(-1.3, -0.2), length: randomIn(0.45, 1.25) },
+      right: { angle: randomIn(0.2, 1.3), length: randomIn(0.45, 1.25) },
+    };
+
+    if (signalOf(INITIAL_RODS, targets) < 0.12) {
+      return targets;
+    }
+  }
+
+  return {
+    left: { angle: -1.15, length: 1.15 },
+    right: { angle: 0.95, length: 0.5 },
+  };
+}
