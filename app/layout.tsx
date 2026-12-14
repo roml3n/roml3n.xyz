@@ -90,8 +90,10 @@ export default async function RootLayout({
             photos: PHOTO_COUNT,
           }}
         />
-        <main className="w-[90%] md:w-[80%] mx-auto max-w-7xl">
-          {children}
+        {/* A full-height column: short pages stretch to meet the footer
+            instead of leaving it floating mid-screen or forcing a scroll. */}
+        <main className="w-[90%] md:w-[80%] mx-auto max-w-7xl flex min-h-[100dvh] flex-col">
+          <div className="flex-1">{children}</div>
 
           <Footer />
         </main>

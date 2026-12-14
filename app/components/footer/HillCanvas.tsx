@@ -39,6 +39,14 @@ function Hill({ still, touch, onOver }: { still: boolean; touch: Touch; onOver: 
     return geometry;
   }, []);
 
+  // What the pointer touches: an unseen skin at blade-tip height, so the
+  // grass standing up past the crest still answers, not just the soil.
+  const canopy = useMemo(() => {
+    const geometry = ground.clone();
+    geometry.translate(0, 0.26, 0);
+    return geometry;
+  }, [ground]);
+
   const coarse = useMemo(
     () => window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768,
     [],
@@ -65,10 +73,11 @@ function Hill({ still, touch, onOver }: { still: boolean; touch: Touch; onOver: 
   useEffect(
     () => () => {
       ground.dispose();
+      canopy.dispose();
       grass.dispose();
       material.dispose();
     },
-    [ground, grass, material],
+    [ground, canopy, grass, material],
   );
 
   const hand = useMemo(
@@ -122,8 +131,11 @@ function Hill({ still, touch, onOver }: { still: boolean; touch: Touch; onOver: 
 
   return (
     <>
-      <mesh geometry={ground} onPointerMove={move} onPointerOut={leave}>
+      <mesh geometry={ground} raycast={() => null}>
         <meshStandardMaterial color="#1d2a16" roughness={1} />
+      </mesh>
+      <mesh geometry={canopy} onPointerMove={move} onPointerOut={leave}>
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
       </mesh>
       <mesh geometry={grass} material={material} frustumCulled={false} raycast={() => null} />
     </>
