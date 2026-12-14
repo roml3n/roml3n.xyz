@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import Button from "@/app/components/Button";
-import { RickRoll } from "./RickRoll";
+import { RickRoll, SCREEN_PX_H, SCREEN_PX_W } from "./RickRoll";
 import {
   clampRod,
   rodCloseness,
@@ -55,6 +55,8 @@ export default function NotFoundTv() {
   const [soundOn, setSoundOn] = useState(true);
   const [interacted, setInteracted] = useState(false);
   const warm = useRef(false);
+  const screenOverlay = useRef<HTMLDivElement>(null);
+  const soundTried = useRef(false);
 
   // Once the player has been mounted, keep it (remounting would reload it).
   if (dots >= 3 || locked) {
@@ -87,6 +89,30 @@ export default function NotFoundTv() {
 
   useEffect(() => () => void (document.body.style.cursor = ""), []);
 
+  // The 404 is a full-screen scene: no site footer under it.
+  useEffect(() => {
+    document.documentElement.classList.add("tv404-page");
+    return () => document.documentElement.classList.remove("tv404-page");
+  }, []);
+
+  // Sound with the Rick Roll. Browsers only let the player unmute inside a
+  // user gesture, and the lock usually lands mid-drag, so the very next
+  // touch release (normally the finger lifting off the antenna) turns the
+  // sound on. No separate "tap for sound" needed.
+  useEffect(() => {
+    if (!locked || (soundTried.current && !needsTap)) return;
+    const events = ["pointerup", "touchend", "keydown"] as const;
+    const stop = () =>
+      events.forEach((e) => window.removeEventListener(e, unmute, { capture: true }));
+    function unmute() {
+      stop();
+      soundTried.current = true;
+      window.dispatchEvent(new Event("rickroll:unmute"));
+    }
+    events.forEach((e) => window.addEventListener(e, unmute, { capture: true }));
+    return stop;
+  }, [locked, needsTap]);
+
   // Handle for local testing of the signal lock; never in production.
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") {
@@ -112,12 +138,18 @@ export default function NotFoundTv() {
           store={store}
           onDots={setDots}
           onLock={onLock}
-          screenContent={
-            warm.current ? (
-              <RickRoll playing={locked} onNeedsTap={setNeedsTap} />
-            ) : null
-          }
+          screenOverlay={screenOverlay}
         />
+        {/* Pinned onto the glass every frame by the scene. */}
+        <div
+          ref={screenOverlay}
+          className="pointer-events-none absolute left-0 top-0 origin-top-left"
+          style={{ width: SCREEN_PX_W, height: SCREEN_PX_H, transform: "scale(0)" }}
+        >
+          {warm.current ? (
+            <RickRoll playing={locked} onNeedsTap={setNeedsTap} />
+          ) : null}
+        </div>
       </div>
 
       {/* Keyboard access to the rods. */}

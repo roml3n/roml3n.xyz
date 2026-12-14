@@ -36,7 +36,7 @@ export function setTouchEase(on: boolean) {
 }
 
 export function snapCloseness() {
-  return touchEase ? 0.28 : SNAP_CLOSENESS;
+  return touchEase ? 0.3 : SNAP_CLOSENESS;
 }
 
 /** Signal at or above this counts as all five dots. */
@@ -60,7 +60,7 @@ export function clampRod(side: RodSide, rod: RodState): RodState {
 }
 
 export function rodCloseness(rod: RodState, target: RodState): number {
-  const widen = touchEase ? 1.3 : 1;
+  const widen = touchEase ? 1.25 : 1;
   const da = (rod.angle - target.angle) / (ANGLE_WIDTH * widen);
   const dl = (rod.length - target.length) / (LENGTH_WIDTH * widen);
 
@@ -93,18 +93,22 @@ function randomIn(min: number, max: number) {
 /** A fresh sweet spot that the starting pose is nowhere near. */
 export function rollTargets(): Record<RodSide, RodState> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
+    // On touch the sweet spot stays where the tighter phone framing can
+    // see the tips.
+    const reach = touchEase ? 1.25 : 1.3;
+    const longest = touchEase ? 1.15 : 1.25;
     const targets = {
-      left: { angle: randomIn(-1.3, -0.2), length: randomIn(0.45, 1.25) },
-      right: { angle: randomIn(0.2, 1.3), length: randomIn(0.45, 1.25) },
+      left: { angle: randomIn(-reach, -0.2), length: randomIn(0.45, longest) },
+      right: { angle: randomIn(0.2, reach), length: randomIn(0.45, longest) },
     };
 
-    if (signalOf(INITIAL_RODS, targets) < (touchEase ? 0.24 : 0.18)) {
+    if (signalOf(INITIAL_RODS, targets) < (touchEase ? 0.2 : 0.18)) {
       return targets;
     }
   }
 
   return {
-    left: { angle: -1.15, length: 1.15 },
-    right: { angle: 0.95, length: 0.5 },
+    left: { angle: -1.2, length: 1.1 },
+    right: { angle: 1.15, length: 1.1 },
   };
 }

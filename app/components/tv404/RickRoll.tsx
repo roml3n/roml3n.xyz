@@ -107,7 +107,8 @@ export function RickRoll({
 
   useEffect(() => {
     const unmute = () => {
-      hideBezel();
+      // Only re-hide for the bezel if this actually changes playback.
+      if (info.current.muted !== false || info.current.playerState !== 1) hideBezel();
       command("unMute");
       command("setVolume", [100]);
       command("playVideo");

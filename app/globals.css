@@ -330,3 +330,8 @@ html.custom-cursor [data-cursor="native"] * {
     opacity: 0;
   }
 }
+
+/* 404: the TV scene fills the screen; no footer under it. */
+html.tv404-page footer {
+  display: none;
+}

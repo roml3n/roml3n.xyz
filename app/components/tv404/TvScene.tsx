@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Environment, Html, RoundedBox } from "@react-three/drei";
+import { Environment, RoundedBox } from "@react-three/drei";
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -114,7 +114,7 @@ const BASE_FOV = 20;
 /** Half the width that must stay in frame at the TV: antennas fully out. */
 const FRAME_HALF_WIDTH = 1.75;
 /** On portrait phones, frame tighter so the TV and rods are bigger. */
-const FRAME_HALF_WIDTH_PORTRAIT = 1.3;
+const FRAME_HALF_WIDTH_PORTRAIT = 1.15;
 const LOCK_HOLD_SECONDS = 0.5;
 const HINT_AFTER_SECONDS = 30;
 
@@ -449,11 +449,9 @@ function Jack({ x }: { x: number }) {
 function Television({
   store,
   lights,
-  children,
 }: {
   store: TvStore;
   lights: SignalLight[];
-  children?: ReactNode;
 }) {
   const screenMaterial = useMemo(() => createScreenMaterial(SCREEN_ASPECT), []);
   const lockFade = useRef(0);
@@ -721,7 +719,6 @@ function Television({
       <Jack x={refX(600)} />
 
       <Antenna store={store} />
-      {children}
     </group>
   );
 }
@@ -940,8 +937,22 @@ function CameraRig({ store }: { store: TvStore }) {
         Math.PI,
     );
 
-    if (Math.abs(perspective.fov - fov) > 0.01) {
+    // Portrait phones: slide the frame down so the TV sits higher, clear of
+    // the caption and buttons at the bottom.
+    const lift = aspect < 0.8 ? Math.round(size.height * 0.14) : 0;
+    const view = perspective.view;
+    const currentLift = view && view.enabled ? view.offsetY : 0;
+    if (
+      Math.abs(perspective.fov - fov) > 0.01 ||
+      currentLift !== lift ||
+      (view && view.enabled && (view.fullWidth !== size.width || view.fullHeight !== size.height))
+    ) {
       perspective.fov = fov;
+      if (lift) {
+        perspective.setViewOffset(size.width, size.height, 0, lift, size.width, size.height);
+      } else {
+        perspective.clearViewOffset();
+      }
       perspective.updateProjectionMatrix();
     }
 
@@ -1057,17 +1068,58 @@ export interface TvSceneProps {
   onDots: (dots: number) => void;
   onLock: () => void;
   /** HTML laid onto the screen glass (the video). */
-  screenContent?: ReactNode;
+  /** DOM element to pin onto the glass (see ScreenOverlay). */
+  screenOverlay?: RefObject<HTMLDivElement | null>;
 }
 
 /** Pixels of HTML per world unit for content placed on the screen. */
 export const SCREEN_HTML_WIDTH = 640;
+export const SCREEN_HTML_HEIGHT = 465;
 
-export default function TvScene({ store, onDots, onLock, screenContent }: TvSceneProps) {
+/**
+ * Pins a plain DOM element (SCREEN_HTML_WIDTH × SCREEN_HTML_HEIGHT px, origin
+ * top-left, absolutely positioned over the canvas) onto the glass by
+ * projecting the glass corners every frame. A 2D transform, not CSS 3D:
+ * mobile Safari misplaces CSS-3D matrices, and the camera barely tilts.
+ */
+function ScreenOverlay({ target }: { target: RefObject<HTMLDivElement | null> }) {
+  const { camera, size } = useThree();
+  const corner = useMemo(() => new Vector3(), []);
+
+  useFrame(() => {
+    const el = target.current;
+    if (!el) return;
+    camera.updateMatrixWorld();
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        corner
+          .set((sx * SCREEN_W) / 2, SCREEN_Y + (sy * SCREEN_H) / 2, GLASS_Z + 0.02)
+          .project(camera);
+        const x = ((corner.x + 1) / 2) * size.width;
+        const y = ((1 - corner.y) / 2) * size.height;
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
+    el.style.transform =
+      `translate(${minX.toFixed(2)}px, ${minY.toFixed(2)}px) ` +
+      `scale(${((maxX - minX) / SCREEN_HTML_WIDTH).toFixed(4)}, ` +
+      `${((maxY - minY) / SCREEN_HTML_HEIGHT).toFixed(4)})`;
+  });
+
+  return null;
+}
+
+export default function TvScene({ store, onDots, onLock, screenOverlay }: TvSceneProps) {
   const lights = useMemo(() => createSignalLights(), []);
 
   const sky = useMemo(() => createSkyMaterial(), []);
-  const htmlScale = SCREEN_W / (SCREEN_HTML_WIDTH / 40);
 
   return (
     <Canvas
@@ -1095,21 +1147,10 @@ export default function TvScene({ store, onDots, onLock, screenContent }: TvScen
       />
 
       <Hill store={store} />
-      <Television store={store} lights={lights}>
-        {screenContent ? (
-          <Html
-            transform
-            position={[0, SCREEN_Y, GLASS_Z + GLASS_BULGE + 0.005]}
-            scale={htmlScale}
-            pointerEvents="none"
-            zIndexRange={[10, 0]}
-          >
-            {screenContent}
-          </Html>
-        ) : null}
-      </Television>
+      <Television store={store} lights={lights} />
       <Seeds store={store} />
       <CameraRig store={store} />
+      {screenOverlay ? <ScreenOverlay target={screenOverlay} /> : null}
       <SignalLoop store={store} lights={lights} onDots={onDots} onLock={onLock} />
     </Canvas>
   );
