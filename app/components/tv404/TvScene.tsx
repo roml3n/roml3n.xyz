@@ -42,7 +42,7 @@ import {
 } from "./landscape";
 import { createScreenMaterial } from "./screenMaterial";
 import { paintOsd } from "./osd";
-import { Birds, Ufo } from "./SkyLife";
+import { Birds, ShootingStars, Ufo } from "./SkyLife";
 import { tubeOutline, tubeSdfGlsl } from "./tubeShape";
 import {
   clampRod,
@@ -1307,6 +1307,7 @@ export default function TvScene({ store, onDots, onLock, screenOverlay, onReady 
       <Seeds store={store} />
       <Birds store={store} ground={TV_BASE} span={seedSpan} />
       <Ufo store={store} ground={TV_BASE} span={seedSpan} />
+      <ShootingStars store={store} ground={TV_BASE} span={seedSpan} />
       <CameraRig store={store} />
       {screenOverlay ? <ScreenOverlay target={screenOverlay} rig={rig} /> : null}
       <SignalLoop store={store} lights={lights} onDots={onDots} onLock={onLock} />
