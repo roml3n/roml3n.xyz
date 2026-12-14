@@ -403,11 +403,9 @@ export function RickRoll({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            // Glass sheen, scanlines and corner vignetting, matching the
-            // tube's convex look.
-            // The domed glass: a hotspot up-right, sky sheen, darker edges
-            // where the dome curves away.
-            "radial-gradient(ellipse 9% 7% at 74% 20%, rgba(255,255,255,0.4), transparent 70%), radial-gradient(ellipse 60% 40% at 32% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse 72% 72% at center, transparent 55%, rgba(0,0,0,0.85) 100%)",
+            // Scanlines and darker edges where the dome curves away. The
+            // glass's reflections come from the 3D glass drawn on top.
+            "repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse 72% 72% at center, transparent 55%, rgba(0,0,0,0.85) 100%)",
         }}
       />
     </div>

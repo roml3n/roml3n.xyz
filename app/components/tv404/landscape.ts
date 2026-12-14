@@ -186,20 +186,24 @@ export function createGrassMaterial() {
       varying float vVar;
       varying vec3 vWorld;
       varying vec3 vNormal;
+      varying float vSide;
 
       void main() {
         float t = position.y;
+        vSide = position.x;
         float facing = aParams.x;
         float height = aParams.y;
         float lean = aParams.w;
 
-        float width = 0.024 * (1.0 - t * 0.92);
+        // Slender blades that taper to a fine point.
+        float width = 0.017 * (1.0 - pow(t, 1.4) * 0.94);
         vec3 p = vec3(position.x * width, t * height, 0.0);
 
         // Natural curve plus wind sway, stronger toward the tip.
         float gust = sin(uTime * 1.3 + aOffset.x * 0.45 + aOffset.z * 0.3)
                    + 0.5 * sin(uTime * 2.7 + aOffset.x * 1.7 - aOffset.z * 1.1);
-        float bend = (lean + gust * 0.16 * uWind) * t * t;
+        // A natural arc (every blade droops a little) plus the wind.
+        float bend = (lean + 0.22 + gust * 0.16 * uWind) * t * t;
         p.z += bend * height;
 
         float c = cos(facing);
@@ -227,23 +231,37 @@ export function createGrassMaterial() {
       varying float vVar;
       varying vec3 vWorld;
       varying vec3 vNormal;
+      varying float vSide;
 
       void main() {
-        vec3 root = vec3(0.07, 0.15, 0.04);
-        vec3 mid = mix(vec3(0.22, 0.38, 0.09), vec3(0.3, 0.42, 0.1), vVar);
-        vec3 tip = mix(vec3(0.62, 0.68, 0.28), vec3(0.78, 0.74, 0.36), vVar);
-        vec3 col = mix(root, mid, smoothstep(0.0, 0.55, vT));
-        col = mix(col, tip, smoothstep(0.55, 1.0, vT) * 0.85);
+        // Softer, more natural greens; a few dry straw blades mixed in.
+        vec3 root = vec3(0.14, 0.24, 0.07);
+        vec3 mid = mix(vec3(0.29, 0.44, 0.13), vec3(0.36, 0.48, 0.15), vVar);
+        vec3 tip = mix(vec3(0.56, 0.64, 0.3), vec3(0.66, 0.68, 0.36), vVar);
+        vec3 col = mix(root, mid, smoothstep(0.0, 0.5, vT));
+        col = mix(col, tip, smoothstep(0.5, 1.0, vT) * 0.7);
+        float dry = smoothstep(0.9, 0.97, vVar);
+        col = mix(col, mix(vec3(0.5, 0.46, 0.28), vec3(0.74, 0.68, 0.46), vT), dry * 0.8);
 
-        // Sun: soft wrap diffuse plus warm light through the tips.
-        float diffuse = 0.55 + 0.45 * abs(dot(vNormal, uSun));
+        // Patches across the field: slightly lusher and drier areas.
+        float patches = sin(vWorld.x * 0.85 + 1.3) * sin(vWorld.z * 1.15 + 0.4);
+        col *= 0.94 + 0.1 * patches;
+
+        // Rounded blade: light falls off toward its edges, a soft sheen
+        // down the spine.
+        float spine = cos(vSide * 2.6);
+        col *= 0.86 + 0.14 * spine;
+
+        // Sun: wide wrap diffuse plus warm light glowing through the tips.
+        float diffuse = 0.72 + 0.28 * abs(dot(vNormal, uSun));
         vec3 viewDir = normalize(vWorld - uCamPos);
-        float through = pow(max(dot(viewDir, -uSun), 0.0), 3.0) * vT;
-        col *= diffuse * vec3(1.05, 0.98, 0.86);
-        col += vec3(0.9, 0.75, 0.35) * through * 0.25;
+        float through = pow(max(dot(viewDir, -uSun), 0.0), 2.5) * vT;
+        col *= diffuse * vec3(1.04, 0.99, 0.88);
+        col += vec3(0.85, 0.78, 0.4) * through * 0.3;
+        col += vec3(0.9, 0.95, 0.8) * pow(spine, 8.0) * vT * 0.035;
 
-        // Ambient occlusion at the roots.
-        col *= mix(0.45, 1.0, smoothstep(0.0, 0.4, vT));
+        // Gentle occlusion at the roots.
+        col *= mix(0.62, 1.0, smoothstep(0.0, 0.45, vT));
 
         // Contact shadow: blades hugging the TV (front shell and hump) sit in
         // its shade, a little more on the side away from the sun.
@@ -260,6 +278,10 @@ export function createGrassMaterial() {
         // Colours above are authored as display (sRGB) values.
         col = pow(col, vec3(2.2));
         col = mix(col, uHorizon * 0.9, far * 0.35);
+        // Distance softens the blades into an even sward instead of
+        // shimmering detail.
+        float soft = smoothstep(9.0, 15.0, distance(vWorld, uCamPos));
+        col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(0.8, 1.05, 0.6), soft * 0.25);
 
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>

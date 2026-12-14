@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Environment, PerformanceMonitor, RoundedBox } from "@react-three/drei";
 import {
-  AdditiveBlending,
+  CustomBlending,
+  OneFactor,
+  SrcAlphaFactor,
+  ZeroFactor,
   BoxGeometry,
   BufferGeometry,
   ExtrudeGeometry,
@@ -29,6 +32,7 @@ import {
   Vector3,
 } from "three";
 
+import { createSeedGlowTexture, createSeedTextures } from "./seeds";
 import {
   createGrassGeometry,
   createGrassMaterial,
@@ -121,39 +125,27 @@ const FRAME_HALF_WIDTH_PORTRAIT = 1.15;
 const LOCK_HOLD_SECONDS = 0.5;
 const HINT_AFTER_SECONDS = 30;
 
+function smoothstep01(x: number) {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Additive light (glows, halos) that leaves the canvas alpha alone, so it
+ * never turns the see-through glass opaque again over the video.
+ */
+const LIGHT_ONLY = {
+  blending: CustomBlending,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
+
 const DOT_OFF = new Color("#1d1d1d");
 const DOT_RED = new Color("#ff3b30");
 const DOT_AMBER = new Color("#ffb020");
 const DOT_GREEN = new Color("#3ddc68");
-
-/* ------------------------------------------------------------- textures */
-
-function seedTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d")!;
-  ctx.strokeStyle = "rgba(255,255,255,0.95)";
-  ctx.lineCap = "round";
-  // Stalk.
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(32, 30);
-  ctx.lineTo(33, 58);
-  ctx.stroke();
-  // Pappus fluff.
-  ctx.lineWidth = 0.9;
-  for (let i = 0; i < 14; i += 1) {
-    const a = Math.PI * (1.05 + (i / 13) * 0.9);
-    ctx.beginPath();
-    ctx.moveTo(32, 30);
-    ctx.lineTo(32 + Math.cos(a) * 22, 30 + Math.sin(a) * 18);
-    ctx.stroke();
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
 
 /* ------------------------------------------------------------ geometry */
 
@@ -409,7 +401,7 @@ function createSignalLights(): SignalLight[] {
       transparent: true,
       opacity: 0,
       depthWrite: false,
-      blending: AdditiveBlending,
+      ...LIGHT_ONLY,
       toneMapped: false,
     }),
   }));
@@ -464,7 +456,7 @@ function Television({
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
+        ...LIGHT_ONLY,
         uniforms: { uAmount: { value: 0.5 } },
         vertexShader: /* glsl */ `
           varying vec2 vUv;
@@ -574,6 +566,18 @@ function Television({
     screenMaterial.uniforms.uSignal.value = store.signal;
     screenMaterial.uniforms.uLock.value = lockFade.current;
     screenMaterial.uniforms.uRoll.value = store.reducedMotion ? 0.3 : 1;
+
+    // CRT power-on, then the instructions until an aerial is touched.
+    const power =
+      store.powerOnAt === null
+        ? 0
+        : store.reducedMotion
+          ? 1
+          : Math.min(1, Math.max(0, (time - store.powerOnAt) / 1.1));
+    screenMaterial.uniforms.uPower.value = power;
+    const osd = screenMaterial.uniforms.uOsdAmount;
+    const osdTarget = store.touched || store.locked ? 0 : smoothstep01((power - 0.85) / 0.15);
+    osd.value += (osdTarget - osd.value) * Math.min(1, delta * (store.touched ? 6 : 3));
     glowMaterial.uniforms.uAmount.value = screenGlow(store, time);
   });
 
@@ -768,6 +772,7 @@ function Rod({ side, store }: { side: RodSide; store: TvStore }) {
     if (store.dragging) return;
     event.stopPropagation();
     store.dragging = side;
+    store.touched = true;
     delete store.snapping[side];
     (event.target as unknown as Element).setPointerCapture?.(event.pointerId);
   };
@@ -859,63 +864,135 @@ function Antenna({ store }: { store: TvStore }) {
 
 /* ---------------------------------------------------------------- seeds */
 
-const SEED_COUNT = 16;
+const SEED_COUNT = 18;
+/** Where the sun sits as seen in the seed's spin (radians). */
+const SEED_SUN_YAW = 0.6;
+
+interface Seed {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  size: number;
+  phase: number;
+  yaw: number;
+  yawSpeed: number;
+  spin: number;
+  life: number;
+  sprite: Sprite | null;
+  glow: Sprite | null;
+  material: SpriteMaterial;
+  glowMaterial: SpriteMaterial;
+}
+
+/** Half the visible width at depth z, with a margin. */
+function seedSpan(z: number) {
+  return (CAMERA_DISTANCE - z) * 0.3 + 0.6;
+}
+
+function respawnSeed(seed: Seed, anywhere: boolean) {
+  // Mostly around the TV's depth, a few drifting close past the lens.
+  seed.z = Math.random() < 0.22 ? rand(3.5, 6.5) : rand(-2.5, 2.5);
+  const span = seedSpan(seed.z);
+  seed.x = anywhere ? rand(-span, span) : -span;
+  seed.y = TV_BASE - 0.2 + Math.random() * 3.4;
+  seed.vx = rand(0.14, 0.3);
+  seed.vy = rand(0.02, 0.09);
+  seed.size = rand(0.11, 0.17);
+  seed.phase = Math.random() * Math.PI * 2;
+  seed.yaw = Math.random() * Math.PI * 2;
+  seed.yawSpeed = rand(0.5, 1.4) * (Math.random() < 0.5 ? -1 : 1);
+  seed.spin = rand(-0.25, 0.25);
+  seed.life = anywhere ? 1 : 0;
+}
+
+function rand(min: number, max: number) {
+  return min + Math.random() * (max - min);
+}
 
 function Seeds({ store }: { store: TvStore }) {
-  const texture = useMemo(() => seedTexture(), []);
-  const material = useMemo(
-    () => new SpriteMaterial({ map: texture, transparent: true, depthWrite: false }),
-    [texture],
-  );
-  const sprites = useRef<(Sprite | null)[]>([]);
-  const seeds = useMemo(
+  const textures = useMemo(() => createSeedTextures(), []);
+  const glowTexture = useMemo(() => createSeedGlowTexture(), []);
+  const seeds = useMemo<Seed[]>(
     () =>
-      Array.from({ length: SEED_COUNT }, () => ({
-        x: (Math.random() - 0.5) * 12,
-        y: TV_BASE - 0.3 + Math.random() * 3.2,
-        z: -1.5 + Math.random() * 4,
-        speed: 0.12 + Math.random() * 0.14,
-        phase: Math.random() * Math.PI * 2,
-        size: 0.08 + Math.random() * 0.07,
-      })),
-    [],
+      Array.from({ length: SEED_COUNT }, (_, i) => {
+        const seed = {
+          sprite: null,
+          glow: null,
+          material: new SpriteMaterial({
+            map: textures[i % textures.length],
+            transparent: true,
+            depthWrite: false,
+          }),
+          glowMaterial: new SpriteMaterial({
+            map: glowTexture,
+            transparent: true,
+            depthWrite: false,
+            ...LIGHT_ONLY,
+            opacity: 0,
+          }),
+        } as unknown as Seed;
+        respawnSeed(seed, true);
+        return seed;
+      }),
+    [textures, glowTexture],
   );
 
   useEffect(
     () => () => {
-      texture.dispose();
-      material.dispose();
+      textures.forEach((t) => t.dispose());
+      glowTexture.dispose();
+      seeds.forEach((seed) => {
+        seed.material.dispose();
+        seed.glowMaterial.dispose();
+      });
     },
-    [texture, material],
+    [textures, glowTexture, seeds],
   );
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.1);
     const time = state.clock.elapsedTime;
     const pace = store.reducedMotion ? 0.3 : 1;
 
-    seeds.forEach((seed, i) => {
-      seed.x += seed.speed * delta * pace;
-      if (seed.x > 6.5) seed.x = -6.5;
-      const sprite = sprites.current[i];
-      if (!sprite) return;
-      sprite.position.set(
-        seed.x,
-        seed.y + Math.sin(time * 0.7 + seed.phase) * 0.18,
-        seed.z,
-      );
-      sprite.material.rotation = Math.sin(time * 0.9 + seed.phase) * 0.5;
-    });
+    for (const seed of seeds) {
+      seed.x += seed.vx * delta * pace;
+      seed.y += seed.vy * delta * pace;
+      seed.yaw += seed.yawSpeed * delta * pace;
+      seed.life = Math.min(1, seed.life + delta * 0.6);
+      if (seed.x > seedSpan(seed.z) || seed.y > TV_BASE + 4.6) respawnSeed(seed, false);
+
+      const { sprite, glow } = seed;
+      if (!sprite || !glow) continue;
+      const bob = Math.sin(time * 0.8 + seed.phase) * 0.12;
+      sprite.position.set(seed.x, seed.y + bob, seed.z);
+      glow.position.copy(sprite.position);
+
+      // Tumbling: the parachute turns edge-on and back as it spins, and
+      // sways from side to side.
+      const turn = Math.abs(Math.cos(seed.yaw));
+      sprite.scale.set(seed.size * (0.3 + 0.7 * turn), seed.size, 1);
+      seed.material.rotation =
+        Math.sin(time * 0.9 + seed.phase) * 0.35 + seed.spin * time;
+
+      // Halation: the filaments flare when they face the low sun.
+      const glint = Math.pow(Math.max(0, Math.cos(seed.yaw - SEED_SUN_YAW)), 6);
+      const fade = seed.life * Math.min(1, (seedSpan(seed.z) - seed.x) * 2);
+      seed.material.opacity = fade;
+      seed.glowMaterial.opacity = (0.06 + glint * 0.45) * fade;
+      seed.material.color.setScalar(0.82 + glint * 0.18);
+      glow.scale.setScalar(seed.size * (0.9 + glint * 0.7));
+    }
   });
 
   return (
     <>
       {seeds.map((seed, i) => (
-        <sprite
-          key={i}
-          ref={(sprite) => void (sprites.current[i] = sprite)}
-          material={material}
-          scale={[seed.size, seed.size, 1]}
-        />
+        <group key={i}>
+          <sprite ref={(s) => void (seed.glow = s)} material={seed.glowMaterial} />
+          <sprite ref={(s) => void (seed.sprite = s)} material={seed.material} />
+        </group>
       ))}
     </>
   );
@@ -1175,11 +1252,15 @@ function TvTilt({ rig, children }: { rig: RefObject<Group | null>; children: Rea
 }
 
 /** Reports once a few frames are on screen (shaders compiled, sky drawn). */
-function ReadySignal({ onReady }: { onReady: () => void }) {
+function ReadySignal({ onReady, store }: { onReady: () => void; store: TvStore }) {
   const frames = useRef(0);
-  useFrame(() => {
+  useFrame((state) => {
     frames.current += 1;
-    if (frames.current === 3) onReady();
+    if (frames.current === 3) {
+      onReady();
+      // Switch the set on once the scene has faded in.
+      store.powerOnAt = state.clock.elapsedTime + 0.45;
+    }
   });
   return null;
 }
@@ -1195,7 +1276,7 @@ export default function TvScene({ store, onDots, onLock, screenOverlay, onReady 
   return (
     <Canvas
       dpr={dpr}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" }}
       camera={{ fov: BASE_FOV, near: 0.1, far: 200, position: [0, CAMERA_Y, CAMERA_DISTANCE] }}
       style={{ touchAction: "none" }}
     >
@@ -1230,7 +1311,7 @@ export default function TvScene({ store, onDots, onLock, screenOverlay, onReady 
       <CameraRig store={store} />
       {screenOverlay ? <ScreenOverlay target={screenOverlay} rig={rig} /> : null}
       <SignalLoop store={store} lights={lights} onDots={onDots} onLock={onLock} />
-      {onReady ? <ReadySignal onReady={onReady} /> : null}
+      {onReady ? <ReadySignal onReady={onReady} store={store} /> : null}
     </Canvas>
   );
 }

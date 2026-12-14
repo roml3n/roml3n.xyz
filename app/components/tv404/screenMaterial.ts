@@ -1,4 +1,4 @@
-import { ShaderMaterial } from "three";
+import { CanvasTexture, NearestFilter, ShaderMaterial } from "three";
 
 import { tubeSdfGlsl } from "./tubeShape";
 
@@ -9,7 +9,9 @@ import { tubeSdfGlsl } from "./tubeShape";
  *   sliding through, slowing to a jitter near full signal;
  * - tearing and ghosting on the weak end.
  * The picture under the static is a black-and-white test card.
- * `uLock` fades the picture to black so the video can take over.
+ * `uLock` fades the picture out and the glass to see-through: the video sits
+ * behind the canvas, so the glass's reflections land on top of it and
+ * anything flying in front of the TV stays in front.
  */
 export function createScreenMaterial(aspect: number) {
   const a = aspect.toFixed(4);
@@ -20,6 +22,9 @@ export function createScreenMaterial(aspect: number) {
       uSignal: { value: 0 },
       uLock: { value: 0 },
       uRoll: { value: 1 },
+      uPower: { value: 0 },
+      uOsd: { value: createOsdTexture() },
+      uOsdAmount: { value: 0 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -42,6 +47,9 @@ export function createScreenMaterial(aspect: number) {
       uniform float uSignal;
       uniform float uLock;
       uniform float uRoll;
+      uniform float uPower;
+      uniform sampler2D uOsd;
+      uniform float uOsdAmount;
 
       float hash(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -118,6 +126,10 @@ export function createScreenMaterial(aspect: number) {
         float lum = mix(snow, pic, picVisible);
         lum += (n - 0.5) * 0.18 * weak * picVisible;
 
+        // On-screen instructions in chunky pixels, until an aerial is touched.
+        vec4 osd = texture2D(uOsd, clamp(uv, 0.0, 1.0));
+        lum = mix(lum, osd.r, osd.a * uOsdAmount);
+
         // Scanlines follow the curved picture.
         float scan = 0.86 + 0.14 * sin(uv.y * 3.14159 * 240.0);
 
@@ -135,7 +147,17 @@ export function createScreenMaterial(aspect: number) {
         vignette *= mix(0.42, 1.0, smoothstep(0.0, -0.2, tube));
 
         lum = lum * scan * vignette * 1.14;
-        lum = mix(lum, 0.02, uLock);
+
+        // Power-on: a bright line stretches across the middle, then the
+        // picture opens up from it with a flash that settles.
+        vec2 q = abs(vUv - 0.5) * 2.0;
+        float wLine = smoothstep(0.0, 0.3, uPower) * 1.05;
+        float hOpen = mix(0.012, 1.05, smoothstep(0.28, 0.75, uPower));
+        float on = (1.0 - smoothstep(wLine - 0.04, wLine, q.x))
+                 * (1.0 - smoothstep(hOpen - 0.02, hOpen, q.y));
+        float flash = 1.0 - smoothstep(0.3, 1.0, uPower);
+        lum = mix(lum, 1.6, flash * 0.85) * on;
+        lum = mix(lum, 0.0, uLock);
         vec3 col = vec3(lum) * vec3(0.93, 0.97, 1.05);
 
         // Reflections off the domed glass, from its real curvature: the sky
@@ -161,8 +183,76 @@ export function createScreenMaterial(aspect: number) {
         col += sky * (0.035 + fresnel * 0.5) + vec3(1.0) * (hot + haze) + sky * rim;
 
         col *= 1.0 - smoothstep(-0.006, 0.0, tube);
-        gl_FragColor = vec4(col, 1.0);
+        // Premultiplied output: at full lock only the reflections remain,
+        // added over the video showing through.
+        gl_FragColor = vec4(col, 1.0 - uLock);
       }
     `,
   });
+}
+
+/**
+ * The set's own on-screen display: "NO SIGNAL", how to fix it, and an empty
+ * signal meter, drawn tiny and scaled up with nearest-neighbour filtering so
+ * it reads as old chunky TV pixels.
+ */
+function createOsdTexture() {
+  const texture = new CanvasTexture(
+    typeof document === "undefined" ? undefined : document.createElement("canvas"),
+  );
+  const canvas = texture.image as HTMLCanvasElement | undefined;
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  if (!canvas) return texture;
+
+  const w = 132;
+  const h = 96;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return texture;
+  ctx.imageSmoothingEnabled = false;
+
+  // Dark slab behind the text so it reads over the snow.
+  ctx.fillStyle = "rgba(0,0,0,0.72)";
+  ctx.fillRect(14, 22, w - 28, 54);
+
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 13px monospace";
+  ctx.fillText("NO SIGNAL", w / 2, 33);
+  ctx.font = "bold 8px monospace";
+  ctx.fillText("MOVE THE ANTENNA", w / 2, 48);
+  ctx.fillText("TO TUNE IN", w / 2, 57);
+
+  // Signal meter: five empty bars of rising height.
+  const barW = 6;
+  const gap = 3;
+  const left = w / 2 - (5 * barW + 4 * gap) / 2;
+  for (let i = 0; i < 5; i += 1) {
+    const bh = 3 + i * 2;
+    const x = left + i * (barW + gap);
+    ctx.fillRect(x, 72 - bh, barW, 1);
+    ctx.fillRect(x, 71, barW, 1);
+    ctx.fillRect(x, 72 - bh, 1, bh);
+    ctx.fillRect(x + barW - 1, 72 - bh, 1, bh);
+  }
+
+  // Hard-threshold the antialiased text into crisp pixels.
+  const image = ctx.getImageData(0, 0, w, h);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const bright = image.data[i] > 140 && image.data[i + 3] > 140;
+    if (bright) {
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
+      image.data[i + 3] = 255;
+    } else if (image.data[i + 3] > 0) {
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = 0;
+      image.data[i + 3] = 184;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  texture.needsUpdate = true;
+  return texture;
 }

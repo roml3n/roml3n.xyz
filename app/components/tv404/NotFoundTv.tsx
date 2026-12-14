@@ -81,6 +81,7 @@ export default function NotFoundTv() {
 
     event.preventDefault();
     setInteracted(true);
+    store.touched = true;
     delete store.snapping[side];
     store.rods[side] = clampRod(side, next);
 
@@ -154,14 +155,8 @@ export default function NotFoundTv() {
           transition: "opacity 600ms cubic-bezier(0.23, 1, 0.32, 1)",
         }}
       >
-        <TvScene
-          onReady={onReady}
-          store={store}
-          onDots={setDots}
-          onLock={onLock}
-          screenOverlay={screenOverlay}
-        />
-        {/* Pinned onto the glass every frame by the scene. */}
+        {/* Behind the canvas, pinned onto the glass every frame by the scene;
+            the glass turns see-through when the signal locks. */}
         <div
           ref={screenOverlay}
           className="pointer-events-none absolute left-0 top-0 origin-top-left"
@@ -171,6 +166,13 @@ export default function NotFoundTv() {
             <RickRoll playing={locked} onNeedsTap={setNeedsTap} />
           ) : null}
         </div>
+        <TvScene
+          onReady={onReady}
+          store={store}
+          onDots={setDots}
+          onLock={onLock}
+          screenOverlay={screenOverlay}
+        />
       </div>
 
       {/* Keyboard access to the rods. */}

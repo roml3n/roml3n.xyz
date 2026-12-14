@@ -23,6 +23,10 @@ export interface TvStore {
   snapping: Partial<Record<RodSide, RodState>>;
   startedAt: number;
   reducedMotion: boolean;
+  /** An aerial has been touched (hides the on-screen instructions). */
+  touched: boolean;
+  /** Scene clock time when the CRT starts powering on, once visible. */
+  powerOnAt: number | null;
 }
 
 export function createTvStore(reducedMotion: boolean): TvStore {
@@ -40,5 +44,7 @@ export function createTvStore(reducedMotion: boolean): TvStore {
     snapping: {},
     startedAt: performance.now(),
     reducedMotion,
+    touched: false,
+    powerOnAt: null,
   };
 }
