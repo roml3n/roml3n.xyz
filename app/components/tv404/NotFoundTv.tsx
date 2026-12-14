@@ -26,15 +26,6 @@ const TvScene = dynamic(() => import("./TvScene"), {
   loading: () => null,
 });
 
-const CAPTIONS = [
-  "No signal. Drag the antenna tips to find one.",
-  "No signal. Drag the antenna tips to find one.",
-  "Something's coming through…",
-  "Getting warmer…",
-  "Almost. Don't breathe.",
-  "Hold it right there…",
-];
-
 const KEY_STEP = 0.035;
 
 export default function NotFoundTv() {
@@ -133,9 +124,10 @@ export default function NotFoundTv() {
     }
   }, [store]);
 
+  // How close the signal is now shows on the TV itself.
   const caption = locked
     ? "Never gonna give you up 🕺"
-    : CAPTIONS[Math.min(dots, CAPTIONS.length - 1)];
+    : "No signal. Drag the antenna tips to find one.";
 
   return (
     <section

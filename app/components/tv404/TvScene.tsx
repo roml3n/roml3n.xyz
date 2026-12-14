@@ -41,6 +41,7 @@ import {
   SUN_DIRECTION,
 } from "./landscape";
 import { createScreenMaterial } from "./screenMaterial";
+import { paintOsd } from "./osd";
 import { tubeOutline, tubeSdfGlsl } from "./tubeShape";
 import {
   clampRod,
@@ -59,8 +60,11 @@ const TV_H = 1.27;
 /** Depth of the front shell; the tapered CRT hump continues behind it. */
 const TV_D = 0.52;
 const HUMP_DEPTH = 0.82;
-/** The TV sits on the grass (trampled flat under it). */
-const TV_BASE = HILL_HEIGHT;
+/**
+ * The TV's weight sinks it a little into the crown of the hill, so its
+ * corners (where the hill falls away) still touch the ground.
+ */
+const TV_BASE = HILL_HEIGHT - 0.045;
 const TV_CENTER_Y = TV_BASE + TV_H / 2;
 const FRONT_Z = TV_D / 2;
 
@@ -309,8 +313,8 @@ function Hill({ store }: { store: TvStore }) {
     () =>
       createGrassGeometry({
         count: coarse ? 26000 : 56000,
-        clearX: TV_W / 2 - 0.03,
-        clearZ: TV_D / 2 - 0.03,
+        // Shell plus the CRT hump behind it.
+        footprint: { halfX: TV_W / 2, minZ: -TV_D / 2 - 0.7, maxZ: FRONT_Z },
       }),
     [coarse],
   );
@@ -447,6 +451,7 @@ function Television({
 }) {
   const screenMaterial = useMemo(() => createScreenMaterial(SCREEN_ASPECT), []);
   const lockFade = useRef(0);
+  const osdShown = useRef(0);
 
   const glowMaterial = useMemo(
     () =>
@@ -572,9 +577,18 @@ function Television({
           ? 1
           : Math.min(1, Math.max(0, (time - store.powerOnAt) / 1.1));
     screenMaterial.uniforms.uPower.value = power;
+    // The set's own display: instructions, then how close the signal is.
+    const osdKey = store.touched ? store.dots + 1 : 0;
+    if (osdKey !== osdShown.current) {
+      osdShown.current = osdKey;
+      paintOsd(screenMaterial.uniforms.uOsd.value, {
+        touched: store.touched,
+        dots: store.dots,
+      });
+    }
     const osd = screenMaterial.uniforms.uOsdAmount;
-    const osdTarget = store.touched || store.locked ? 0 : smoothstep01((power - 0.85) / 0.15);
-    osd.value += (osdTarget - osd.value) * Math.min(1, delta * (store.touched ? 6 : 3));
+    const osdTarget = store.locked ? 0 : smoothstep01((power - 0.85) / 0.15);
+    osd.value += (osdTarget - osd.value) * Math.min(1, delta * 6);
     glowMaterial.uniforms.uAmount.value = screenGlow(store, time);
   });
 
@@ -946,12 +960,15 @@ function Seeds({ store }: { store: TvStore }) {
       const bob = Math.sin(time * 0.8 + seed.phase) * 0.12;
       group.position.set(seed.x, seed.y + bob, seed.z);
       // Spinning slowly about its stalk while the breeze rocks it.
-      group.rotation.set(
-        Math.sin(time * 0.7 + seed.phase) * seed.tumble,
-        seed.spin,
-        Math.sin(time * 0.55 + seed.phase * 1.7) * seed.tumble - 0.25,
-      );
+      // Two drifting harmonics, so the rocking never settles into a beat.
+      const rockX =
+        Math.sin(time * 0.7 + seed.phase) * 0.7 + Math.sin(time * 1.9 + seed.phase * 2.3) * 0.3;
+      const rockZ =
+        Math.sin(time * 0.55 + seed.phase * 1.7) * 0.7 + Math.sin(time * 1.6 + seed.phase) * 0.3;
+      group.rotation.set(rockX * seed.tumble, seed.spin, rockZ * seed.tumble - 0.25);
       group.scale.setScalar(seed.scale);
+      seed.material.uniforms.uTime.value = time * pace;
+      seed.material.uniforms.uPhase.value = seed.phase;
       seed.material.uniforms.uOpacity.value =
         seed.life * Math.min(1, (seedSpan(seed.z) - seed.x) * 2);
     }

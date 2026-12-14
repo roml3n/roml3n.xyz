@@ -27,12 +27,14 @@ export function createSeedGeometry() {
   const positions: number[] = [];
   const tangents: number[] = [];
   const along: number[] = [];
+  const randoms: number[] = [];
 
-  const push = (a: Vector3, b: Vector3, ta: number, tb: number) => {
+  const push = (a: Vector3, b: Vector3, ta: number, tb: number, r: number) => {
     const t = b.clone().sub(a).normalize();
     positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
     tangents.push(t.x, t.y, t.z, t.x, t.y, t.z);
     along.push(ta, tb);
+    randoms.push(r, r);
   };
 
   for (let i = 0; i < FILAMENTS; i += 1) {
@@ -46,6 +48,7 @@ export function createSeedGeometry() {
       Math.cos(theta),
       Math.sin(theta) * Math.sin(phi),
     );
+    const r = Math.random();
     let prev = new Vector3();
     for (let s = 1; s <= SEGMENTS; s += 1) {
       const u = s / SEGMENTS;
@@ -53,7 +56,7 @@ export function createSeedGeometry() {
         .clone()
         .multiplyScalar(length * u)
         .add(new Vector3(0, -droop * u * u, 0));
-      push(prev, point, (s - 1) / SEGMENTS, u);
+      push(prev, point, (s - 1) / SEGMENTS, u, r);
       prev = point;
     }
   }
@@ -62,13 +65,14 @@ export function createSeedGeometry() {
   const beakTop = new Vector3(0, 0, 0);
   const beakMid = new Vector3(0.002, -0.035, 0);
   const beakEnd = new Vector3(0, -0.07, 0);
-  push(beakTop, beakMid, -1, -1);
-  push(beakMid, beakEnd, -1, -1);
+  push(beakTop, beakMid, -1, -1, 0);
+  push(beakMid, beakEnd, -1, -1, 0);
 
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("aTangent", new Float32BufferAttribute(tangents, 3));
   geometry.setAttribute("aT", new Float32BufferAttribute(along, 1));
+  geometry.setAttribute("aRand", new Float32BufferAttribute(randoms, 1));
   return geometry;
 }
 
@@ -94,15 +98,31 @@ export function createFilamentMaterial(sun: Vector3) {
     uniforms: {
       uSun: { value: sun.clone().normalize() },
       uOpacity: { value: 1 },
+      uTime: { value: 0 },
+      uPhase: { value: 0 },
     },
     vertexShader: /* glsl */ `
       attribute vec3 aTangent;
       attribute float aT;
+      attribute float aRand;
+      uniform float uTime;
+      uniform float uPhase;
       varying vec3 vTangent;
       varying vec3 vView;
       varying float vT;
       void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
+        // Soft hairs: the tuft breathes open and shut as air passes, and
+        // each filament flexes and flutters on its own, most at the tip.
+        float t = max(aT, 0.0);
+        float flex = t * t;
+        vec3 p = position;
+        float breath = sin(uTime * 1.3 + uPhase) * 0.5 + sin(uTime * 2.1 + uPhase * 1.7) * 0.3;
+        p.xz *= 1.0 + breath * 0.07 * t;
+        p.y -= (0.5 + breath) * 0.004 * flex;
+        float w = uTime * (3.0 + aRand * 4.0) + aRand * 40.0 + uPhase;
+        vec3 flutter = vec3(sin(w), sin(w * 1.37 + 1.1) * 0.6, cos(w * 0.83 + 2.3));
+        p += flutter * (0.0035 + 0.003 * aRand) * flex;
+        vec4 world = modelMatrix * vec4(p, 1.0);
         vTangent = normalize(mat3(modelMatrix) * aTangent);
         vView = normalize(cameraPosition - world.xyz);
         vT = aT;

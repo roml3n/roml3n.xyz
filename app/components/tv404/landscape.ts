@@ -111,9 +111,8 @@ function smoothstep(edge0: number, edge1: number, x: number) {
 
 interface GrassOptions {
   count: number;
-  /** Footprint to keep clear (the TV), half sizes around the origin. */
-  clearX: number;
-  clearZ: number;
+  /** Where the TV stands: blades under it are crushed flat outward. */
+  footprint: { halfX: number; minZ: number; maxZ: number };
 }
 
 /** Cheap deterministic hash, so the field looks the same every visit. */
@@ -128,7 +127,7 @@ function hash(n: number, salt: number) {
  * Each region of the field is combed in its own direction (clumps), with a
  * few tangled strays crossing it.
  */
-export function createGrassGeometry({ count, clearX, clearZ }: GrassOptions) {
+export function createGrassGeometry({ count, footprint }: GrassOptions) {
   const geometry = bladeGeometry();
   // The visible field: the ridge and the slope down toward the camera.
   const minX = -8;
@@ -154,7 +153,28 @@ export function createGrassGeometry({ count, clearX, clearZ }: GrassOptions) {
 
       // The lens narrows toward the camera.
       if (Math.abs(x) > maxX - Math.max(0, z - 2) * 0.75) continue;
-      if (Math.abs(x) < clearX && Math.abs(z) < clearZ) continue;
+      // Signed distance to the TV's footprint (negative underneath it).
+      const outX = Math.abs(x) - footprint.halfX;
+      const outFront = z - footprint.maxZ;
+      const outBack = footprint.minZ - z;
+      const inside = Math.max(outX, outFront, outBack);
+      if (inside < -0.05) continue; // fully under the set: never seen
+      const toTv =
+        inside < 0
+          ? 0
+          : Math.hypot(Math.max(outX, 0), Math.max(outFront, 0), Math.max(outBack, 0));
+      // Blades pinned under the edge or brushing it get pressed down and
+      // splayed outward, away from the weight.
+      const pressed = 1 - smoothstep(0, 0.2, toTv);
+      const outward =
+        inside < 0
+          ? outX >= Math.max(outFront, outBack)
+            ? Math.atan2(0, Math.sign(x))
+            : Math.atan2(outFront > outBack ? 1 : -1, 0)
+          : Math.atan2(
+              Math.max(outFront, 0) - Math.max(outBack, 0),
+              Math.sign(x) * Math.max(outX, 0),
+            );
 
       // Combed regions: a smooth direction field plus per-region turn.
       const region = Math.floor((x + 8) / 0.9) * 31 + Math.floor((z + 5) / 0.8);
@@ -163,15 +183,17 @@ export function createGrassGeometry({ count, clearX, clearZ }: GrassOptions) {
         Math.sin(x * 0.7 + z * 0.3) * 0.5 +
         Math.cos(z * 0.6 - x * 0.2) * 0.35;
       const tangled = hash(n, 4) < 0.18 ? 1 : 0;
-      const direction =
+      const combed =
         field + (hash(n, 5) - 0.5) * 0.7 + tangled * (hash(n, 6) - 0.5) * 1.8;
+      const direction =
+        pressed > 0.25 ? outward + (hash(n, 5) - 0.5) * (1.4 - pressed) : combed;
 
       // Trampled patch around the TV: years of people standing there
       // fiddling with the antenna. Also keeps the controls in view.
       const fromTv = Math.hypot(x, Math.max(0, z - 0.2) * 1.15);
-      const trampled = 0.3 + 0.7 * smoothstep(0.85, 2.6, fromTv);
+      const trampled = 0.5 + 0.5 * smoothstep(0.85, 2.6, fromTv);
       const stray = hash(n, 7) > 0.94 ? 1.2 : hash(n, 7) < 0.15 ? 0.75 : 1;
-      const height = (0.17 + hash(n, 8) * 0.17) * trampled * stray;
+      const height = (0.17 + hash(n, 8) * 0.17) * trampled * stray * (1 - pressed * 0.3);
 
       offsets[placed * 3] = x;
       offsets[placed * 3 + 1] = hillHeight(x, z);
@@ -183,7 +205,7 @@ export function createGrassGeometry({ count, clearX, clearZ }: GrassOptions) {
       params[placed * 4 + 3] = hash(n, 10); // colour family
 
       motion[placed * 4] = hash(n, 11) * Math.PI * 2; // flutter phase
-      motion[placed * 4 + 1] = 0.25 + hash(n, 12) * 0.5 + tangled * 0.1; // lean
+      motion[placed * 4 + 1] = 0.25 + hash(n, 12) * 0.5 + tangled * 0.1 + pressed * 0.75; // lean
       motion[placed * 4 + 2] = hash(region, 13) * Math.PI * 2; // clump phase
       motion[placed * 4 + 3] = direction + Math.PI / 2 + (hash(n, 14) - 0.5) * 0.6; // blade face
       placed += 1;

@@ -1,4 +1,6 @@
-import { CanvasTexture, NearestFilter, ShaderMaterial } from "three";
+import { ShaderMaterial } from "three";
+
+import { createOsdTexture } from "./osd";
 
 import { tubeSdfGlsl } from "./tubeShape";
 
@@ -189,70 +191,4 @@ export function createScreenMaterial(aspect: number) {
       }
     `,
   });
-}
-
-/**
- * The set's own on-screen display: "NO SIGNAL", how to fix it, and an empty
- * signal meter, drawn tiny and scaled up with nearest-neighbour filtering so
- * it reads as old chunky TV pixels.
- */
-function createOsdTexture() {
-  const texture = new CanvasTexture(
-    typeof document === "undefined" ? undefined : document.createElement("canvas"),
-  );
-  const canvas = texture.image as HTMLCanvasElement | undefined;
-  texture.magFilter = NearestFilter;
-  texture.minFilter = NearestFilter;
-  texture.generateMipmaps = false;
-  if (!canvas) return texture;
-
-  const w = 132;
-  const h = 96;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return texture;
-  ctx.imageSmoothingEnabled = false;
-
-  // Dark slab behind the text so it reads over the snow.
-  ctx.fillStyle = "rgba(0,0,0,0.72)";
-  ctx.fillRect(14, 22, w - 28, 54);
-
-  ctx.fillStyle = "#fff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "bold 13px monospace";
-  ctx.fillText("NO SIGNAL", w / 2, 33);
-  ctx.font = "bold 8px monospace";
-  ctx.fillText("MOVE THE ANTENNA", w / 2, 48);
-  ctx.fillText("TO TUNE IN", w / 2, 57);
-
-  // Signal meter: five empty bars of rising height.
-  const barW = 6;
-  const gap = 3;
-  const left = w / 2 - (5 * barW + 4 * gap) / 2;
-  for (let i = 0; i < 5; i += 1) {
-    const bh = 3 + i * 2;
-    const x = left + i * (barW + gap);
-    ctx.fillRect(x, 72 - bh, barW, 1);
-    ctx.fillRect(x, 71, barW, 1);
-    ctx.fillRect(x, 72 - bh, 1, bh);
-    ctx.fillRect(x + barW - 1, 72 - bh, 1, bh);
-  }
-
-  // Hard-threshold the antialiased text into crisp pixels.
-  const image = ctx.getImageData(0, 0, w, h);
-  for (let i = 0; i < image.data.length; i += 4) {
-    const bright = image.data[i] > 140 && image.data[i + 3] > 140;
-    if (bright) {
-      image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
-      image.data[i + 3] = 255;
-    } else if (image.data[i + 3] > 0) {
-      image.data[i] = image.data[i + 1] = image.data[i + 2] = 0;
-      image.data[i + 3] = 184;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  texture.needsUpdate = true;
-  return texture;
 }
