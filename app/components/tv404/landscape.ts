@@ -200,7 +200,7 @@ export function createGrassGeometry({ count, footprint }: GrassOptions) {
       offsets[placed * 3 + 2] = z;
 
       params[placed * 4] = height;
-      params[placed * 4 + 1] = 0.011 + hash(n, 9) * 0.007; // width
+      params[placed * 4 + 1] = 0.0055 + hash(n, 9) * 0.004; // width
       params[placed * 4 + 2] = direction;
       params[placed * 4 + 3] = hash(n, 10); // colour family
 
@@ -292,6 +292,9 @@ export function createGrassMaterial() {
         float lift = max(0.03, 1.0 - lean * 0.6 * arch - wind * 0.2 * tipT - gust * gust * 0.35 * tipT);
 
         vec3 world = aOffset;
+        // Hair-thin blades go sub-pixel in the distance and shimmer, so far
+        // ones widen a touch on screen; up close they stay fine.
+        width *= clamp(distance(aOffset, cameraPosition) / 7.0, 1.0, 1.8);
         world.xz += bend * reach + windDir * push;
         world.y += height * t * lift;
         float flutter = sin(aMotion.x + uTime * 5.4 + t * 3.2) + 0.45 * sin(aMotion.x * 0.8 - uTime * 7.1 + t * 5.0);
