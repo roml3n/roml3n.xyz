@@ -14,14 +14,15 @@ const Footer = () => {
     <footer
       className={
         // Full bleed out of <main>; a pale sky glow rising behind the hill.
-        "relative isolate ml-[calc(50%-50vw)] flex h-[223px] w-screen flex-col items-center overflow-hidden " +
+        "relative isolate ml-[calc(50%-50vw)] mt-24 flex h-[223px] w-screen flex-col items-center overflow-x-clip md:mt-32 lg:mt-40 " +
         "bg-[radial-gradient(92.96%_49.75%_at_50%_100%,#B3E2EF_0%,rgba(255,255,255,0)_79.81%)] " +
-        "px-5 py-6 md:h-[194px] md:px-12 lg:h-[249px] lg:px-[71px] lg:pb-12 lg:pt-16"
+        "py-6 md:h-[194px] lg:h-[249px] lg:pb-12 lg:pt-16"
       }
     >
       <FooterHill />
 
-      <div className="relative z-10 flex w-full items-start justify-between md:items-center lg:items-start">
+      {/* Same column as the page content in <main>. */}
+      <div className="relative z-10 flex w-[90%] max-w-7xl items-start justify-between md:w-[80%] md:items-center lg:items-start">
         {/* Logo */}
         <TransitionLink href="/" className="group flex h-6 w-[73px]">
           <span
