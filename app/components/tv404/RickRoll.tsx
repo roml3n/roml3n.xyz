@@ -2,12 +2,32 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { TUBE_EXPONENT } from "./screenMaterial";
+
 const VIDEO_ID = "dQw4w9WgXcQ";
 const EMBED_ORIGIN = "https://www.youtube-nocookie.com";
 
 /** Size of the HTML laid onto the TV glass, in CSS px (the glass's aspect). */
 export const SCREEN_PX_W = 640;
 export const SCREEN_PX_H = 465;
+
+/**
+ * The tube's bowed outline (same superellipse as the 3D glass) as a CSS
+ * clip-path, so the video takes the curved shape too.
+ */
+function tubePath(w: number, h: number, n: number) {
+  const points: string[] = [];
+  const steps = 96;
+  for (let i = 0; i < steps; i += 1) {
+    const t = (i / steps) * Math.PI * 2;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const x = w / 2 + (w / 2) * Math.sign(c) * Math.abs(c) ** (2 / n);
+    const y = h / 2 + (h / 2) * Math.sign(s) * Math.abs(s) ** (2 / n);
+    points.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
+  }
+  return `path('M ${points.join(" L ")} Z')`;
+}
 
 type Glitch = "jitter" | "slip" | "tear" | "flicker";
 const GLITCHES: Glitch[] = ["jitter", "jitter", "tear", "flicker", "slip"];
@@ -37,6 +57,17 @@ export function RickRoll({
   const frame = useRef<HTMLIFrameElement>(null);
   const info = useRef<PlayerInfo>({});
   const [loaded, setLoaded] = useState(false);
+  // YouTube flashes its own play/pause bezel for ~1s whenever playback
+  // starts. It lives inside the cross-origin iframe, so it can't be styled
+  // away: keep the picture hidden (static shows through) until it's gone.
+  const [revealed, setRevealed] = useState(false);
+  const revealTimer = useRef<number | undefined>(undefined);
+  const hideBezel = useCallback(() => {
+    setRevealed(false);
+    window.clearTimeout(revealTimer.current);
+    revealTimer.current = window.setTimeout(() => setRevealed(true), 1300);
+  }, []);
+  useEffect(() => () => window.clearTimeout(revealTimer.current), []);
 
   const command = useCallback((func: string, args: unknown[] = []) => {
     frame.current?.contentWindow?.postMessage(
@@ -53,7 +84,9 @@ export function RickRoll({
       try {
         const data = JSON.parse(event.data);
         if (data.event === "infoDelivery" && data.info) {
+          const wasPlaying = info.current.playerState === 1;
           Object.assign(info.current, data.info);
+          if (!wasPlaying && info.current.playerState === 1) hideBezel();
         }
       } catch {
         // Not a player message.
@@ -61,7 +94,7 @@ export function RickRoll({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [hideBezel]);
 
   useEffect(() => {
     if (!playing || !loaded) return;
@@ -92,6 +125,7 @@ export function RickRoll({
 
   useEffect(() => {
     const unmute = () => {
+      hideBezel();
       command("unMute");
       command("setVolume", [100]);
       command("playVideo");
@@ -99,7 +133,7 @@ export function RickRoll({
     };
     window.addEventListener("rickroll:unmute", unmute);
     return () => window.removeEventListener("rickroll:unmute", unmute);
-  }, [command, onNeedsTap]);
+  }, [command, onNeedsTap, hideBezel]);
 
   // CRT-era glitches: every few seconds the picture jitters sideways, slips
   // up a few lines, tears (a skew with a bright line) or flickers bright.
@@ -169,9 +203,9 @@ export function RickRoll({
       style={{
         width: SCREEN_PX_W,
         height: SCREEN_PX_H,
-        // Matches the tube's rounded glass.
-        borderRadius: "9% / 11%",
-        opacity: playing ? 1 : 0,
+        // Matches the tube's bowed glass.
+        clipPath: tubePath(SCREEN_PX_W, SCREEN_PX_H, TUBE_EXPONENT),
+        opacity: playing && revealed ? 1 : 0,
         transition: "opacity 320ms cubic-bezier(0.23, 1, 0.32, 1)",
       }}
     >
@@ -221,7 +255,7 @@ export function RickRoll({
             // tube's convex look.
             // The domed glass: a hotspot up-right, sky sheen, darker edges
             // where the dome curves away.
-            "radial-gradient(ellipse 9% 7% at 74% 20%, rgba(255,255,255,0.4), transparent 70%), radial-gradient(ellipse 60% 40% at 32% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,0.78) 100%)",
+            "radial-gradient(ellipse 9% 7% at 74% 20%, rgba(255,255,255,0.4), transparent 70%), radial-gradient(ellipse 60% 40% at 32% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse 72% 72% at center, transparent 55%, rgba(0,0,0,0.85) 100%)",
         }}
       />
     </div>

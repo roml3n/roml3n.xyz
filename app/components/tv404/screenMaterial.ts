@@ -9,8 +9,15 @@ import { ShaderMaterial } from "three";
  * The picture under the static is a black-and-white test card.
  * `uLock` fades the picture to black so the video can take over.
  */
+/**
+ * Superellipse exponent for the tube's outline. 2 would be an ellipse, very
+ * large a rectangle; around 3.5 gives the bowed-out edges of a CRT face.
+ */
+export const TUBE_EXPONENT = 3.0;
+
 export function createScreenMaterial(aspect: number) {
   const a = aspect.toFixed(4);
+  const TUBE_N = TUBE_EXPONENT.toFixed(2);
   return new ShaderMaterial({
     toneMapped: false,
     uniforms: {
@@ -117,18 +124,19 @@ export function createScreenMaterial(aspect: number) {
         // Scanlines follow the curved picture.
         float scan = 0.86 + 0.14 * sin(uv.y * 3.14159 * 240.0);
 
-        // Rounded tube shape (signed distance, negative inside).
-        vec2 q = abs(vUv - 0.5) * vec2(${a}, 1.0);
-        vec2 b = vec2(0.5 * ${a}, 0.5) - 0.08;
-        float corner = length(max(q - b, 0.0)) - 0.08;
+        // Tube outline: a superellipse, so every edge bows outward and the
+        // corners are soft, like a real CRT face. Not a rounded rectangle.
+        // tube < 0 inside, 0 on the outline (in normalised radius).
+        vec2 p2 = abs(vUv - 0.5) * 2.0;
+        float tube = pow(pow(p2.x, ${TUBE_N}) + pow(p2.y, ${TUBE_N}), 1.0 / ${TUBE_N}) - 1.0;
+        // Outside the tube outline the flat plane must not show at all.
+        if (tube > 0.0) discard;
 
-        // Vignette: a gentle overall falloff, plus the corners darkening as
-        // the glass curves away.
+        // Vignette: a gentle overall falloff, then darkening as the glass
+        // rolls away toward its outline, strongest in the corners.
         vec2 e = vUv - 0.5;
-        float vignette = 1.0 - dot(e, e) * 0.7;
-        float cornerDark = length(max(q - vec2(0.5 * ${a} - 0.24, 0.3), 0.0));
-        vignette *= 1.0 - smoothstep(0.0, 0.2, cornerDark) * 0.55;
-        vignette *= mix(0.72, 1.0, smoothstep(0.0, -0.05, corner));
+        float vignette = 1.0 - dot(e, e) * 0.6;
+        vignette *= mix(0.42, 1.0, smoothstep(0.0, -0.2, tube));
 
         lum = lum * scan * vignette * 1.14;
         lum = mix(lum, 0.02, uLock);
@@ -149,10 +157,14 @@ export function createScreenMaterial(aspect: number) {
         vec3 Ns = normalize(vec3(N.x, N.y * 0.45 + H.y * 0.55, N.z));
         float hot = pow(max(dot(Ns, H), 0.0), 220.0) * 0.6;
         float haze = pow(max(dot(N, H), 0.0), 8.0) * 0.06;
-        float rim = smoothstep(-0.03, -0.006, corner) * 0.06;
+        // A thin bright rim where the dome rolls into the frame, brighter
+        // along the top where it catches the sky.
+        float rim = smoothstep(-0.05, -0.012, tube) * (1.0 - smoothstep(-0.012, -0.002, tube));
+        rim *= 0.25 + 0.75 * smoothstep(0.35, 0.95, vUv.y);
+        rim *= 0.35;
         col += sky * (0.035 + fresnel * 0.5) + vec3(1.0) * (hot + haze) + sky * rim;
 
-        col *= 1.0 - smoothstep(-0.004, 0.0, corner);
+        col *= 1.0 - smoothstep(-0.006, 0.0, tube);
         gl_FragColor = vec4(col, 1.0);
       }
     `,
