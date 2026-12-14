@@ -211,6 +211,36 @@ export function RickRoll({
     };
   }, [playing]);
 
+  // Random ghosting: every few seconds a faint echo of the picture slides
+  // in beside it for a moment, like a bad aerial picking up a reflection.
+  const ghostOffset = useRef<SVGFEOffsetElement>(null);
+  const ghostAlpha = useRef<SVGFEFuncAElement>(null);
+
+  useEffect(() => {
+    if (!playing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let next = 0;
+    let off = 0;
+
+    const set = (dx: number, alpha: number) => {
+      ghostOffset.current?.setAttribute("dx", dx.toFixed(1));
+      ghostAlpha.current?.setAttribute("slope", alpha.toFixed(2));
+    };
+    const ghost = () => {
+      const side = Math.random() < 0.7 ? 1 : -1;
+      set(side * (12 + Math.random() * 22), 0.28 + Math.random() * 0.22);
+      off = window.setTimeout(() => set(0, 0), 350 + Math.random() * 1100);
+      next = window.setTimeout(ghost, 2200 + Math.random() * 4800);
+    };
+
+    next = window.setTimeout(ghost, 2500);
+    return () => {
+      window.clearTimeout(next);
+      window.clearTimeout(off);
+      set(0, 0);
+    };
+  }, [playing]);
+
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const src =
     `${EMBED_ORIGIN}/embed/${VIDEO_ID}?enablejsapi=1&controls=0&disablekb=1` +
@@ -232,23 +262,64 @@ export function RickRoll({
     >
       {/* VHS colour fringing and horizontal smear (SVG filter below). */}
       <svg width="0" height="0" className="absolute" aria-hidden="true">
-        <filter id="tv404-vhs" x="-5%" y="0" width="110%" height="100%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="1.2 0" result="smear" />
+        <filter
+          id="tv404-vhs"
+          x="-8%"
+          y="-2%"
+          width="116%"
+          height="104%"
+          colorInterpolationFilters="sRGB"
+        >
+          {/* Edge distortion: noise that only varies down the picture, used
+              to shove each line sideways, reshuffled several times a second
+              like a worn tape. */}
+          <feTurbulence type="fractalNoise" baseFrequency="0 0.08" numOctaves="1" seed="1" result="noise">
+            <animate
+              attributeName="seed"
+              values="1;7;3;9;4;12;6;2"
+              dur="0.8s"
+              repeatCount="indefinite"
+              calcMode="discrete"
+            />
+          </feTurbulence>
+          <feColorMatrix
+            in="noise"
+            type="matrix"
+            values="1 0 0 0 0  0 0 0 0 0.5  0 0 0 0 0  0 0 0 0 1"
+            result="wave"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="wave"
+            scale="16"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="warped"
+          />
+          {/* Horizontal smear, then chroma split: red one way, cyan the other. */}
+          <feGaussianBlur in="warped" stdDeviation="2 0" result="smear" />
           <feColorMatrix
             in="smear"
             type="matrix"
             values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
             result="red"
           />
-          <feOffset in="red" dx="3" dy="0" result="redShift" />
+          <feOffset in="red" dx="6" dy="0" result="redShift" />
           <feColorMatrix
             in="smear"
             type="matrix"
             values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
             result="cyan"
           />
-          <feOffset in="cyan" dx="-2" dy="0" result="cyanShift" />
-          <feBlend in="redShift" in2="cyanShift" mode="screen" />
+          <feOffset in="cyan" dx="-5" dy="0" result="cyanShift" />
+          <feBlend in="redShift" in2="cyanShift" mode="screen" result="split" />
+          {/* Ghost: a faint second copy off to the side, switched on at
+              random (see the ghosting effect). Invisible at alpha 0. */}
+          <feOffset ref={ghostOffset} in="smear" dx="0" dy="0" result="ghostShift" />
+          <feComponentTransfer in="ghostShift" result="ghost">
+            <feFuncA ref={ghostAlpha} type="linear" slope="0" />
+          </feComponentTransfer>
+          <feBlend in="ghost" in2="split" mode="screen" />
         </filter>
       </svg>
       <div ref={picture} className="absolute inset-0">
