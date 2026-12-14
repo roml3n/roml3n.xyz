@@ -43,7 +43,6 @@ export default function NotFoundTv() {
   const [dots, setDots] = useState(0);
   const [locked, setLocked] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
-  const [soundOn, setSoundOn] = useState(true);
   const [interacted, setInteracted] = useState(false);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -56,7 +55,7 @@ export default function NotFoundTv() {
     warm.current = true;
   }
 
-  useStaticHiss(store, interacted && soundOn && !locked);
+  useStaticHiss(store, interacted && !locked);
 
   const onLock = useCallback(() => setLocked(true), []);
 
@@ -199,20 +198,6 @@ export default function NotFoundTv() {
         </p>
         <div className="pointer-events-auto flex items-center gap-3">
           <Button variant="ghost" url="/" label="Take me home" />
-          <button
-            type="button"
-            onClick={() => {
-              if (needsTap) {
-                window.dispatchEvent(new Event("rickroll:unmute"));
-                return;
-              }
-              setSoundOn((on) => !on);
-            }}
-            aria-pressed={needsTap ? undefined : soundOn}
-            className="rounded-full border border-midgrey bg-fullwhite px-4 py-2 font-montreal text-base text-fullgrey transition-transform duration-150 ease-out active:scale-[0.97] sm:text-lg"
-          >
-            {needsTap ? "🔇 Tap for sound" : soundOn ? "Sound on" : "Sound off"}
-          </button>
         </div>
       </div>
     </section>

@@ -3,16 +3,24 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
+  CanvasTexture,
   CustomBlending,
   DoubleSide,
+  Euler,
   type Group,
+  InstancedMesh,
+  Matrix4,
   type Mesh,
   MeshBasicMaterial,
   OneFactor,
+  Quaternion,
   Shape,
   ShapeGeometry,
   ShaderMaterial,
+  SphereGeometry,
+  SRGBColorSpace,
   SrcAlphaFactor,
+  Vector3,
   ZeroFactor,
 } from "three";
 
@@ -38,8 +46,8 @@ function rand(min: number, max: number) {
 
 /* ---------------------------------------------------------------- birds */
 
-const FLOCKS = 3;
-const BIRDS_PER_FLOCK = 18;
+const FLOCKS = 4;
+const BIRDS_PER_FLOCK = 40;
 
 interface Bird {
   dx: number;
@@ -48,9 +56,6 @@ interface Bird {
   phase: number;
   rate: number;
   scale: number;
-  group: Group | null;
-  left: Mesh | null;
-  right: Mesh | null;
 }
 
 interface Flock {
@@ -82,43 +87,63 @@ function launchFlock(flock: Flock, span: SkyProps["span"], ground: number) {
   flock.active = true;
   // Far off over the next hills: specks too small to tell apart, so they
   // read as real birds at this lens.
-  flock.z = rand(-30, -20);
+  flock.z = rand(-45, -32);
   flock.dir = Math.random() < 0.5 ? 1 : -1;
   flock.x = -flock.dir * (span(flock.z) + 1.5);
   // Depth from the camera, recovered from the span: keeps the flock in the
   // open sky between the headline and the TV, whatever its distance.
   const depth = (span(flock.z) - 0.6) / 0.3;
   flock.y = ground + 0.4 + depth * rand(0.07, 0.15);
-  flock.speed = rand(1.5, 2.3);
+  flock.speed = rand(2.2, 3.2);
   flock.drift = rand(-0.1, 0.1);
-  flock.count = 6 + Math.floor(Math.random() * (BIRDS_PER_FLOCK - 5));
-  // A loose, ragged V: each bird trails its neighbour a little behind and
-  // to one side, never quite in formation.
+  flock.count = 18 + Math.floor(Math.random() * (BIRDS_PER_FLOCK - 17));
+  // A loose, shifting cloud strung out along the flight line, a ragged V
+  // at the front where the leaders are.
   flock.birds.forEach((bird, i) => {
-    const rank = Math.ceil(i / 2);
-    const side = i % 2 === 0 ? 1 : -1;
-    bird.dx = -flock.dir * rank * rand(0.14, 0.26) + rand(-0.08, 0.08);
-    bird.dy = side * rank * rand(0.04, 0.1) + rand(-0.08, 0.08);
-    bird.dz = side * rank * rand(0.05, 0.2);
+    if (i < 9) {
+      const rank = Math.ceil(i / 2);
+      const side = i % 2 === 0 ? 1 : -1;
+      bird.dx = -flock.dir * rank * rand(0.16, 0.26);
+      bird.dy = side * rank * rand(0.05, 0.09) + rand(-0.04, 0.04);
+    } else {
+      const back = rand(0.4, 3.6);
+      bird.dx = -flock.dir * back;
+      bird.dy = (Math.random() + Math.random() - 1) * (0.25 + back * 0.18);
+    }
+    bird.dz = rand(-0.6, 0.6);
     bird.phase = Math.random() * Math.PI * 2;
     bird.rate = rand(7, 10);
-    bird.scale = rand(0.55, 0.8);
+    // Sized for their distance, so they stay specks rather than vanishing.
+    bird.scale = rand(0.55, 0.8) * (depth / 36) * 0.78;
   });
 }
 
 export function Birds({ store, ground, span }: SkyProps) {
+  // Every bird across every flock in three instanced draws: right wings,
+  // left wings and bodies, posed per frame.
   const wing = useMemo(() => wingGeometry(), []);
+  const leftWing = useMemo(() => wing.clone().scale(-1, 1, 1), [wing]);
+  const body = useMemo(() => new SphereGeometry(1, 6, 4).scale(0.035, 0.011, 0.011).translate(0.004, -0.002, 0), []);
+  const rights = useRef<InstancedMesh>(null);
+  const lefts = useRef<InstancedMesh>(null);
+  const bodies = useRef<InstancedMesh>(null);
+  const pose = useMemo(
+    () => ({ bird: new Matrix4(), flap: new Matrix4(), out: new Matrix4(), hidden: new Matrix4().makeScale(0, 0, 0), q: new Quaternion(), e: new Euler(), p: new Vector3(), sc: new Vector3() }),
+    [],
+  );
   const material = useMemo(
     () => // Past the fog's reach, so the haze is baked into the colour instead.
-      new MeshBasicMaterial({ color: "#3a4a63", side: DoubleSide, fog: false }),
+      new MeshBasicMaterial({ color: "#34435a", side: DoubleSide, fog: false }),
     [],
   );
   useEffect(
     () => () => {
       wing.dispose();
+      leftWing.dispose();
+      body.dispose();
       material.dispose();
     },
-    [wing, material],
+    [wing, leftWing, body, material],
   );
 
   const flocks = useMemo<Flock[]>(
@@ -141,9 +166,6 @@ export function Birds({ store, ground, span }: SkyProps) {
           phase: 0,
           rate: 8,
           scale: 1,
-          group: null,
-          left: null,
-          right: null,
         })),
       })),
     [],
@@ -154,63 +176,57 @@ export function Birds({ store, ground, span }: SkyProps) {
     const time = state.clock.elapsedTime;
     const pace = store.reducedMotion ? 0.4 : 1;
 
+    const right = rights.current;
+    const left = lefts.current;
+    const bodyMesh = bodies.current;
+    if (!right || !left || !bodyMesh) return;
+
+    let n = 0;
     for (const flock of flocks) {
-      if (!flock.active) {
+      if (flock.active) {
+        flock.x += flock.dir * flock.speed * delta * pace;
+        flock.y += flock.drift * delta * pace;
+        if (flock.dir * flock.x > span(flock.z) + 5) {
+          flock.active = false;
+          flock.wait = rand(10, 26);
+        }
+      } else {
         flock.wait -= delta;
         if (flock.wait <= 0) launchFlock(flock, span, ground);
-        for (const bird of flock.birds) if (bird.group) bird.group.visible = false;
-        continue;
-      }
-
-      flock.x += flock.dir * flock.speed * delta * pace;
-      flock.y += flock.drift * delta * pace;
-      if (flock.dir * flock.x > span(flock.z) + 3) {
-        flock.active = false;
-        flock.wait = rand(10, 26);
-        continue;
       }
 
       flock.birds.forEach((bird, i) => {
-        const group = bird.group;
-        if (!group) return;
-        group.visible = i < flock.count;
-        if (!group.visible) return;
+        const index = n++;
+        if (!flock.active || i >= flock.count) {
+          right.setMatrixAt(index, pose.hidden);
+          left.setMatrixAt(index, pose.hidden);
+          bodyMesh.setMatrixAt(index, pose.hidden);
+          return;
+        }
         // Bursts of flapping, then a glide with wings held out.
         const burst = Math.sin(time * 0.6 + bird.phase) > -0.35 ? 1 : 0.12;
         const flap = Math.sin(time * bird.rate * pace + bird.phase) * 0.65 * burst + 0.12;
         const bob = Math.sin(time * 1.3 + bird.phase) * 0.04;
-        group.position.set(flock.x + bird.dx, flock.y + bird.dy + bob, flock.z + bird.dz);
-        group.scale.set(flock.dir * bird.scale, bird.scale, bird.scale);
-        group.rotation.z = Math.sin(time * 0.9 + bird.phase) * 0.08;
-        if (bird.right) bird.right.rotation.z = flap;
-        if (bird.left) bird.left.rotation.z = -flap;
+        pose.p.set(flock.x + bird.dx, flock.y + bird.dy + bob, flock.z + bird.dz);
+        pose.q.setFromEuler(pose.e.set(0, 0, Math.sin(time * 0.9 + bird.phase) * 0.08));
+        pose.sc.set(flock.dir * bird.scale, bird.scale, bird.scale);
+        pose.bird.compose(pose.p, pose.q, pose.sc);
+        bodyMesh.setMatrixAt(index, pose.bird);
+        right.setMatrixAt(index, pose.out.multiplyMatrices(pose.bird, pose.flap.makeRotationZ(flap)));
+        left.setMatrixAt(index, pose.out.multiplyMatrices(pose.bird, pose.flap.makeRotationZ(-flap)));
       });
     }
+    right.instanceMatrix.needsUpdate = true;
+    left.instanceMatrix.needsUpdate = true;
+    bodyMesh.instanceMatrix.needsUpdate = true;
   });
 
+  const total = FLOCKS * BIRDS_PER_FLOCK;
   return (
     <>
-      {flocks.flatMap((flock, f) =>
-        flock.birds.map((bird, b) => (
-          <group key={`${f}-${b}`} ref={(g) => void (bird.group = g)} visible={false}>
-            <mesh
-              ref={(m) => void (bird.right = m)}
-              geometry={wing}
-              material={material}
-            />
-            <mesh
-              ref={(m) => void (bird.left = m)}
-              geometry={wing}
-              material={material}
-              scale={[-1, 1, 1]}
-            />
-            {/* Body */}
-            <mesh material={material} scale={[0.035, 0.011, 0.011]} position={[0.004, -0.002, 0]}>
-              <sphereGeometry args={[1, 8, 6]} />
-            </mesh>
-          </group>
-        )),
-      )}
+      <instancedMesh ref={rights} args={[wing, material, total]} frustumCulled={false} />
+      <instancedMesh ref={lefts} args={[leftWing, material, total]} frustumCulled={false} />
+      <instancedMesh ref={bodies} args={[body, material, total]} frustumCulled={false} />
     </>
   );
 }
@@ -236,11 +252,11 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t 
 
 type Phase = "idle" | "enter" | "scan" | "beam" | "leave" | "flee";
 
-const ENTER = 0.9;
-const SCAN = 1.8;
+const ENTER = 2.0;
+const SCAN = 2.8;
 const BEAM = 4.6;
-const LEAVE = 0.5;
-const FLEE = 0.9;
+const LEAVE = 1.3;
+const FLEE = 1.4;
 
 function createBeamMaterial() {
   return new ShaderMaterial({
@@ -274,9 +290,65 @@ function createBeamMaterial() {
   });
 }
 
+/** Holstein splotches, painted once onto a canvas wrapped round the body. */
+function cowHideTexture() {
+  const canvas = typeof document === "undefined" ? undefined : document.createElement("canvas");
+  const texture = new CanvasTexture(canvas as HTMLCanvasElement);
+  const ctx = canvas?.getContext("2d");
+  if (!canvas || !ctx) return texture;
+  canvas.width = 256;
+  canvas.height = 128;
+  ctx.fillStyle = "#f1ede4";
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = "#1b1917";
+  // Irregular blobs: clusters of overlapping ellipses read as organic patches.
+  for (let b = 0; b < 7; b += 1) {
+    const cx = rand(10, 246);
+    const cy = rand(20, 108);
+    for (let k = 0; k < 6; k += 1) {
+      ctx.beginPath();
+      ctx.ellipse(cx + rand(-16, 16), cy + rand(-10, 10), rand(8, 20), rand(6, 14), rand(0, Math.PI), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** A limb hanging from its joint: a capsule offset so it rotates at the top. */
+function Limb({
+  r,
+  length,
+  color,
+  end,
+  endColor,
+}: {
+  r: number;
+  length: number;
+  color: string;
+  end?: [number, number, number];
+  endColor?: string;
+}) {
+  return (
+    <>
+      <mesh position={[0, -length / 2 - r, 0]}>
+        <capsuleGeometry args={[r, length, 4, 10]} />
+        <meshStandardMaterial color={color} roughness={0.8} />
+      </mesh>
+      {end && (
+        <mesh position={[0, -length - r * 2, 0]} scale={end}>
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color={endColor} roughness={0.7} />
+        </mesh>
+      )}
+    </>
+  );
+}
+
 /**
- * A little someone to beam up: a person or a cow, limbs on pivots so they
- * can kick and flail on the way up.
+ * A little someone to beam up: a person or a cow, rounded and roughly in
+ * proportion, limbs on joints so they can kick and flail on the way up.
  */
 function Abductee({
   kind,
@@ -288,86 +360,113 @@ function Abductee({
   limbs: (Group | null)[];
 }) {
   const limb = (i: number) => (g: Group | null) => void (limbs[i] = g);
+  const hide = useMemo(() => (kind === "cow" ? cowHideTexture() : null), [kind]);
+  useEffect(() => () => hide?.dispose(), [hide]);
+
   if (kind === "person") {
+    const skin = "#a8714e";
     return (
       <group ref={root} visible={false}>
-        <mesh position={[0, 0.05, 0]}>
-          <boxGeometry args={[0.055, 0.075, 0.03]} />
-          <meshStandardMaterial color="#d8483b" roughness={0.8} />
+        {/* Torso, a little narrower front to back */}
+        <mesh position={[0, 0.076, 0]} scale={[1, 1, 0.72]}>
+          <capsuleGeometry args={[0.016, 0.026, 4, 12]} />
+          <meshStandardMaterial color="#c9473c" roughness={0.85} />
         </mesh>
-        <mesh position={[0, 0.112, 0]}>
-          <sphereGeometry args={[0.024, 12, 10]} />
-          <meshStandardMaterial color="#8d5a3b" roughness={0.7} />
+        {/* Hips */}
+        <mesh position={[0, 0.054, 0]} scale={[1.05, 0.6, 0.75]}>
+          <sphereGeometry args={[0.016, 12, 8]} />
+          <meshStandardMaterial color="#34507f" roughness={0.85} />
         </mesh>
-        {/* Arms from the shoulders, legs from the hips. */}
+        {/* Neck and head, with hair */}
+        <mesh position={[0, 0.106, 0]}>
+          <cylinderGeometry args={[0.005, 0.006, 0.008, 8]} />
+          <meshStandardMaterial color={skin} roughness={0.7} />
+        </mesh>
+        <mesh position={[0, 0.122, 0]} scale={[1, 1.12, 1]}>
+          <sphereGeometry args={[0.0125, 16, 12]} />
+          <meshStandardMaterial color={skin} roughness={0.65} />
+        </mesh>
+        <mesh position={[0, 0.125, -0.001]} scale={[1.06, 1.05, 1.08]}>
+          <sphereGeometry args={[0.0125, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+          <meshStandardMaterial color="#2a1c14" roughness={0.9} />
+        </mesh>
+        {/* Arms from the shoulders, legs from the hips */}
         {[-1, 1].map((side, i) => (
-          <group key={`a${side}`} ref={limb(i)} position={[side * 0.034, 0.083, 0]}>
-            <mesh position={[0, -0.032, 0]}>
-              <boxGeometry args={[0.014, 0.065, 0.014]} />
-              <meshStandardMaterial color="#8d5a3b" roughness={0.7} />
-            </mesh>
+          <group key={`a${side}`} ref={limb(i)} position={[side * 0.021, 0.094, 0]}>
+            <Limb r={0.0048} length={0.036} color="#c9473c" end={[0.0058, 0.0062, 0.0058]} endColor={skin} />
           </group>
         ))}
         {[-1, 1].map((side, i) => (
-          <group key={`l${side}`} ref={limb(i + 2)} position={[side * 0.015, 0.013, 0]}>
-            <mesh position={[0, -0.038, 0]}>
-              <boxGeometry args={[0.018, 0.076, 0.018]} />
-              <meshStandardMaterial color="#2f4a7a" roughness={0.8} />
-            </mesh>
+          <group key={`l${side}`} ref={limb(i + 2)} position={[side * 0.009, 0.052, 0]}>
+            <Limb r={0.0068} length={0.04} color="#34507f" end={[0.0075, 0.005, 0.011]} endColor="#1e1b19" />
           </group>
         ))}
       </group>
     );
   }
+
+  const cream = "#f1ede4";
   return (
     <group ref={root} visible={false}>
-      <mesh>
-        <boxGeometry args={[0.17, 0.08, 0.08]} />
-        <meshStandardMaterial color="#f2efe8" roughness={0.9} />
+      {/* Barrel of a body, deeper at the belly */}
+      <mesh scale={[0.082, 0.04, 0.037]} rotation={[0, Math.PI / 2, 0]}>
+        <sphereGeometry args={[1, 24, 16]} />
+        <meshStandardMaterial map={hide} roughness={0.9} />
       </mesh>
-      {/* Patches */}
-      <mesh position={[0.03, 0.012, 0.041]}>
-        <boxGeometry args={[0.06, 0.04, 0.002]} />
-        <meshStandardMaterial color="#1c1c1c" roughness={0.9} />
+      {/* Neck into a long, sloping head, pink muzzle */}
+      <mesh position={[0.07, 0.018, 0]} rotation={[0, 0, -0.5]} scale={[0.026, 0.022, 0.02]}>
+        <sphereGeometry args={[1, 12, 10]} />
+        <meshStandardMaterial color={cream} roughness={0.9} />
       </mesh>
-      <mesh position={[-0.045, -0.005, -0.041]}>
-        <boxGeometry args={[0.05, 0.05, 0.002]} />
-        <meshStandardMaterial color="#1c1c1c" roughness={0.9} />
-      </mesh>
-      <mesh position={[-0.02, 0.041, 0.005]}>
-        <boxGeometry args={[0.045, 0.002, 0.04]} />
-        <meshStandardMaterial color="#1c1c1c" roughness={0.9} />
-      </mesh>
-      {/* Head and snout */}
-      <mesh position={[0.1, 0.03, 0]}>
-        <boxGeometry args={[0.05, 0.05, 0.05]} />
-        <meshStandardMaterial color="#f2efe8" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.128, 0.02, 0]}>
-        <boxGeometry args={[0.012, 0.026, 0.04]} />
-        <meshStandardMaterial color="#e9a1a1" roughness={0.8} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[0.095, 0.06, side * 0.022]}>
-          <boxGeometry args={[0.008, 0.016, 0.008]} />
-          <meshStandardMaterial color="#cfc6b4" roughness={0.6} />
+      <group position={[0.1, 0.022, 0]} rotation={[0, 0, -0.55]}>
+        <mesh scale={[0.026, 0.017, 0.016]}>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshStandardMaterial color="#1b1917" roughness={0.85} />
         </mesh>
-      ))}
+        <mesh position={[0.022, -0.002, 0]} scale={[0.012, 0.012, 0.014]}>
+          <sphereGeometry args={[1, 12, 10]} />
+          <meshStandardMaterial color="#d99a95" roughness={0.6} />
+        </mesh>
+        {[-1, 1].map((side) => (
+          <group key={side}>
+            {/* Ear */}
+            <mesh position={[-0.01, 0.006, side * 0.017]} rotation={[side * 0.6, 0, 0.2]} scale={[0.008, 0.003, 0.012]}>
+              <sphereGeometry args={[1, 10, 6]} />
+              <meshStandardMaterial color="#1b1917" roughness={0.85} />
+            </mesh>
+            {/* Horn */}
+            <mesh position={[-0.012, 0.016, side * 0.009]} rotation={[side * 0.7, 0, 0]}>
+              <coneGeometry args={[0.0028, 0.012, 8]} />
+              <meshStandardMaterial color="#d9cfb8" roughness={0.5} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+      {/* Udder */}
+      <mesh position={[-0.03, -0.036, 0]} scale={[0.016, 0.011, 0.014]}>
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshStandardMaterial color="#e3a7a2" roughness={0.6} />
+      </mesh>
+      {/* Tail with its tuft */}
+      <group position={[-0.08, 0.02, 0]} rotation={[0, 0, -0.35]}>
+        <mesh position={[0, -0.028, 0]}>
+          <cylinderGeometry args={[0.0018, 0.0022, 0.056, 6]} />
+          <meshStandardMaterial color={cream} roughness={0.9} />
+        </mesh>
+        <mesh position={[0, -0.06, 0]} scale={[0.005, 0.009, 0.005]}>
+          <sphereGeometry args={[1, 8, 6]} />
+          <meshStandardMaterial color="#1b1917" roughness={0.95} />
+        </mesh>
+      </group>
+      {/* Legs with hooves */}
       {[
-        [0.06, 0.03],
-        [0.06, -0.03],
-        [-0.06, 0.03],
-        [-0.06, -0.03],
+        [0.05, 0.02],
+        [0.05, -0.02],
+        [-0.052, 0.02],
+        [-0.052, -0.02],
       ].map(([x, z], i) => (
-        <group key={i} ref={limb(i)} position={[x, -0.035, z]}>
-          <mesh position={[0, -0.032, 0]}>
-            <boxGeometry args={[0.018, 0.065, 0.018]} />
-            <meshStandardMaterial color="#f2efe8" roughness={0.9} />
-          </mesh>
-          <mesh position={[0, -0.066, 0]}>
-            <boxGeometry args={[0.02, 0.01, 0.02]} />
-            <meshStandardMaterial color="#2a2522" roughness={0.9} />
-          </mesh>
+        <group key={i} ref={limb(i)} position={[x, -0.022, z]}>
+          <Limb r={0.0075} length={0.044} color={cream} end={[0.0082, 0.005, 0.0082]} endColor="#2a2522" />
         </group>
       ))}
     </group>
@@ -409,7 +508,7 @@ export function Ufo({ store, ground, span }: SkyProps) {
   const f = useRef({
     phase: "idle" as Phase,
     // Rare: first visit well after the page settles, then every so often.
-    wait: rand(22, 36),
+    wait: rand(14, 22),
     t: 0,
     visits: 0,
     dir: 1,
@@ -466,7 +565,7 @@ export function Ufo({ store, ground, span }: SkyProps) {
     let tiltX = 0.18;
     let tiltZ = 0;
     let beamAmount = 0;
-    let spin = 2.5;
+    let spin = 1.4;
 
     switch (f.phase) {
       case "idle": {
@@ -505,7 +604,7 @@ export function Ufo({ store, ground, span }: SkyProps) {
         f.x = f.hoverX + Math.sin(s * 1.4) * 0.1;
         tiltX = 0.18 + Math.sin(s * 1.7) * 0.14;
         tiltZ = Math.sin(s * 1.1 + 0.6) * 0.16;
-        spin = 1.6;
+        spin = 1.0;
         if (f.phase === "scan" && f.t >= SCAN) {
           f.phase = f.abduct ? "beam" : "leave";
           f.t = 0;
@@ -533,20 +632,20 @@ export function Ufo({ store, ground, span }: SkyProps) {
         tiltZ = -f.dir * k * 0.4;
         if (f.t >= LEAVE) {
           f.phase = "idle";
-          f.wait = rand(45, 80);
+          f.wait = rand(28, 50);
         }
         break;
       }
       case "flee": {
         // A startled spin on the spot, then gone, up and away.
-        spin = 14;
-        const k = easeIn(Math.max(0, Math.min(1, (f.t - 0.3) / (FLEE - 0.3))));
+        spin = 10;
+        const k = easeIn(Math.max(0, Math.min(1, (f.t - 0.4) / (FLEE - 0.4))));
         f.x = f.fromX + f.dir * (f.edge + 4) * k;
         f.y = f.fromY + k * 2.5 + Math.sin(f.t * 40) * 0.02 * (1 - k);
         tiltZ = -f.dir * k * 0.5;
         if (f.t >= FLEE) {
           f.phase = "idle";
-          f.wait = rand(40, 75);
+          f.wait = rand(25, 45);
         }
         break;
       }
@@ -586,7 +685,7 @@ export function Ufo({ store, ground, span }: SkyProps) {
         who.position.set(f.x, foot + (f.y - 0.12 - foot) * f.lift, f.z + 0.05);
         // Slowly turning and tumbling on the way up, shrinking into the hatch.
         who.rotation.set(Math.sin(time * 2.1) * 0.35, time * 1.4, Math.sin(time * 1.7) * 0.4);
-        who.scale.setScalar(2.4 * (1 - Math.pow(f.lift, 6) * 0.7));
+        who.scale.setScalar(1.7 * (1 - Math.pow(f.lift, 6) * 0.7));
       } else if (f.falling) {
         f.fallV += 7 * delta;
         f.fallY -= f.fallV * delta;
