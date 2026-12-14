@@ -66,13 +66,13 @@ export function createSkyMaterial() {
 /* --------------------------------------------------------------- ground */
 
 /** Dark soil-green surface under the grass, so gaps never show the sky. */
-export function displaceGround(geometry: BufferGeometry) {
+export function displaceGround(geometry: BufferGeometry, heightScale = 1) {
   const position = geometry.getAttribute("position");
 
   for (let i = 0; i < position.count; i += 1) {
     const x = position.getX(i);
     const z = position.getZ(i);
-    position.setY(i, hillHeight(x, z) - 0.02);
+    position.setY(i, hillHeight(x, z) * heightScale - 0.02);
   }
 
   position.needsUpdate = true;
@@ -112,8 +112,15 @@ function smoothstep(edge0: number, edge1: number, x: number) {
 interface GrassOptions {
   count: number;
   /** Where the TV stands: blades under it are crushed flat outward. */
-  footprint: { halfX: number; minZ: number; maxZ: number };
+  footprint?: { halfX: number; minZ: number; maxZ: number };
+  /** The patch of ground to cover. Defaults to what the 404 camera sees. */
+  field?: { minX: number; maxX: number; minZ: number; maxZ: number };
+  /** Squash the hill (1 is the 404 page's). */
+  heightScale?: number;
 }
+
+// Nothing stands on the hill: a footprint no blade can be near.
+const NO_FOOTPRINT = { halfX: -1000, minZ: 1000, maxZ: -1000 };
 
 /** Cheap deterministic hash, so the field looks the same every visit. */
 function hash(n: number, salt: number) {
@@ -127,13 +134,16 @@ function hash(n: number, salt: number) {
  * Each region of the field is combed in its own direction (clumps), with a
  * few tangled strays crossing it.
  */
-export function createGrassGeometry({ count, footprint }: GrassOptions) {
+export function createGrassGeometry({
+  count,
+  footprint = NO_FOOTPRINT,
+  field = { minX: -8, maxX: 8, minZ: -4.5, maxZ: 7.5 },
+  heightScale = 1,
+}: GrassOptions) {
   const geometry = bladeGeometry();
+  const standing = footprint !== NO_FOOTPRINT;
   // The visible field: the ridge and the slope down toward the camera.
-  const minX = -8;
-  const maxX = 8;
-  const minZ = -4.5;
-  const maxZ = 7.5;
+  const { minX, maxX, minZ, maxZ } = field;
   // Cells outside the camera's view are skipped, so size the grid for that.
   const visibleFraction = 0.82;
   const cell = Math.sqrt(((maxX - minX) * (maxZ - minZ) * visibleFraction) / count);
@@ -191,12 +201,12 @@ export function createGrassGeometry({ count, footprint }: GrassOptions) {
       // Trampled patch around the TV: years of people standing there
       // fiddling with the antenna. Also keeps the controls in view.
       const fromTv = Math.hypot(x, Math.max(0, z - 0.2) * 1.15);
-      const trampled = 0.5 + 0.5 * smoothstep(0.85, 2.6, fromTv);
+      const trampled = standing ? 0.5 + 0.5 * smoothstep(0.85, 2.6, fromTv) : 1;
       const stray = hash(n, 7) > 0.94 ? 1.2 : hash(n, 7) < 0.15 ? 0.75 : 1;
       const height = (0.17 + hash(n, 8) * 0.17) * trampled * stray * (1 - pressed * 0.3);
 
       offsets[placed * 3] = x;
-      offsets[placed * 3 + 1] = hillHeight(x, z);
+      offsets[placed * 3 + 1] = hillHeight(x, z) * heightScale;
       offsets[placed * 3 + 2] = z;
 
       params[placed * 4] = height;
@@ -234,6 +244,11 @@ export function createGrassMaterial() {
       uSun: { value: SUN_DIRECTION.clone().normalize() },
       uGlow: { value: 0 },
       uGlowPos: { value: new Vector3(0, HILL_HEIGHT + 0.6, 0.7) },
+      uContact: { value: 1 },
+      // A hand brushing through: where it is, how firmly, which way it moves.
+      uPointer: { value: new Vector3(0, -100, 0) },
+      uPush: { value: 0 },
+      uStir: { value: new Vector2() },
       uHorizon: { value: SKY_HORIZON },
       uCamPos: { value: new Vector3() },
       uHill: { value: new Vector2(HILL_HEIGHT, HILL_RADIUS * HILL_RADIUS) },
@@ -245,6 +260,9 @@ export function createGrassMaterial() {
       uniform float uTime;
       uniform float uWind;
       uniform vec2 uHill;
+      uniform vec3 uPointer;
+      uniform float uPush;
+      uniform vec2 uStir;
       varying vec3 vNormal;
       varying vec3 vWorld;
       varying float vT;
@@ -297,8 +315,16 @@ export function createGrassMaterial() {
         width *= clamp(distance(aOffset, cameraPosition) / 7.0, 1.0, 1.8);
         world.xz += bend * reach + windDir * push;
         world.y += height * t * lift;
+        // Brushed by the pointer: blades part around it, flatten a little,
+        // get dragged along with the stroke, and shiver.
+        vec2 away = aOffset.xz - uPointer.xz;
+        float reachSq = dot(away, away);
+        float touch = uPush * exp(-reachSq / 0.2);
+        vec2 awayDir = away * inversesqrt(max(reachSq, 1e-6));
+        world.xz += (awayDir * 0.6 + uStir * 0.45) * touch * height * arch;
+        world.y -= touch * height * 0.3 * arch;
         float flutter = sin(aMotion.x + uTime * 5.4 + t * 3.2) + 0.45 * sin(aMotion.x * 0.8 - uTime * 7.1 + t * 5.0);
-        world.xz += across * flutter * height * (0.006 + gust * 0.02) * tipT;
+        world.xz += across * flutter * height * (0.006 + gust * 0.02 + touch * 0.06) * tipT;
         world.xz += face * side * width * taper;
 
         vec2 slope = (bend * (lean * 1.0 + 0.08) + windDir * (wind * 0.4 + gust * 0.4)) * arch;
@@ -317,6 +343,7 @@ export function createGrassMaterial() {
       uniform vec3 uGlowPos;
       uniform vec3 uHorizon;
       uniform vec3 uCamPos;
+      uniform float uContact;
       varying vec3 vNormal;
       varying vec3 vWorld;
       varying float vT;
@@ -358,7 +385,7 @@ export function createGrassMaterial() {
         // Contact shadow: blades hugging the TV sit in its shade.
         vec2 rel = vWorld.xz - vec2(0.08, -0.45);
         float box = length(max(abs(rel) - vec2(0.68, 0.72), 0.0));
-        col *= mix(0.5, 1.0, smoothstep(0.0, 0.7, box));
+        col *= mix(mix(1.0, 0.5, uContact), 1.0, smoothstep(0.0, 0.7, box));
 
         // TV glow on the grass in front of the screen.
         float d = distance(vWorld, uGlowPos);

@@ -207,7 +207,7 @@ export default function NotFoundTv() {
           </p>
         </div>
         <div className="pointer-events-auto">
-          <Button variant="glass" url="/" label="Take me home" />
+          <Button variant="secondary" url="/" label="Take me home" />
         </div>
       </div>
     </section>
