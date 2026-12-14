@@ -27,8 +27,8 @@ const TvScene = dynamic(() => import("./TvScene"), {
 });
 
 const CAPTIONS = [
-  "Hakuna signal. Drag the antenna tips to find one.",
-  "Hakuna signal. Drag the antenna tips to find one.",
+  "No signal. Drag the antenna tips to find one.",
+  "No signal. Drag the antenna tips to find one.",
   "Something's coming through…",
   "Getting warmer…",
   "Almost. Don't breathe.",

@@ -17,11 +17,12 @@ const GLITCHES: Glitch[] = ["jitter", "jitter", "tear", "flicker", "slip"];
 interface PlayerInfo {
   playerState?: number;
   muted?: boolean;
+  currentTime?: number;
 }
 
 /**
- * The payoff. Mounted (hidden, paused) once the signal is getting close so the
- * player is warm, then started the instant the signal locks. Driven through
+ * The payoff. Mounted on the first touch and pre-rolled muted behind the
+ * static, then cut to (with sound) the instant the signal locks. Driven through
  * the YouTube embed's postMessage API, so no extra script is loaded.
  *
  * Browsers allow muted autoplay everywhere. Sound needs prior interaction with
@@ -229,7 +230,29 @@ export function RickRoll({
         transition: "opacity 320ms cubic-bezier(0.23, 1, 0.32, 1)",
       }}
     >
+      {/* VHS colour fringing and horizontal smear (SVG filter below). */}
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <filter id="tv404-vhs" x="-5%" y="0" width="110%" height="100%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.2 0" result="smear" />
+          <feColorMatrix
+            in="smear"
+            type="matrix"
+            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="red"
+          />
+          <feOffset in="red" dx="3" dy="0" result="redShift" />
+          <feColorMatrix
+            in="smear"
+            type="matrix"
+            values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="cyan"
+          />
+          <feOffset in="cyan" dx="-2" dy="0" result="cyanShift" />
+          <feBlend in="redShift" in2="cyanShift" mode="screen" />
+        </filter>
+      </svg>
       <div ref={picture} className="absolute inset-0">
+      <div className="absolute inset-0" style={{ filter: "url(#tv404-vhs)" }}>
       <iframe
         ref={frame}
         src={src}
@@ -251,21 +274,48 @@ export function RickRoll({
           width: SCREEN_PX_H * (16 / 9) * 1.2,
           height: SCREEN_PX_H * 1.2,
           transform: "translate(-50%, -50%)",
-          filter: "grayscale(1) contrast(1.18) brightness(0.96)",
+          // Washed-out tape: soft, faintly warm, lifted blacks.
+          filter: "grayscale(0.88) sepia(0.12) contrast(1.12) brightness(1.04)",
         }}
       />
       </div>
+      </div>
       {ended ? <StandBy /> : null}
-      {/* Film grain: a noise tile jumping around every frame. */}
+      {/* Tape noise: faint grain all over. */}
       <div
         className="tv404-grain pointer-events-none absolute -inset-[50%]"
         style={{
           backgroundImage: grain ? `url(${grain})` : undefined,
           backgroundSize: "160px 160px",
           mixBlendMode: "overlay",
-          opacity: 0.5,
+          opacity: 0.28,
         }}
       />
+      {/* Tracking error: a band of noise rolling down the picture. */}
+      <div className="tv404-tracking pointer-events-none absolute inset-x-0 top-0 h-[7%] overflow-hidden">
+        <div
+          className="tv404-grain absolute -inset-[200%]"
+          style={{
+            backgroundImage: grain ? `url(${grain})` : undefined,
+            backgroundSize: "90px 24px",
+            mixBlendMode: "screen",
+            opacity: 0.55,
+          }}
+        />
+      </div>
+      {/* Head-switching noise along the bottom edge. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[3%] h-[5%] overflow-hidden">
+        <div
+          className="tv404-grain absolute -inset-[200%]"
+          style={{
+            backgroundImage: grain ? `url(${grain})` : undefined,
+            backgroundSize: "70px 14px",
+            mixBlendMode: "screen",
+            opacity: 0.5,
+          }}
+        />
+      </div>
+      {ended ? null : <VcrOsd info={info} />}
       {/* Tear line flashed during a glitch */}
       <div
         ref={tearLine}
@@ -336,9 +386,46 @@ function StandBy() {
           Technical difficulties
         </p>
         <p className="text-[22px] tracking-[0.06em] text-[#bdbdbd]">
-          Please stand by · Samahani kwa usumbufu
+          Please stand by
         </p>
       </div>
     </div>
+  );
+}
+
+/**
+ * The VCR's on-screen display: "PLAY ▶" for a few seconds when the tape
+ * starts, and the tape counter in the corner.
+ */
+function VcrOsd({ info }: { info: React.RefObject<PlayerInfo> }) {
+  const [seconds, setSeconds] = useState(0);
+  const [showPlay, setShowPlay] = useState(true);
+
+  useEffect(() => {
+    const tick = window.setInterval(() => {
+      setSeconds(Math.floor(info.current?.currentTime ?? 0));
+    }, 500);
+    const hide = window.setTimeout(() => setShowPlay(false), 4000);
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(hide);
+    };
+  }, [info]);
+
+  const counter = `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const osd = "pointer-events-none absolute font-mono text-[26px] uppercase tracking-[0.08em] text-white";
+  const glow = { textShadow: "2px 0 0 rgba(255,60,60,0.55), -2px 0 0 rgba(60,220,255,0.55), 0 0 6px rgba(255,255,255,0.6)" };
+
+  return (
+    <>
+      {showPlay ? (
+        <div className={`${osd} left-[9%] top-[10%] tv404-blink`} style={glow}>
+          Play ▶
+        </div>
+      ) : null}
+      <div className={`${osd} bottom-[12%] right-[9%]`} style={glow}>
+        SP {counter}
+      </div>
+    </>
   );
 }

@@ -968,8 +968,10 @@ function CameraRig({ store }: { store: TvStore }) {
 
     // A few degrees of look-around, never more. Frozen while dragging.
     if (!store.dragging && !store.reducedMotion) {
-      target.current.yaw = pointer.x * 0.1;
-      target.current.pitch = pointer.y * 0.045;
+      // The whole scene turns together: enough swing to see the TV's
+      // sides, and rising high enough at the top to look onto its lid.
+      target.current.yaw = pointer.x * 0.24;
+      target.current.pitch = 0.015 + pointer.y * 0.11;
     }
 
     const ease = 1 - Math.exp(-delta * 3.5);
@@ -1167,42 +1169,9 @@ function quadTransform(p: Float64Array, w: number, h: number) {
   return `matrix3d(${m.map((v) => v.toFixed(6)).join(",")})`;
 }
 
-/**
- * Turns the whole TV a little toward the pointer, pivoting on its base, so
- * its sides and a sliver of its top show as you look around. Frozen while
- * an antenna is being dragged.
- */
-function TvTilt({
-  store,
-  rig,
-  children,
-}: {
-  store: TvStore;
-  rig: RefObject<Group | null>;
-  children: ReactNode;
-}) {
-  const pivot = useRef<Group>(null);
-  const { pointer } = useThree();
-  const target = useRef({ yaw: 0, pitch: TV_LEAN });
-
-  useFrame((_, delta) => {
-    if (!pivot.current) return;
-    if (!store.dragging && !store.reducedMotion) {
-      target.current.yaw = pointer.x * 0.3;
-      target.current.pitch = TV_LEAN - pointer.y * 0.07;
-    }
-    const ease = 1 - Math.exp(-Math.min(delta, 0.1) * 3);
-    pivot.current.rotation.y += (target.current.yaw - pivot.current.rotation.y) * ease;
-    pivot.current.rotation.x += (target.current.pitch - pivot.current.rotation.x) * ease;
-  });
-
-  return (
-    <group ref={pivot} position={[0, TV_BASE, 0]} rotation={[TV_LEAN, 0, 0]}>
-      <group ref={rig} position={[0, -TV_BASE, 0]}>
-        {children}
-      </group>
-    </group>
-  );
+/** Wraps the TV so the video overlay can follow its world transform. */
+function TvTilt({ rig, children }: { rig: RefObject<Group | null>; children: ReactNode }) {
+  return <group ref={rig}>{children}</group>;
 }
 
 /** Reports once a few frames are on screen (shaders compiled, sky drawn). */
@@ -1215,8 +1184,6 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-/** Resting forward lean (radians): just enough to catch the top. */
-const TV_LEAN = 0.05;
 
 export default function TvScene({ store, onDots, onLock, screenOverlay, onReady }: TvSceneProps) {
   const rig = useRef<Group>(null);
@@ -1256,7 +1223,7 @@ export default function TvScene({ store, onDots, onLock, screenOverlay, onReady 
       />
 
       <Hill store={store} />
-      <TvTilt store={store} rig={rig}>
+      <TvTilt rig={rig}>
         <Television store={store} lights={lights} />
       </TvTilt>
       <Seeds store={store} />

@@ -356,3 +356,25 @@ html.tv404-page footer {
     animation: none;
   }
 }
+
+/* 404 TV: VHS tracking band rolling down, and the blinking OSD. */
+@keyframes tv404-tracking {
+  0% { transform: translateY(-120%); opacity: 0; }
+  8% { opacity: 1; }
+  45% { transform: translateY(1400%); opacity: 1; }
+  46%, 100% { transform: translateY(1400%); opacity: 0; }
+}
+.tv404-tracking {
+  animation: tv404-tracking 7s linear infinite;
+}
+@keyframes tv404-blink {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0; }
+}
+.tv404-blink {
+  animation: tv404-blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv404-tracking { animation: none; opacity: 0; }
+  .tv404-blink { animation: none; }
+}
