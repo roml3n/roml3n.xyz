@@ -6,8 +6,10 @@ tune: TV details, grass, and a real-device test of the Rick Roll autoplay.
 TV as built (from Rome's picks and reference photos): a black plastic chunky
 CRT with a deep sloped well around the glass, a tapered hump at the back with
 vent slots and handle grooves, and a control ledge under the screen. The
-ledge holds the speaker grille, the "National Star" badge, the five signal
-dots and three knobs. The V antenna sits at the top back, with ball tips.
+ledge holds the speaker grille, the five signal dots and three knobs.
+
+The rendered TV is unbranded on purpose: no brand name, logo or badge
+anywhere on the model. "National Star" is only the name of the memory. The V antenna sits at the top back, with ball tips.
 
 ## The idea
 

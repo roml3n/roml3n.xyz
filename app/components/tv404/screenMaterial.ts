@@ -70,7 +70,11 @@ export function createScreenMaterial() {
       void main() {
         float s = clamp(uSignal, 0.0, 1.0);
         float weak = 1.0 - s;
-        vec2 uv = vUv;
+
+        // Convex tube: the picture bows outward (barrel distortion), so it
+        // reads as curved glass rather than a flat panel.
+        vec2 e0 = vUv - 0.5;
+        vec2 uv = 0.5 + e0 * (1.0 + 0.22 * dot(e0, e0));
 
         // Kurukaruka: vertical roll, fast when the signal is weak.
         float rollSpeed = pow(weak, 1.6) * 0.9 * uRoll;
@@ -95,26 +99,39 @@ export function createScreenMaterial() {
         pic *= bar;
 
         // Mchele.
-        float n = hash(floor(vUv * vec2(320.0, 240.0)) + fract(uTime * 61.0) * 97.0);
+        float n = hash(floor(uv * vec2(320.0, 240.0)) + fract(uTime * 61.0) * 97.0);
         float snow = mix(n, n * n, 0.35);
         float picVisible = smoothstep(0.08, 0.9, s);
         float lum = mix(snow, pic, picVisible);
         lum += (n - 0.5) * 0.18 * weak * picVisible;
 
-        // Scanlines, edge falloff, glass highlight.
-        float scan = 0.86 + 0.14 * sin(vUv.y * 3.14159 * 240.0);
-        vec2 e = vUv - 0.5;
-        float vignette = 1.0 - dot(e, e) * 1.25;
-        float glass = smoothstep(0.55, 0.0, length(vUv - vec2(0.25, 0.82))) * 0.08;
+        // Scanlines follow the curved picture.
+        float scan = 0.86 + 0.14 * sin(uv.y * 3.14159 * 240.0);
 
-        lum = lum * scan * vignette * 1.12;
-        lum = mix(lum, 0.02, uLock);
-        vec3 col = vec3(lum) * vec3(0.93, 0.97, 1.05) + glass;
-
-        // Rounded tube corners: black outside.
+        // Rounded tube shape (signed distance, negative inside).
         vec2 q = abs(vUv - 0.5) * vec2(4.0 / 3.0, 1.0);
-        vec2 b = vec2(0.5 * 4.0 / 3.0, 0.5) - 0.07;
-        float corner = length(max(q - b, 0.0)) - 0.07;
+        vec2 b = vec2(0.5 * 4.0 / 3.0, 0.5) - 0.08;
+        float corner = length(max(q - b, 0.0)) - 0.08;
+
+        // Vignette: a gentle overall falloff, plus the corners darkening as
+        // the glass curves away.
+        vec2 e = vUv - 0.5;
+        float vignette = 1.0 - dot(e, e) * 0.7;
+        float cornerDark = length(max(q - vec2(0.42, 0.3), 0.0));
+        vignette *= 1.0 - smoothstep(0.0, 0.2, cornerDark) * 0.55;
+        vignette *= mix(0.72, 1.0, smoothstep(0.0, -0.05, corner));
+
+        lum = lum * scan * vignette * 1.14;
+        lum = mix(lum, 0.02, uLock);
+        vec3 col = vec3(lum) * vec3(0.93, 0.97, 1.05);
+
+        // Glass on the bulge: a broad soft reflection of the sky up top-left
+        // (the sun's side) and a thin bright rim where the curve turns.
+        float sheen = smoothstep(0.62, 0.0, length((vUv - vec2(0.3, 0.8)) * vec2(1.0, 1.6))) * 0.09;
+        float rim = smoothstep(-0.035, -0.012, corner) * (1.0 - smoothstep(-0.012, -0.002, corner));
+        rim *= 0.05 + 0.1 * smoothstep(0.3, 0.9, vUv.y) * smoothstep(0.9, 0.2, vUv.x);
+        col += vec3(0.75, 0.85, 1.0) * (sheen + rim);
+
         col *= 1.0 - smoothstep(-0.004, 0.0, corner);
         gl_FragColor = vec4(col, 1.0);
       }

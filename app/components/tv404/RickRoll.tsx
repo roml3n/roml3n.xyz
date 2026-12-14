@@ -142,7 +142,9 @@ export function RickRoll({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "repeating-linear-gradient(to bottom, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)",
+            // Glass sheen, scanlines and corner vignetting, matching the
+            // tube's convex look.
+            "radial-gradient(ellipse 60% 40% at 30% 18%, rgba(200,220,255,0.14), transparent 70%), repeating-linear-gradient(to bottom, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.65) 100%)",
         }}
       />
     </div>

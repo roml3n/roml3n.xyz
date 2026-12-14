@@ -91,26 +91,6 @@ const DOT_GREEN = new Color("#3ddc68");
 
 /* ------------------------------------------------------------- textures */
 
-function badgeTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 96;
-  const ctx = canvas.getContext("2d")!;
-  const gradient = ctx.createLinearGradient(0, 20, 0, 80);
-  gradient.addColorStop(0, "#f4f4f4");
-  gradient.addColorStop(0.5, "#a9a9a9");
-  gradient.addColorStop(1, "#e6e6e6");
-  ctx.fillStyle = gradient;
-  ctx.font = "italic 700 62px Georgia, 'Times New Roman', serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("National Star", 256, 50);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
 function seedTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
@@ -391,7 +371,6 @@ function Television({
   children?: ReactNode;
 }) {
   const screenMaterial = useMemo(() => createScreenMaterial(), []);
-  const badge = useMemo(() => badgeTexture(), []);
   const lockFade = useRef(0);
 
   const glowMaterial = useMemo(
@@ -431,7 +410,7 @@ function Television({
     for (let i = 0; i < position.count; i += 1) {
       const u = position.getX(i) / (SCREEN_W / 2);
       const v = position.getY(i) / (SCREEN_H / 2);
-      position.setZ(i, 0.04 * (1 - u * u * 0.6) * (1 - v * v * 0.6));
+      position.setZ(i, 0.05 * (1 - u * u * 0.7) * (1 - v * v * 0.7));
     }
     geometry.computeVertexNormals();
     return geometry;
@@ -465,11 +444,10 @@ function Television({
       plateGeometry.dispose();
       wellGeometry_.dispose();
       screenMaterial.dispose();
-      badge.dispose();
       glowMaterial.dispose();
       screenGeometry.dispose();
     },
-    [screenMaterial, badge, glowMaterial, screenGeometry],
+    [screenMaterial, glowMaterial, screenGeometry],
   );
 
   useFrame((state, delta) => {
@@ -576,19 +554,14 @@ function Television({
           <meshBasicMaterial color="#030303" />
         </mesh>
       ))}
-      {/* Badge */}
-      <mesh position={[-0.04, STRIP_Y + 0.035, STRIP_Z + 0.002]}>
-        <planeGeometry args={[0.34, 0.064]} />
-        <meshBasicMaterial map={badge} transparent toneMapped={false} />
-      </mesh>
       {/* Signal dots */}
       {dotMaterials.map((material, i) => (
         <mesh
           key={i}
           material={material}
-          position={[-0.13 + i * 0.045, STRIP_Y - 0.045, STRIP_Z + 0.003]}
+          position={[-0.13 + i * 0.05, STRIP_Y + 0.01, STRIP_Z + 0.003]}
         >
-          <circleGeometry args={[0.0115, 20]} />
+          <circleGeometry args={[0.014, 20]} />
         </mesh>
       ))}
       <Knob x={0.22} radius={0.038} />
