@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import TransitionLink from "@/app/components/transitions/TransitionLink";
+import Link from "next/link";
 import type { WritingPost } from "@/lib/substack";
 
 type WritingClientProps = {
@@ -46,7 +46,7 @@ export default function WritingClient({ posts }: WritingClientProps) {
 
       <div className="flex flex-col gap-2 row-start-2 col-span-4 md:col-start-4 md:col-span-5 lg:col-start-5 lg:col-span-8">
         {posts.map((post, index) => (
-          <TransitionLink
+          <Link
             key={`${post.href}-${post.date}-${index}`}
             href={post.href}
             target="_blank"
@@ -64,7 +64,7 @@ export default function WritingClient({ posts }: WritingClientProps) {
               </div>
               <p className="h6 font-medium opacity-60">{post.date}</p>
             </div>
-          </TransitionLink>
+          </Link>
         ))}
       </div>
     </section>

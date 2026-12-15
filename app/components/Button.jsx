@@ -1,5 +1,6 @@
 import React from "react";
-import TransitionLink from "./transitions/TransitionLink";
+import Link from "next/link";
+import { externalLinkProps } from "./externalLink";
 
 /*
  * Pill button from the design system.
@@ -92,11 +93,10 @@ const Button = ({
   const showArrow = arrow && Boolean(look.chip);
 
   return (
-    <TransitionLink
+    <Link
       href={url}
-      // Off-site links open in a new tab on their own (see TransitionLink).
-      target={newTab ? "_blank" : undefined}
-      rel={newTab ? "noopener noreferrer" : undefined}
+      // Off-site links open in a new tab; newTab forces it for any link.
+      {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : externalLinkProps(url))}
       className={`${base} ${look.shell} ${scale.text} ${showArrow ? scale.withArrow : scale.plain} ${className}`}
     >
       {label}
@@ -115,7 +115,7 @@ const Button = ({
           aria-hidden
         />
       )}
-    </TransitionLink>
+    </Link>
   );
 };
 

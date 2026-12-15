@@ -3,7 +3,8 @@
 import React from "react";
 
 import WorkCard from "@/app/components/WorkCard";
-import TransitionLink from "@/app/components/transitions/TransitionLink";
+import Link from "next/link";
+import { externalLinkProps } from "@/app/components/externalLink";
 import type { WorkProject } from "@/app/data/workProjects";
 
 type WorkProjectsGridProps = {
@@ -19,9 +20,10 @@ const WorkProjectsGrid = ({
   return (
     <>
       {projects.map((project, index) => (
-        <TransitionLink
+        <Link
           key={`${project.title}-${project.date}`}
           href={project.href}
+          {...externalLinkProps(project.href)}
           className="contents"
         >
           <WorkCard
@@ -33,7 +35,7 @@ const WorkProjectsGrid = ({
             coverFill={project.coverFill}
             preload={preloadFirst && index === 0}
           />
-        </TransitionLink>
+        </Link>
       ))}
     </>
   );

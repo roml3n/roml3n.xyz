@@ -1,6 +1,7 @@
 import React from "react";
 import { IconBrandLinkedin, IconBrandX, IconMail } from "@tabler/icons-react";
-import TransitionLink from "./transitions/TransitionLink";
+import Link from "next/link";
+import { externalLinkProps } from "./externalLink";
 import FooterHill from "./footer/FooterHill";
 
 const links = [
@@ -29,7 +30,7 @@ const Footer = () => {
       {/* Same column as the page content in <main>. */}
       <div className="relative z-10 flex w-[90%] max-w-7xl items-start justify-between md:w-[80%] md:items-center lg:items-start">
         {/* Logo */}
-        <TransitionLink href="/" className="group flex h-6 w-[73px]">
+        <Link href="/" className="group flex h-6 w-[73px]">
           <span
             aria-hidden="true"
             className="block h-6 w-[73px] bg-fullgrey transition-colors duration-300 ease-in-out group-hover:bg-mainblue"
@@ -45,21 +46,22 @@ const Footer = () => {
             }}
           />
           <span className="sr-only">roml3n home</span>
-        </TransitionLink>
+        </Link>
 
         {/* Links: stacked on phones, a row from tablet up */}
         <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-3">
           {links.map(({ label, href, Icon }) => (
-            <TransitionLink
+            <Link
               key={label}
               href={href}
+              {...externalLinkProps(href)}
               className="group flex items-center gap-2 font-montreal text-lg font-medium leading-[22px] text-fullgrey transition-colors duration-200 ease-out hover:text-mainblue"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#DFDFDF] transition-colors duration-200 ease-out group-hover:bg-mainblue/10">
                 <Icon size={20} stroke={1.5} aria-hidden="true" />
               </span>
               {label}
-            </TransitionLink>
+            </Link>
           ))}
         </div>
       </div>
