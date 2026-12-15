@@ -22,8 +22,6 @@ const SocialLink = ({
         ]
       </h6>
       <TransitionLink
-        rel="noopenner noreferrer"
-        target="blank"
         href={url}
         className="h4 group-hover:underline group-hover:!text-mainblue transition-all duration-300"
       >

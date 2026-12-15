@@ -94,7 +94,8 @@ const Button = ({
   return (
     <TransitionLink
       href={url}
-      target={newTab ? "_blank" : "_self"}
+      // Off-site links open in a new tab on their own (see TransitionLink).
+      target={newTab ? "_blank" : undefined}
       rel={newTab ? "noopener noreferrer" : undefined}
       className={`${base} ${look.shell} ${scale.text} ${showArrow ? scale.withArrow : scale.plain} ${className}`}
     >
