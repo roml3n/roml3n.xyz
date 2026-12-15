@@ -1023,7 +1023,7 @@ function CameraRig({ store }: { store: TvStore }) {
 
     // Slide the frame up so the TV sits low, leaving open sky above it for
     // the caption and buttons.
-    const lift = Math.round(size.height * (aspect < 0.8 ? -0.13 : -0.22));
+    const lift = Math.round(size.height * (aspect < 0.8 ? -0.11 : -0.19));
     const view = perspective.view;
     const currentLift = view && view.enabled ? view.offsetY : 0;
     if (
