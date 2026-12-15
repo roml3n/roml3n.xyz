@@ -19,11 +19,11 @@ export const ROD_LIMITS = {
 } as const;
 
 /** How forgiving the sweet spot is (Gaussian widths). */
-const ANGLE_WIDTH = 0.46;
-const LENGTH_WIDTH = 0.42;
+const ANGLE_WIDTH = 0.6;
+const LENGTH_WIDTH = 0.55;
 
 /** Inside this closeness a released rod glides onto its sweet spot. */
-const SNAP_CLOSENESS = 0.5;
+const SNAP_CLOSENESS = 0.38;
 
 /**
  * Fingers are clumsier than a mouse and the rods are tiny on a phone, so
@@ -36,7 +36,7 @@ export function setTouchEase(on: boolean) {
 }
 
 export function snapCloseness() {
-  return touchEase ? 0.3 : SNAP_CLOSENESS;
+  return touchEase ? 0.24 : SNAP_CLOSENESS;
 }
 
 /** Signal at or above this counts as all five dots. */
@@ -60,7 +60,7 @@ export function clampRod(side: RodSide, rod: RodState): RodState {
 }
 
 export function rodCloseness(rod: RodState, target: RodState): number {
-  const widen = touchEase ? 1.25 : 1;
+  const widen = touchEase ? 1.1 : 1;
   const da = (rod.angle - target.angle) / (ANGLE_WIDTH * widen);
   const dl = (rod.length - target.length) / (LENGTH_WIDTH * widen);
 
@@ -95,20 +95,22 @@ export function rollTargets(): Record<RodSide, RodState> {
   for (let attempt = 0; attempt < 200; attempt += 1) {
     // On touch the sweet spot stays where the tighter phone framing can
     // see the tips.
-    const reach = touchEase ? 1.25 : 1.3;
-    const longest = touchEase ? 1.15 : 1.25;
+    // Never tucked into the far extremes, so a few sweeps always find it.
+    const reach = touchEase ? 1.1 : 1.15;
+    const longest = touchEase ? 1.05 : 1.12;
     const targets = {
-      left: { angle: randomIn(-reach, -0.2), length: randomIn(0.45, longest) },
-      right: { angle: randomIn(0.2, reach), length: randomIn(0.45, longest) },
+      left: { angle: randomIn(-reach, -0.2), length: randomIn(0.5, longest) },
+      right: { angle: randomIn(0.2, reach), length: randomIn(0.5, longest) },
     };
 
-    if (signalOf(INITIAL_RODS, targets) < (touchEase ? 0.2 : 0.18)) {
+    // Weak at the start (a dot at most), so there's something to tune.
+    if (signalOf(INITIAL_RODS, targets) < 0.35) {
       return targets;
     }
   }
 
   return {
-    left: { angle: -1.2, length: 1.1 },
-    right: { angle: 1.15, length: 1.1 },
+    left: { angle: -1.05, length: 1.05 },
+    right: { angle: 1.0, length: 1.05 },
   };
 }
