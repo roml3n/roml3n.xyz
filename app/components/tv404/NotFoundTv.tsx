@@ -193,7 +193,7 @@ export default function NotFoundTv() {
         </p>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-10 px-6 pt-40 text-center text-fullwhite md:gap-12 md:pt-44">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-10 px-6 pt-36 text-center text-fullwhite md:gap-12 md:pt-40">
         <div className="flex flex-col items-center gap-4 md:gap-5">
           <h1
             // Outlined: a 1px white stroke over a 10% white fill, so the sky
