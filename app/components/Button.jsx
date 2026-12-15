@@ -53,10 +53,11 @@ const variants = {
 // 16px labels at both sizes, as in the spec. Padding is from the spec; the
 // arrow side is tighter so the chip sits evenly in the pill's end cap.
 const sizes = {
+  // Large from tablet up; on phones it drops to the small spacing.
   lg: {
     text: "text-base",
-    plain: "px-4 py-3",
-    withArrow: "gap-4 pl-4 pr-3 py-3",
+    plain: "px-3 py-2 md:px-4 md:py-3",
+    withArrow: "gap-3 pl-3 pr-2 py-2 md:gap-4 md:pl-4 md:pr-3 md:py-3",
   },
   sm: {
     text: "text-base",

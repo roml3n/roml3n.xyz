@@ -193,21 +193,29 @@ export default function NotFoundTv() {
         </p>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-10 px-6 pt-36 text-center text-fullwhite md:gap-12 md:pt-40">
-        <div className="flex flex-col items-center gap-4 md:gap-5">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-8 px-6 pt-32 text-center text-fullwhite md:gap-10 md:pt-36">
+        <div className="flex flex-col items-center gap-3 md:gap-4">
           <h1
             // Outlined: a 1px white stroke over a 10% white fill, so the sky
             // shows through the digits.
-            className={`${pixelify.className} text-[76px] font-semibold leading-[0.9] text-white/10 [-webkit-text-stroke:1px_#ffffff] md:text-[101px]`}
+            className={`${pixelify.className} text-[92px] font-semibold leading-[0.9] text-white/10 [-webkit-text-stroke:1px_#ffffff] md:text-[128px]`}
           >
             404
           </h1>
-          <p className="min-h-[1.25em] text-balance font-montreal text-lg font-medium leading-normal">
+          <p className="min-h-[1.25em] text-balance font-montreal text-lg font-medium leading-normal md:text-2xl">
             {caption}
           </p>
         </div>
         <div className="pointer-events-auto">
-          <Button variant="secondary" url="/" label="Take me home" />
+          {/* Large button (small on phones, like everywhere), with a bigger
+              label from tablet up: it's the page's one way out. */}
+          <Button
+            variant="secondary"
+            size="lg"
+            url="/"
+            label="Take me home"
+            className="md:!text-xl"
+          />
         </div>
       </div>
     </section>
