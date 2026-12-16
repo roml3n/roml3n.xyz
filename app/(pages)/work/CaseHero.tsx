@@ -37,7 +37,8 @@ const fitClasses = {
 };
 
 type CaseHeroProps = {
-  title: string;
+  /** Wrap a part in <span className="md:block"> to force a line break from tablet up. */
+  title: React.ReactNode;
   /** Company name in the chip. Hovering it shows the cursor's company images. */
   company: string;
   /** Small square mark shown before the company name. */
@@ -49,6 +50,8 @@ type CaseHeroProps = {
   tone?: Tone;
   /** Decorative layer behind the content, clipped by the band. */
   backdrop?: React.ReactNode;
+  /** Shown at the far end of the chip's row, e.g. a small "See live" button. */
+  action?: React.ReactNode;
   /** A transparent product shot, already cropped at the bottom (the Figma
    *  frame export). It runs wider than the column and the band clips it at
    *  the screen edges; on phones it is wider still, so the devices read larger. */
@@ -69,6 +72,7 @@ const CaseHero = ({
   background,
   tone = "on-dark",
   backdrop,
+  action,
   media,
 }: CaseHeroProps) => {
   const colors = toneClasses[tone];
@@ -87,18 +91,28 @@ const CaseHero = ({
 
       <div className="relative mx-auto flex w-[90%] max-w-7xl flex-col items-center gap-[35px] pt-24 md:w-[80%] md:pt-32">
         <div className="flex w-full flex-col gap-6">
-          <h1 className={`font-season text-4xl font-normal leading-[1.2] md:text-5xl md:leading-none lg:text-[3.5rem] ${colors.title}`}>
+          <h1
+            className={`font-season text-4xl font-normal leading-[1.2] md:text-5xl md:leading-none lg:text-[3.5rem] ${colors.title}`}
+          >
             {title}
           </h1>
 
-          <div className={`flex w-fit items-center gap-4 rounded-xl bg-[rgba(34,34,34,0.1)] py-1 pl-1 pr-2 font-montreal text-lg font-medium leading-[22px] ${colors.chip}`}>
-            <span className="flex items-center gap-1.5">
-              {companyMark}
-              <span className="underline underline-offset-2" {...cursorCompanyProps(company)}>
-                {company}
+          <div className="flex w-full items-center justify-between gap-4">
+            <div
+              className={`flex w-fit items-center gap-4 whitespace-nowrap rounded-xl bg-[rgba(34,34,34,0.1)] py-1 pl-1 pr-2 font-montreal text-lg font-medium leading-[22px] ${colors.chip}`}
+            >
+              <span className="flex items-center gap-1.5">
+                {companyMark}
+                <span
+                  className="underline underline-offset-2"
+                  {...cursorCompanyProps(company)}
+                >
+                  {company}
+                </span>
               </span>
-            </span>
-            <span className="opacity-60">{period}</span>
+              <span className="opacity-60">{period}</span>
+            </div>
+            {action}
           </div>
         </div>
 

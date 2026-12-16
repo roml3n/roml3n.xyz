@@ -9,6 +9,7 @@ import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
  * end          the body is the full story, and the bar follows it.
  *
  * `media` (e.g. a CaseGallery) follows the text blocks, 48px below them.
+ * Longer stories can instead be told in CaseChapters, each with its own images.
  */
 
 export const CaseTextBlock = ({
@@ -26,6 +27,23 @@ export const CaseTextBlock = ({
       {children}
     </div>
   </div>
+);
+
+/** A labelled block with its images, for longer case studies told in parts.
+ *  Chapters sit further apart than the blocks inside them. */
+export const CaseChapter = ({
+  label,
+  text,
+  children,
+}: {
+  label: string;
+  text: React.ReactNode;
+  children?: React.ReactNode;
+}) => (
+  <section className="flex flex-col gap-8 [&:not(:first-child)]:mt-4 md:[&:not(:first-child)]:mt-8">
+    <CaseTextBlock label={label}>{text}</CaseTextBlock>
+    {children}
+  </section>
 );
 
 const CaseBody = ({
