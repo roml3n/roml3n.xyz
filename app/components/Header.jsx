@@ -21,7 +21,7 @@ const formatCount = (value) => {
 
 const desktopItems = [
   { id: "work", label: "Work", href: "/work" },
-  { id: "notes", label: "Notes", href: "/writing" },
+  { id: "notes", label: "Notes", href: "/notes" },
   { id: "photos", label: "Photos", href: "/photos" },
   { id: "about", label: "About", href: "/about" },
 ];
@@ -51,7 +51,7 @@ const Header = ({ menuCounts }) => {
       },
       {
         label: "Writing",
-        href: "/writing",
+        href: "/notes",
         meta: formatCount(menuCounts?.writing),
         color: { light: "#85af25", dark: "#253504" },
       },
@@ -96,7 +96,7 @@ const Header = ({ menuCounts }) => {
   };
 
   const isDesktopActive = (id) => {
-    if (id === "notes") return pathname.startsWith("/writing");
+    if (id === "notes") return pathname.startsWith("/notes");
     if (id === "photos") return pathname.startsWith("/photos");
     if (id === "about") return pathname.startsWith("/about");
     if (id === "work") {

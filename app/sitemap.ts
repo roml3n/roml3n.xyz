@@ -30,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     },
     {
-      url: `${baseUrl}/writing`,
+      url: `${baseUrl}/notes`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.8,

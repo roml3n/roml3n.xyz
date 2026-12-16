@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
       { source: "/work/waya-ssn", destination: "/work/waya", permanent: true },
       { source: "/work/waya-business", destination: "/work/waya", permanent: true },
       { source: "/work/tucheze", destination: "/work", permanent: true },
+      { source: "/writing", destination: "/notes", permanent: true },
     ];
   },
   // Static case study prototypes live in public/prototypes; serve their index pages.

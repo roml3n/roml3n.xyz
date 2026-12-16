@@ -6,7 +6,7 @@
 - [Home](https://roml3n.xyz/) - Portfolio homepage with featured projects and tool stack
 - [About](https://roml3n.xyz/about) - Personal information, experience, and reading list
 - [Work](https://roml3n.xyz/work) - Portfolio of selected work and case studies
-- [Writing](https://roml3n.xyz/writing) - Blog posts and thoughts on design and product
+- [Notes](https://roml3n.xyz/notes) - Blog posts and thoughts on design and product
 - [Photos](https://roml3n.xyz/photos) - Photography gallery
 
 ## Case Studies
