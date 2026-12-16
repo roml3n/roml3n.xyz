@@ -10,6 +10,7 @@ import { workProjects } from "./data/workProjects";
 import { PHOTO_COUNT } from "./data/photos";
 import { getWritingPosts } from "@/lib/getWritingPosts";
 import CustomCursor from "./components/cursor/CustomCursor";
+import ScrollProgress from "./components/ScrollProgress";
 
 const ppNeueMontreal = localFont({
   src: [
@@ -83,6 +84,7 @@ export default async function RootLayout({
         <Analytics />
         <SpeedInsights />
 
+        <ScrollProgress />
         <Header
           menuCounts={{
             work: workProjects.length,

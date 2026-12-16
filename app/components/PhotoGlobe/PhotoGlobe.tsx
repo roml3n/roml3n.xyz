@@ -28,6 +28,7 @@ import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
 
 import type { PhotoMeta } from "@/app/data/photos";
 import { cursorNativeProps } from "@/app/components/cursor/cursorProps";
+import { playSound, preloadSounds } from "@/app/components/sound/uiSound";
 
 interface Photo {
   alt?: string;
@@ -340,6 +341,8 @@ export function PhotoGlobe({
       return;
     }
 
+    playSound("close");
+
     const face = mountedCards.current.get(selectedPhoto.id)?.face;
     const pose = poseOf(selectedPhoto.id);
     const navigated = selectedPhoto.navigatedDuringOpen;
@@ -431,6 +434,7 @@ export function PhotoGlobe({
         className="relative h-[330px] w-[330px] touch-none scale-[0.6] sm:h-[480px] sm:w-[480px] sm:scale-[0.68] md:h-[580px] md:w-[580px] md:scale-[0.84] lg:h-[665px] lg:w-[665px] lg:scale-100"
         onPointerEnter={() => {
           warmOverlay();
+          preloadSounds("open", "close");
           setGlobeHovered(true);
         }}
         onPointerDown={warmOverlay}

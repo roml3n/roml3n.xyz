@@ -1,310 +1,236 @@
 import Image from "next/image";
 import Button from "@/app/components/Button";
-import CaseImageCarousel from "@/app/components/CaseImageCarousel";
-import CaseSection from "@/app/(pages)/work/caseSection";
-import CaseIntroSection from "@/app/(pages)/work/CaseIntroSection";
+import CaseHero from "@/app/(pages)/work/CaseHero";
+import CaseBody, { CaseChapter } from "@/app/(pages)/work/CaseBody";
+import CaseGallery, { type CaseGalleryItem } from "@/app/(pages)/work/CaseGallery";
 import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
 import InformationArchitecture from "@/app/(pages)/work/pawa-website/InformationArchitecture";
-import { IconBrandFigma } from "@tabler/icons-react";
 
-const BigStore = () => {
+/*
+ * Pawa IT: a finished case study on the shared layout (status "end"), told in
+ * chapters because there is more of it than Bigstore's single overview.
+ */
+
+const IMG = "/images/work/pawa-website";
+
+// Cool grey into the pale teal of the original mockup's backdrop, with a
+// cloud-blue glow under the laptop.
+const HERO_BACKGROUND = "linear-gradient(180deg, #F1F4F6 0%, #D7E7EE 100%)";
+
+const HeroGlow = () => (
+  <div className="absolute left-1/2 top-[52%] h-[min(850px,70vw)] w-[min(1500px,120vw)] -translate-x-1/2 bg-[radial-gradient(50%_50%_at_50%_50%,rgba(37,99,235,0.22)_45%,rgba(37,99,235,0)_100%)]" />
+);
+
+const PawaMark = () => (
+  <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#262261]">
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img alt="" src="/images/hero/pawa.svg" width={36} height={36} className="size-9 max-w-none" />
+    <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0px_0.5px_4px_0px_rgba(255,255,255,0.16),inset_0px_-23px_4px_0px_rgba(0,0,0,0.13)]" />
+  </span>
+);
+
+const page = { width: 1194, span: "half" } as const;
+
+const FINDINGS: CaseGalleryItem[] = [
+  { src: `${IMG}/stakeholders-goal-map.webp`, alt: "Goals, success metrics and constraints agreed with the Head of Marketing: reposition around AI, grow traffic 20%, and drive demos and events", width: 1290, height: 480, span: "full" },
+  { src: `${IMG}/heuristic-findings.webp`, alt: "Heuristic review findings with severity ratings; discoverability and the mobile layout were the most severe", width: 1290, height: 480, span: "full" },
+];
+
+const SYSTEM: CaseGalleryItem[] = [
+  { ...page, src: `${IMG}/solutions-around-your-needs.webp`, alt: "A solutions section built from bento blocks", height: 769 },
+  { ...page, src: `${IMG}/testimonials.webp`, alt: "Client logos and testimonials built from the same blocks", height: 982 },
+  { ...page, src: `${IMG}/pricing-1.webp`, alt: "Service pricing cards", height: 784 },
+  { ...page, src: `${IMG}/pricing-2.webp`, alt: "Implementation estimate pricing cards", height: 762 },
+];
+
+const IDENTITY: CaseGalleryItem[] = [
+  { ...page, src: `${IMG}/homepage-before.webp`, alt: "The homepage before: a cloud reseller's page with a generic illustration and AI nowhere in sight", height: 764 },
+  { ...page, src: `${IMG}/homepage-after.webp`, alt: "The homepage after, with the animated node hero", height: 778 },
+  { ...page, src: `${IMG}/enhance-learning-collab.webp`, alt: "Custom illustrations on a learning and collaboration section", height: 979 },
+  { ...page, src: `${IMG}/how-different.webp`, alt: "Custom illustrations on a differentiators section", height: 756 },
+  { ...page, src: `${IMG}/why-work-w-gws.webp`, alt: "Custom illustrations on a Google Workspace section", height: 849 },
+  { ...page, src: `${IMG}/bdr.webp`, alt: "Custom illustrations on a backup and disaster recovery section", height: 725 },
+];
+
+const SHIPPED: CaseGalleryItem[] = [
+  { ...page, src: `${IMG}/mobile-workforce.webp`, alt: "The mobile device management page", height: 825 },
+  { ...page, src: `${IMG}/gws-for-business.webp`, alt: "The Google Workspace for Business page", height: 790 },
+  { ...page, src: `${IMG}/chromebooks.webp`, alt: "The Google Chromebooks page", height: 924 },
+  { ...page, src: `${IMG}/about-timeline.webp`, alt: "The About page with an interactive timeline", height: 710 },
+];
+
+const PawaWebsite = () => {
   return (
-    <section className="content-start w-full mt-24 grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 grid-rows-auto gap-x-4 md:gap-x-6 gap-y-9 md:gap-y-16 relative justify-center self-center">
-      <div className="row-span-1 col-span-4 md:col-span-8 lg:col-span-6  flex flex-col gap-1">
-        <h2 className="page-heading"> Repositioning Pawa IT for the AI era </h2>
-        <h2 className="page-heading-sub"> [ interface design ] </h2>
-      </div>
+    <>
+      <CaseHero
+        title={
+          <>
+            <span className="md:block">Repositioning Pawa IT</span> for the AI era
+          </>
+        }
+        company="PawaIT"
+        companyMark={<PawaMark />}
+        period="August 2024"
+        background={HERO_BACKGROUND}
+        tone="on-light"
+        backdrop={<HeroGlow />}
+        action={<Button variant="primary" size="sm" label="See live" url="https://pawait.africa/" newTab />}
+        media={{
+          src: `${IMG}/pawa-hero-laptop.webp`,
+          alt: "The redesigned Pawa IT homepage on a laptop",
+          width: 1423,
+          height: 712,
+          fit: "column",
+        }}
+      />
 
-      {/* Hero  */}
-      <div className="flex flex-col col-span-4 md:col-span-8 lg:col-span-12">
-        <Image
-          sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
-          preload
-          src="/images/work/pawa-website/pawa-hero.webp"
-          alt="A laptop mockup showing the Pawa IT website"
-          width={1280}
-          height={720}
-          className="w-full mb-4"
+      <CaseBody status="end">
+        <CaseChapter
+          label="Overview"
+          text={
+            <>
+              <p>
+                Pawa IT had moved beyond cloud services into AI and machine
+                learning. Its website hadn&apos;t. The messaging felt dated,
+                navigation buried the solutions that mattered, and nothing spoke
+                to the C-level buyers driving digital transformation.
+              </p>
+              <p>
+                As the only designer, I spent three months redesigning the site
+                end to end with the Head of Marketing. I rebuilt the information
+                architecture, refreshed the brand, and designed a content system
+                that steers executives toward demos, events and core solutions.
+                Weekly visits grew 28% in two months, beating our 20% target.
+              </p>
+            </>
+          }
         />
-        <div className="w-full flex justify-between"><h5 className="h5 font-medium opacity-40 whitespace-pre-line">
-          {" "}
-          {`Pawa IT \n [ 07.2024 ]`}{" "}
-        </h5>
-        <Button
-          variant="primary"
-          label="See live"
-          url="https://pawait.africa/"
-        /></div>
-        
-      </div>
 
-      {/* Intro */}
-      <CaseIntroSection
-        intro={`I used the Pawa IT website for years as it evolved. As the company expanded beyond cloud services into AI and machine learning, the site no longer reflected that direction — messaging felt dated, navigation buried high-value solutions, and the experience didn't speak to the C-level decision-makers driving digital transformation.
-
-On paper, the company had shifted decisively toward AI. On the website, that shift was nowhere to be found: content was scattered, visuals felt outdated, and navigation failed to guide executives toward demos, events, and core solutions.
-
-The site had fallen behind the business it was meant to represent.
-
-I redesigned the site so the digital experience matched the company's direction. I restructured the information architecture, modernized the brand system, and rebuilt the navigation and content model so it actively guided executives toward demos, events, and core solutions.`}
-        role={["Product Designer (solo)", "UX Research (solo)"]}
-        timeline={["Aug – Nov 2024", "3 months"]}
-        type={["Web", "B2B", "Marketing Site"]}
-        tools={[{ label: "Figma", icon: IconBrandFigma }]}
-        problem={{
-          title: "Problems",
-          description: (
+        <CaseChapter
+          label="What I found"
+          text={
             <>
-              The website{" "}
-              <strong className="font-semibold">
-                hadn&apos;t kept pace with the company&apos;s shift toward AI
-              </strong>
-              . Content was scattered, visuals felt outdated, and navigation
-              failed to guide executives toward demos, events, and core
-              solutions.
+              <p>
+                I agreed goals, success metrics and constraints with the Head of
+                Marketing, audited our analytics, studied six to eight leading
+                cloud and AI companies, and ran a heuristic review of our own
+                site.
+              </p>
+              <p>
+                Market leaders opened with one sharp, executive-level value
+                proposition and a clear path to a demo; we didn&apos;t.
+                High-value pages were buried under vague labels like &ldquo;Our
+                Cloud Solution Pillars&rdquo;, the layout broke on mobile, and
+                there were few testimonials or case studies to earn a
+                buyer&apos;s trust.
+              </p>
             </>
-          ),
-        }}
-        solution={{
-          title: "Solution",
-          description: (
+          }
+        >
+          <CaseGallery items={FINDINGS} />
+        </CaseChapter>
+
+        <CaseChapter
+          label="Organised by what buyers want"
+          text={
             <>
-              I{" "}
-              <strong className="font-semibold">
-                restructured the site around three clear pillars
-              </strong>{" "}
-              &mdash; Products, Solutions, and Resources &mdash; and paired
-              that with a{" "}
-              <strong className="font-semibold">
-                scalable mega menu, a modular bento grid system, and a
-                refreshed brand identity
-              </strong>{" "}
-              to reposition Pawa IT as an AI-first cloud partner.
+              <p>
+                The old menu mixed products, solution &ldquo;pillars&rdquo; and
+                campaign pages into four vague sections. I reorganised the site
+                around visitor intent: Products, Solutions and Resources, with
+                About, Support and Careers alongside. Solutions and Resources
+                are CMS-managed, so marketing can grow them without touching the
+                navigation.
+              </p>
+              <p>
+                A mega menu then shows each pillar&apos;s full range in one view,
+                so every offering is one hover away. Tap a section below to
+                compare the before and after.
+              </p>
             </>
-          ),
-        }}
-        results={{
-          title: "Results",
-          description: (
-            <>
-              Weekly visits grew{" "}
-              <strong className="font-semibold">
-                +28% within two months
-              </strong>
-              . The relaunch generated{" "}
-              <strong className="font-semibold">
-                4 AI-focused events
-              </strong>{" "}
-              and increased demo requests, with clearer navigation{" "}
-              <strong className="font-semibold">
-                improving product discoverability
-              </strong>{" "}
-              across the site.
-            </>
-          ),
-        }}
-      />
-
-      <CaseSection
-        title="My role"
-        description="I led the redesign end-to-end. This included discovery, stakeholder alignment, competitive analysis, information architecture, brand system refresh, wireframing, high-fidelity UI, prototyping, developer handoff, and QA support."
-      />
-
-      {/* Discovery and Alignment */}
-      <CaseSection
-        title="Aligning business and product direction"
-        description={`I began by aligning product and marketing leadership around clear goals, priority AI offerings, and target personas.\n
-I paired stakeholder interviews with a lightweight analytics audit to identify:
-• High-value pages
-• Traffic drop-off points
-• Conversion bottlenecks
-• Core KPIs for demos and events \n
-This phase established clear north star metrics and defined the boundaries for the redesign.`}
-      >
-        <div className="mt-4 flex flex-col gap-2 w-full">
-          <Image
-            sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
-            src="/images/work/pawa-website/stakeholders-goal-map.webp"
-            alt=""
-            width={1980}
-            height={1080}
-            className="w-full h-auto col-span-4 md:col-span-6 lg:col-span-12"
-          />
-          <p className="h5 text-center italic opacity-70">
-            Aligned business goals and KPIs with the Head of Marketing
-          </p>
-        </div>
-      </CaseSection>
-
-      {/* Competitive Analysis and Heuristic Eval */}
-      <CaseSection
-        title="Learning from the market"
-        description={`I analyzed 6–8 leading cloud and AI companies to identify common patterns: \n
-• Executive-focused value propositions in hero sections
-• Clear demo pathways
-• Event-driven acquisition funnels
-• Scalable mega-menu architectures \n
-I then conducted a heuristic review of the existing site, cataloguing gaps in discoverability, CTA hierarchy, and trust signals. These findings directly informed the new IA, hero strategy, and content hierarchy.`}
-      >
-        <div className="mt-4 flex flex-col gap-2 w-full">
-          <Image
-            sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
-            src="/images/work/pawa-website/heuristic-findings.webp"
-            alt=""
-            width={1920}
-            height={1080}
-            className="w-full h-auto"
-          />
-          <p className="h5 text-center italic opacity-70">Heuristic findings</p>
-        </div>
-      </CaseSection>
-
-      {/* Information Architecture */}
-      <CaseSection
-        title="Restructuring the information architecture"
-        description={`The old structure buried solutions and scattered resources. I reorganized the site into three clear pillars:\n
-• Products
-• Solutions
-• Resources
-This reduced cognitive load and surfaced demos and events more prominently. \n
-I then designed a scalable mega menu that exposed key offerings and CTAs at a glance, and introduced a modular bento grid system that marketing could reuse for campaigns and landing pages. The goal was clarity at scale.`}
-      >
-        <div className="mt-4 flex flex-col gap-2 w-full">
+          }
+        >
           <InformationArchitecture />
-          <p className="h5 text-center italic opacity-70">
-            Sitemap before and after the redesign.
-            <br />
-            Products, Solutions and the newer Resources are now structured into
-            their respective groups, making them easy to find and reference
-          </p>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2 w-full">
           <Image
-            sizes="(min-width: 1600px) 1280px, (min-width: 768px) 80vw, 90vw"
-            src="/images/work/pawa-website/mega-menu-interaction.webp"
-            alt=""
-            width={1920}
-            height={1080}
-            className="w-full h-auto rounded-2xl"
+            src={`${IMG}/mega-menu-interaction.webp`}
+            alt="Prototype of the mega menu opening on hover, with keyboard navigation designed in"
+            width={800}
+            height={372}
+            unoptimized
+            sizes="(min-width: 768px) 80vw, 90vw"
+            className="h-auto w-full rounded-xl bg-[#E9E9EB] md:rounded-2xl"
           />
-          <p className="h5 text-center italic opacity-70">
-            Early prototype of the mega menu component showing the interaction
-            and motion{" "} <br /> I restructured the top level pages into a neat mega menu component,
-            grouping all similar pages together
-          </p>
-        </div>
-      </CaseSection>
+        </CaseChapter>
 
-      <CaseSection
-        title="Visual system & prototyping"
-        description={`I translated strategy into a modern, implementation-ready UI:
-• A dynamic hero featuring node animation to visually reinforce AI positioning
-• A custom illustration and iconography system built entirely in Figma
-• Modular bento components for storytelling and campaign flexibility \n
-Interactive prototypes were built to validate user journeys before handoff. I delivered component specs, design tokens, accessibility documentation, and a phased rollout plan to engineering. \n
-Accessibility and responsiveness were embedded throughout, including contrast compliance, keyboard navigation for the mega menu, and mobile-first behavior.`}
-      >
-        <CaseImageCarousel
-          images={[
-            {
-              src: "/images/work/pawa-website/homepage-before.webp",
-              alt: "Screenshot of homepage before redesign",
-            },
-            {
-              src: "/images/work/pawa-website/homepage-after.webp",
-              alt: "Screenshot of homepage after redesign",
-            },
-          ]}
-          caption="Homepage (before and after)"
+        <CaseChapter
+          label="A system marketing can run alone"
+          text={
+            <p>
+              Pawa runs frequent campaigns and events; if every new page needed
+              a designer, the site would go stale within months. So I designed
+              a modular bento-grid system that marketing can mix and match for
+              campaigns, product pages and events, and handed it off with
+              component specs, tokens and accessibility notes so engineering
+              could build each block once.
+            </p>
+          }
+        >
+          <CaseGallery items={SYSTEM} />
+        </CaseChapter>
+
+        <CaseChapter
+          label="An identity that looks like an AI company"
+          text={
+            <p>
+              The old visuals were dated and generic, with very few brand assets
+              to work with. I built an icon and technical-illustration system
+              from scratch, and a node-animation hero that reads as connected
+              and intelligent before anyone reads a word.
+            </p>
+          }
+        >
+          <CaseGallery items={IDENTITY} />
+        </CaseChapter>
+
+        <CaseChapter
+          label="Outcome"
+          text={
+            <>
+              <p>
+                Weekly visits grew 28% within two months against a 20% target,
+                and the new funnel generated four AI-focused events.
+                Stakeholders and enterprise clients described the site as
+                clearer and more professional.
+              </p>
+              <p>
+                As a solo designer on a fixed timeline, I traded research depth
+                for speed: quick usability sessions and stakeholder walkthroughs
+                before launch, which simplified menu labels, tightened CTA copy
+                and shortened event forms, then analytics and A/B tests after.
+              </p>
+            </>
+          }
+        >
+          <CaseGallery items={SHIPPED} />
+        </CaseChapter>
+
+        <CaseChapter
+          label="What I learned"
+          text={
+            <p>
+              Positioning is an information architecture problem first: the
+              rebrand only landed because the structure told the same story.
+              Design for whoever maintains it, because the bento system is what
+              keeps the site fresh after handoff. And on a tight timeline, a few
+              light tests beat none.
+            </p>
+          }
         />
-      </CaseSection>
-      <CaseSection description="I designed and built comprehensive iconography and illustration systems from scratch that would tie in well to the look and feel we were going for.">
-        <CaseImageCarousel
-          images={[
-            {
-              src: "/images/work/pawa-website/enhance-learning-collab.webp",
-              alt: "Screenshot of custom illustrations and icons",
-            },
-            {
-              src: "/images/work/pawa-website/why-work-w-gws.webp",
-              alt: "Screenshot of custom illustrations and icons",
-            },
-            {
-              src: "/images/work/pawa-website/how-different.webp",
-              alt: "Screenshot of custom illustrations and icons",
-            },
-            {
-              src: "/images/work/pawa-website/bdr.webp",
-              alt: "Screenshot of custom illustrations and icons",
-            },
-          ]}
-          caption="Snapshot of custom illustrations in play within the brand system"
-        />
-      </CaseSection>
-      <CaseSection >
-        <CaseImageCarousel
-          images={[
-            {
-              src: "/images/work/pawa-website/mobile-workforce.webp",
-              alt: "Screenshot of mobile device management webpage",
-            },
-            {
-              src: "/images/work/pawa-website/gws-for-business.webp",
-              alt: "Screenshot of Google Workspace for Business webpage",
-            },
-            {
-              src: "/images/work/pawa-website/chromebooks.webp",
-              alt: "Screenshot of Google Chromebooks webpage",
-            },
-            {
-              src: "/images/work/pawa-website/about-timeline.webp",
-              alt: "Screenshot of About page showing the interactive timeline component",
-            },
-          ]}
-          caption="dynamism and interactivity so that hero sections don't feel boring"
-        />
-        <CaseImageCarousel
-          images={[
-            {
-              src: "/images/work/pawa-website/solutions-around-your-needs.webp",
-              alt: "Screenshot of solutions section",
-            },
-            {
-              src: "/images/work/pawa-website/testimonials.webp",
-              alt: "Screenshot of testimonials section",
-            },
-            {
-              src: "/images/work/pawa-website/footer.webp",
-              alt: "Screenshot of footer section",
-            },
-            {
-              src: "/images/work/pawa-website/404.webp",
-              alt: "Screenshot of 404 page",
-            },
-          ]}
-          caption="section highlights"
-        />
-       
-      </CaseSection>
-      <CaseSection
-        title="🚸 Light Usability Validation"
-        description={`Before launch, I ran quick internal usability sessions and stakeholder walkthroughs focused on:\n
-• Mega menu clarity
-• Event funnel friction
-• Hero messaging effectiveness\n
-Small refinements had outsized impact: simplified labels, tighter CTA copy, and reduced form friction. Post-launch, I monitored analytics and defined follow-up A/B tests to validate assumptions.`}
-      />
-      <CaseSection
-        title="😎 What I'm Most Proud Of"
-        description={`• Delivering a strategic repositioning project solo, from brand refresh to implementation-ready system
-• Designing a navigation system that balances breadth with immediacy
-• Creating reusable modular assets that empower marketing and sales beyond the core site`}
-      />
+      </CaseBody>
 
       <MoreProjectsSection currentHref="/work/pawa-website" />
-    </section>
+    </>
   );
 };
 
-export default BigStore;
+export default PawaWebsite;
