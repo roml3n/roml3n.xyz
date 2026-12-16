@@ -63,12 +63,6 @@ export const AboutSection = () => {
             className="col-span-2 md:col-span-1"
           />
           <SocialLink
-            channel="phone"
-            title="+254 742 524 417"
-            url="tel:+254742524417"
-            className="col-span-2 md:col-span-1"
-          />
-          <SocialLink
             channel="linkedin"
             title="in/roml3n"
             url="https://linkedin.com/in/roml3n"
