@@ -4,8 +4,7 @@ import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
 
 /*
  * Waya: one case study for all of the mobile app work. It is a teaser for
- * now (status "coming-soon"); the copy from the two old Waya pages is in
- * docs/case-studies/waya.md, ready for the full write-up.
+ * now (status "coming-soon").
  */
 
 // Stand-in for the hero texture from the Figma until it is exported: deep

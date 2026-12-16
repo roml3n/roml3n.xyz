@@ -1,10 +1,10 @@
 import React from "react";
-import { IconFlag, IconLock } from "@tabler/icons-react";
+import { IconHeart, IconLock } from "@tabler/icons-react";
 
 /*
  * The strip that closes a case study body, so the page never just stops:
  *   coming-soon  a lock and "case study coming soon" (sits over a faded body)
- *   end          a flag and "end of case study"
+ *   end          a heart and "the end"
  *
  * Hatching runs either side of the label on wider screens, and above and
  * below it on phones.
@@ -14,7 +14,7 @@ export type CaseStatus = "coming-soon" | "end";
 
 const copy: Record<CaseStatus, { label: string; Icon: typeof IconLock }> = {
   "coming-soon": { label: "case study coming soon", Icon: IconLock },
-  end: { label: "end of case study", Icon: IconFlag },
+  end: { label: "the end", Icon: IconHeart },
 };
 
 const SLASHES = Array.from({ length: 26 });

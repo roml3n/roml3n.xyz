@@ -37,7 +37,7 @@ export const workProjects: WorkProject[] = [
   },
   {
     title: "Redesigning e-commerce to boost loyalty, sales, and satisfaction",
-    company: "PawaIT",
+    company: "The CB Group",
     date: "04.2023",
     className: "md:row-start-3",
     coverImage: "/images/work/bigstore-cover.webp",

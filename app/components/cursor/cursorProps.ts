@@ -17,9 +17,13 @@ export const companyCursorImages: Record<string, readonly string[]> = {
     "/images/work/pawa-website/pawa-hero.webp",
     "/images/work/bigstore/bigstore-hero-red.webp",
   ],
-  "The CB Group, Waya": ["/images/work/waya-ssn/waya-ssn-hero.webp"],
+  "The CB Group, Waya": [
+    "/images/work/waya/waya-hero.webp",
+    "/images/work/bigstore/bigstore-hero-red.webp",
+  ],
+  "The CB Group": ["/images/work/bigstore/bigstore-hero-red.webp"],
   Waya: [
-    "/images/work/waya-ssn/waya-ssn-hero.webp",
+    "/images/work/waya/waya-hero.webp",
     "/images/work/waya-business-cover.webp",
   ],
 };

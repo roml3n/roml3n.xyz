@@ -7,6 +7,8 @@ import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
  * coming-soon  the body is a teaser: it blurs and fades out towards the bottom,
  *              and the bar sits over the faded end.
  * end          the body is the full story, and the bar follows it.
+ *
+ * `media` (e.g. a CaseGallery) follows the text blocks, 48px below them.
  */
 
 export const CaseTextBlock = ({
@@ -28,15 +30,20 @@ export const CaseTextBlock = ({
 
 const CaseBody = ({
   status,
+  media,
   children,
 }: {
   status: CaseStatus;
+  media?: React.ReactNode;
   children: React.ReactNode;
 }) => {
   if (status === "end") {
     return (
       <div className="flex w-full flex-col gap-16 pt-6 md:pt-16">
-        <div className="flex flex-col gap-8">{children}</div>
+        <div className="flex flex-col gap-12">
+          <div className="flex flex-col gap-8">{children}</div>
+          {media}
+        </div>
         <CaseStatusBar status="end" />
       </div>
     );
