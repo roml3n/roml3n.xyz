@@ -14,19 +14,16 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { PhotoMeta } from "@/app/data/photos";
 import {
   CARD_H,
+  CARD_IMG_H,
   CARD_W,
   cardHeightFor,
   DESKTOP_CARD_SCALE,
-  easeOutQuart,
-  getImageRectFromCardRect,
+  framePadBoostFor,
   Postcard,
   type RectSnapshot,
 } from "./Postcard";
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
-import {
-  framerTransitionFromPhotoGlobe,
-  tweenEaseFromPhotoGlobe,
-} from "./photoGlobeMotion.defaults";
+import { PHOTO_GLOBE_EASE } from "./photoGlobeMotion.defaults";
 
 export type { RectSnapshot };
 
@@ -39,14 +36,16 @@ interface Photo {
 
 interface PhotoGlobeOverlayProps {
   photo: Photo;
+  /** The globe card's on-screen box and angle when it was clicked. */
   originRect: RectSnapshot;
   originLatitude: number;
   originLongitude: number;
-  originRoll: number;
+  /** Where the card goes back to on close (re-measured at close time). */
   returnRect: RectSnapshot | null;
   returnLatitude: number;
   returnLongitude: number;
-  returnToOriginRect: boolean;
+  /** The small image the globe card is showing, already loaded. */
+  thumbSrc?: string;
   closing: boolean;
   navDirection: 1 | -1 | null;
   onClose: () => void;
@@ -60,14 +59,7 @@ const BACKDROP_NAV_HORIZONTAL_RATIO = 1.4;
 const BACKDROP_NAV_DISTANCE = 90;
 const BACKDROP_NAV_VELOCITY = 0.5;
 
-const CHROME_CLIP_FULL = "inset(0% 0% 0% 0% round 1px)";
-
-type OverlayPhase =
-  | "opening-image"
-  | "opening-chrome"
-  | "open"
-  | "closing-chrome"
-  | "closing-image";
+type OverlayPhase = "opening" | "open" | "closing";
 
 function NavArrow({ direction }: { direction: "left" | "right" }) {
   return (
@@ -140,65 +132,248 @@ function getCenterRect() {
   };
 }
 
-function getFlipTransform(from: RectSnapshot, to: RectSnapshot) {
-  return {
-    rotate: 0,
-    rotateX: 0,
-    rotateY: 0,
-    rotateZ: 0,
-    scaleX: from.width / to.width,
-    scaleY: from.height / to.height,
-    x: from.left + from.width / 2 - (to.left + to.width / 2),
-    y: from.top + from.height / 2 - (to.top + to.height / 2),
-  };
+// ── The flight ───────────────────────────────────────────────────────────
+//
+// Opening and closing are one rigid flight of the finished card: the full
+// postcard is laid out at its final size from the first frame, and a single
+// transform carries it between the globe card's spot and the middle of the
+// screen. Nothing re-lays-out or re-renders while it moves: every frame is
+// sampled up front into Web Animations keyframes, so the browser runs it on
+// the compositor and a busy main thread (mounting the card, decoding the
+// photo) can't make it skip.
+//
+// The photo rides on top as a "cover" while the polaroid frame fades in
+// around it. The cover's box morphs from the globe card's portrait shape to
+// the print's window, and the image inside is counter-scaled so the photo
+// itself never stretches.
+
+/** The globe card face, in its own pixels (see GlobeCard). */
+const FACE_W = 54;
+const FACE_H = 72;
+/** Screen-space perspective, close to the globe's camera. */
+const PERSPECTIVE = 900;
+const DEG = Math.PI / 180;
+/** Keyframe sampling rate; linear between samples is invisible at this rate. */
+const SAMPLE_HZ = 120;
+
+interface FlightPose {
+  /** Offset of the photo window's centre from where it rests, px. */
+  x: number;
+  y: number;
+  /** Uniform scale of the whole card. */
+  m: number;
+  /** Shape of the photo window relative to the card (portrait → print). */
+  bw: number;
+  bh: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  /** Opacity of the polaroid frame and caption. */
+  card: number;
+  /** Opacity of the photo cover. */
+  cover: number;
 }
 
-const CENTER_IMAGE = {
-  rotate: 0,
-  rotateX: 0,
-  rotateY: 0,
-  rotateZ: 0,
-  scaleX: 1,
-  scaleY: 1,
+const RESTING: FlightPose = {
   x: 0,
   y: 0,
+  m: 1,
+  bw: 1,
+  bh: 1,
+  rx: 0,
+  ry: 0,
+  rz: 0,
+  card: 1,
+  cover: 1,
 };
 
-function lerpNumber(from: number, to: number, t: number) {
-  return from + (to - from) * t;
+/** Damped spring step response, 0 → 1 (overshoots when zeta < 1). */
+function springAt(t: number, omega: number, zeta: number) {
+  if (zeta >= 1) {
+    return 1 - Math.exp(-omega * t) * (1 + omega * t);
+  }
+
+  const wd = omega * Math.sqrt(1 - zeta * zeta);
+
+  return (
+    1 -
+    Math.exp(-zeta * omega * t) *
+      (Math.cos(wd * t) + ((zeta * omega) / wd) * Math.sin(wd * t))
+  );
 }
 
-function blendFlyOpenTransform(
-  originRect: RectSnapshot,
-  centerImageRect: RectSnapshot,
-  originRoll: number,
-  originLatitude: number,
-  originLongitude: number,
-  zoomT: number,
-  flyRollFactor: number,
-  flyRotateXExtra: number,
-  flyRotateYExtra: number,
-  flyRotateZ: number,
-) {
-  const flip = getFlipTransform(originRect, centerImageRect);
-  const from = {
-    ...flip,
-    rotate: originRoll * flyRollFactor,
-    rotateX: -originLatitude + flyRotateXExtra,
-    rotateY: originLongitude + flyRotateYExtra,
-    rotateZ: flyRotateZ,
-  };
+function clamp01(n: number) {
+  return Math.min(1, Math.max(0, n));
+}
+
+function smoothstep(n: number) {
+  const t = clamp01(n);
+  return t * t * (3 - 2 * t);
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+/**
+ * The pose that lines the photo window up with a globe card: same centre,
+ * same size and the same 3D angle, recovered from its on-screen box.
+ */
+function poseFromGlobeCard(
+  rect: RectSnapshot,
+  latitude: number,
+  longitude: number,
+  slot: RectSnapshot,
+): FlightPose {
+  const a = latitude * DEG;
+  const b = longitude * DEG;
+  // The card is turned rotateY(lon) rotateX(-lat), which foreshortens its
+  // box; undo that to get its real on-screen scale.
+  const fromHeight = rect.height / (FACE_H * Math.max(0.2, Math.cos(a)));
+  const fromWidth =
+    rect.width /
+    (FACE_W * Math.max(0.2, Math.cos(b)) +
+      FACE_H * Math.abs(Math.sin(a) * Math.sin(b)));
+  const s = (fromHeight + fromWidth) / 2;
+  const faceW = FACE_W * s;
+  const faceH = FACE_H * s;
+  const m = Math.max(faceW / slot.width, faceH / slot.height);
 
   return {
-    rotate: lerpNumber(from.rotate, CENTER_IMAGE.rotate, zoomT),
-    rotateX: lerpNumber(from.rotateX, CENTER_IMAGE.rotateX, zoomT),
-    rotateY: lerpNumber(from.rotateY, CENTER_IMAGE.rotateY, zoomT),
-    rotateZ: lerpNumber(from.rotateZ, CENTER_IMAGE.rotateZ, zoomT),
-    scaleX: lerpNumber(from.scaleX, CENTER_IMAGE.scaleX, zoomT),
-    scaleY: lerpNumber(from.scaleY, CENTER_IMAGE.scaleY, zoomT),
-    x: lerpNumber(from.x, CENTER_IMAGE.x, zoomT),
-    y: lerpNumber(from.y, CENTER_IMAGE.y, zoomT),
+    x: rect.left + rect.width / 2 - (slot.left + slot.width / 2),
+    y: rect.top + rect.height / 2 - (slot.top + slot.height / 2),
+    m,
+    bw: faceW / (m * slot.width),
+    bh: faceH / (m * slot.height),
+    rx: -latitude,
+    ry: longitude,
+    rz: 0,
+    card: 0,
+    cover: 1,
   };
+}
+
+interface Flight {
+  duration: number;
+  at: (t: number) => FlightPose;
+}
+
+/**
+ * Globe → centre. Position and size ride a spring with a little overshoot,
+ * so the card pops slightly past full size and settles, like a reward card
+ * dropping into its slot. The angle rides a looser spring, so the card
+ * swings through flat and wobbles to rest. It arcs up slightly on the way
+ * and leans into its travel.
+ */
+function openFlight(from: FlightPose): Flight {
+  const arc = Math.min(56, Math.hypot(from.x, from.y) * 0.12);
+  const lean = Math.max(-5, Math.min(5, -from.x / 70));
+  const pos = (t: number) => springAt(t, 15, 0.72);
+  const rot = (t: number) => springAt(t, 12.5, 0.55);
+
+  return {
+    duration: 0.82,
+    at: (t) => {
+      const p = pos(t);
+      const r = rot(t);
+      const travel = Math.sin(Math.PI * clamp01(p));
+
+      return {
+        x: lerp(from.x, 0, p),
+        y: lerp(from.y, 0, p) - arc * travel,
+        m: lerp(from.m, 1, p),
+        bw: lerp(from.bw, 1, clamp01(p)),
+        bh: lerp(from.bh, 1, clamp01(p)),
+        rx: lerp(from.rx, 0, r),
+        ry: lerp(from.ry, 0, r),
+        rz: lerp(from.rz, 0, r) + lean * travel,
+        // The frame grows in around the photo once it's well under way.
+        card: smoothstep((p - 0.22) / 0.5),
+        cover: 1,
+      };
+    },
+  };
+}
+
+/** Centre → globe: quicker, no overshoot; the frame folds away first. */
+function closeFlight(from: FlightPose, to: FlightPose): Flight {
+  const pos = (t: number) => springAt(t, 17, 1);
+
+  return {
+    duration: 0.5,
+    at: (t) => {
+      const p = clamp01(pos(t));
+
+      return {
+        x: lerp(from.x, to.x, p),
+        y: lerp(from.y, to.y, p),
+        m: lerp(from.m, to.m, p),
+        bw: lerp(from.bw, to.bw, p),
+        bh: lerp(from.bh, to.bh, p),
+        rx: lerp(from.rx, to.rx, p),
+        ry: lerp(from.ry, to.ry, p),
+        rz: lerp(from.rz, to.rz, p),
+        card: from.card * (1 - smoothstep(p / 0.4)),
+        cover: Math.max(from.cover, smoothstep(p / 0.12)),
+      };
+    },
+  };
+}
+
+function cardTransform(p: FlightPose) {
+  return (
+    `translate3d(${p.x}px, ${p.y}px, 0px) scale(${p.m}) ` +
+    `perspective(${PERSPECTIVE / p.m}px) ` +
+    `rotateY(${p.ry}deg) rotateX(${p.rx}deg) rotateZ(${p.rz}deg)`
+  );
+}
+
+function boxTransform(p: FlightPose) {
+  return `scale(${p.bw}, ${p.bh})`;
+}
+
+/** Undo the box's squash so the photo keeps its proportions (cover-fit). */
+function imageTransform(p: FlightPose) {
+  const c = Math.max(p.bw, p.bh);
+  return `scale(${c / p.bw}, ${c / p.bh})`;
+}
+
+interface FlightTargets {
+  card: HTMLElement;
+  frame: HTMLElement;
+  box: HTMLElement;
+  image: HTMLElement;
+}
+
+function playFlight(targets: FlightTargets, flight: Flight, fill: FillMode) {
+  const steps = Math.max(2, Math.ceil(flight.duration * SAMPLE_HZ));
+  const poses = Array.from({ length: steps + 1 }, (_, i) =>
+    flight.at((i / steps) * flight.duration),
+  );
+  const timing: KeyframeAnimationOptions = {
+    duration: flight.duration * 1000,
+    easing: "linear",
+    fill,
+  };
+
+  return [
+    targets.card.animate(
+      poses.map((p) => ({ transform: cardTransform(p) })),
+      timing,
+    ),
+    targets.frame.animate(
+      poses.map((p) => ({ opacity: p.card })),
+      timing,
+    ),
+    targets.box.animate(
+      poses.map((p) => ({ opacity: p.cover, transform: boxTransform(p) })),
+      timing,
+    ),
+    targets.image.animate(
+      poses.map((p) => ({ transform: imageTransform(p) })),
+      timing,
+    ),
+  ];
 }
 
 export function PhotoGlobeOverlay({
@@ -206,11 +381,10 @@ export function PhotoGlobeOverlay({
   originRect,
   originLatitude,
   originLongitude,
-  originRoll,
   returnRect,
   returnLatitude,
   returnLongitude,
-  returnToOriginRect,
+  thumbSrc,
   closing,
   navDirection,
   onClose,
@@ -219,34 +393,232 @@ export function PhotoGlobeOverlay({
   onNavigate,
 }: PhotoGlobeOverlayProps) {
   const globeMotion = usePhotoGlobeMotion();
-  const open = globeMotion.lightboxOpen;
-  const close = globeMotion.lightboxClose;
-  const frame = globeMotion.lightboxFrame;
-  const OPEN_INTRO_MS = open.openIntroTimelineMs;
-  const PHOTO_LAND_AT = open.photoLandAtTimelineProgress;
-  const PEEL_CLIP_HIDDEN = `inset(${frame.closePeelMaskInset}% 38% 38% 38% round 1px)`;
-
+  const frameConfig = globeMotion.lightboxFrame;
   const prefersReducedMotion = useReducedMotion();
-  const photoRef = useRef<HTMLDivElement>(null);
-  const closeCompletedRef = useRef(false);
-  const globeRevealSentRef = useRef(false);
-  const phaseTimeoutRef = useRef<number | null>(null);
+
+  const cardRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLDivElement>(null);
   const backdropDrag = useRef({ active: false, startX: 0, startY: 0, t: 0 });
+  const running = useRef<Animation[]>([]);
+  /** The open flight and when it started, to pick up a close mid-flight. */
+  const openRun = useRef<{ flight: Flight; start: number } | null>(null);
+  const closeStarted = useRef(false);
+
   const [mounted, setMounted] = useState(false);
   const [showingBack, setShowingBack] = useState(false);
   const handleSideChange = useCallback((back: boolean) => {
     setShowingBack(back);
   }, []);
   const [centerRect, setCenterRect] = useState<RectSnapshot | null>(null);
-  const [phase, setPhase] = useState<OverlayPhase>("opening-image");
-  const [imageAtCenter, setImageAtCenter] = useState(false);
-  const [openIntroT, setOpenIntroT] = useState(0);
-  const openIntroRun = useRef(0);
+  const [phase, setPhase] = useState<OverlayPhase>("opening");
+  /** The photo cover rides on top while flying; gone once the card is open. */
+  const [coverShown, setCoverShown] = useState(true);
+
+  const cardScale = centerRect ? centerRect.width / CARD_W : 1;
+  const pad =
+    frameConfig.paddingInnerMax * framePadBoostFor(cardScale) * cardScale;
+  // The print's photo window, inside the card and on screen.
+  const windowLocal = centerRect
+    ? {
+        left: pad,
+        top: pad,
+        width: centerRect.width - pad * 2,
+        height: CARD_IMG_H * cardScale,
+      }
+    : null;
+  const windowOnScreen =
+    centerRect && windowLocal
+      ? {
+          left: centerRect.left + windowLocal.left,
+          top: centerRect.top + windowLocal.top,
+          width: windowLocal.width,
+          height: windowLocal.height,
+        }
+      : null;
+
+  const targets = (): FlightTargets | null =>
+    cardRef.current && frameRef.current && boxRef.current && imageRef.current
+      ? {
+          card: cardRef.current,
+          frame: frameRef.current,
+          box: boxRef.current,
+          image: imageRef.current,
+        }
+      : null;
+
+  const stopRunning = () => {
+    running.current.forEach((animation) => animation.cancel());
+    running.current = [];
+  };
+
+  useLayoutEffect(() => {
+    setMounted(true);
+    setCenterRect(getCenterRect());
+  }, []);
+
+  // ── Open ──────────────────────────────────────────────────────────────
+  // Starts before the first paint, so the first frame already shows the card
+  // sitting exactly where the globe card was.
+  useLayoutEffect(() => {
+    if (!windowOnScreen || openRun.current || closing) {
+      return;
+    }
+
+    const els = targets();
+
+    if (!els) {
+      return;
+    }
+
+    if (prefersReducedMotion) {
+      setCoverShown(false);
+      setPhase("open");
+      return;
+    }
+
+    const flight = openFlight(
+      poseFromGlobeCard(
+        originRect,
+        originLatitude,
+        originLongitude,
+        windowOnScreen,
+      ),
+    );
+
+    openRun.current = { flight, start: performance.now() };
+    running.current = playFlight(els, flight, "none");
+
+    const [main] = running.current;
+
+    main.finished
+      .then(() => {
+        if (closeStarted.current) return;
+        // Same picture underneath (the card's own photo), so the cover can
+        // simply fade, leaving the card's gloss and grain showing.
+        const fade = els.box.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 160,
+          easing: "ease-out",
+          fill: "forwards",
+        });
+        running.current = [fade];
+        return fade.finished.then(() => {
+          if (closeStarted.current) return;
+          setCoverShown(false);
+          setPhase("open");
+        });
+      })
+      .catch(() => undefined);
+    // Runs once, when the overlay has its layout.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centerRect]);
+
+  // ── Close ─────────────────────────────────────────────────────────────
+  useLayoutEffect(() => {
+    if (!closing || closeStarted.current || !windowOnScreen) {
+      return;
+    }
+
+    closeStarted.current = true;
+    setPhase("closing");
+    setCoverShown(true);
+  }, [closing, windowOnScreen]);
+
+  // The cover has to be in the DOM before the close flight can drive it, so
+  // the flight starts on the render after `closing` mounts it.
+  useLayoutEffect(() => {
+    if (phase !== "closing" || !windowOnScreen) {
+      return;
+    }
+
+    const els = targets();
+
+    const finish = () => {
+      onRevealGlobeSlot();
+      onClosingComplete();
+    };
+
+    if (!els || prefersReducedMotion) {
+      finish();
+      return;
+    }
+
+    // Pick up from wherever the card is: resting, or still flying in.
+    const opening = openRun.current;
+    let from: FlightPose = { ...RESTING, cover: 0 };
+
+    if (opening && running.current.length === 4) {
+      const t = (performance.now() - opening.start) / 1000;
+      from = t < opening.flight.duration ? opening.flight.at(t) : from;
+    }
+
+    stopRunning();
+
+    const to = returnRect
+      ? poseFromGlobeCard(
+          returnRect,
+          returnLatitude,
+          returnLongitude,
+          windowOnScreen,
+        )
+      : poseFromGlobeCard(
+          originRect,
+          originLatitude,
+          originLongitude,
+          windowOnScreen,
+        );
+
+    running.current = playFlight(els, closeFlight(from, to), "forwards");
+    running.current[0].finished.then(finish).catch(() => undefined);
+    // Starts once per close.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  useEffect(() => {
+    if (mounted && phase === "open") {
+      cardRef.current?.focus();
+    }
+  }, [mounted, phase]);
+
+  useEffect(() => {
+    // Lock on <html>: it owns the viewport's scrolling (see globals.css).
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+
+    root.style.overflow = "hidden";
+
+    return () => {
+      root.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (phase === "closing") {
+        return;
+      }
+
+      if (event.key === "Escape") {
+        onClose();
+      } else if (phase === "open" && event.key === "ArrowLeft") {
+        onNavigate(-1);
+      } else if (phase === "open" && event.key === "ArrowRight") {
+        onNavigate(1);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose, onNavigate, phase]);
 
   const handleBackdropPointerDown = (event: React.PointerEvent) => {
     const target = event.target as HTMLElement;
 
-    if (photoRef.current?.contains(target) || target.closest("button")) {
+    if (cardRef.current?.contains(target) || target.closest("button")) {
       return;
     }
 
@@ -265,7 +637,7 @@ export function PhotoGlobeOverlay({
 
     backdropDrag.current.active = false;
 
-    if (phase === "closing-chrome" || phase === "closing-image") {
+    if (phase === "closing") {
       return;
     }
 
@@ -279,7 +651,7 @@ export function PhotoGlobeOverlay({
       Math.abs(dx) > BACKDROP_NAV_DISTANCE ||
       Math.abs(vx) > BACKDROP_NAV_VELOCITY;
 
-    if (isHorizontal && passesNavThreshold) {
+    if (phase === "open" && isHorizontal && passesNavThreshold) {
       onNavigate(dx < 0 ? 1 : -1);
       return;
     }
@@ -289,289 +661,13 @@ export function PhotoGlobeOverlay({
     }
   };
 
-  useLayoutEffect(() => {
-    setMounted(true);
-    setCenterRect(getCenterRect());
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!mounted || centerRect === null) {
-      return;
-    }
-
-    if (prefersReducedMotion) {
-      setImageAtCenter(true);
-      setOpenIntroT(1);
-      setPhase("open");
-      return;
-    }
-
-    const runId = ++openIntroRun.current;
-    setOpenIntroT(0);
-    setPhase("opening-image");
-
-    const start = performance.now();
-    let frame = 0;
-
-    const step = () => {
-      if (openIntroRun.current !== runId) {
-        return;
-      }
-
-      const linear = Math.min(1, (performance.now() - start) / OPEN_INTRO_MS);
-      const eased = easeOutQuart(linear);
-
-      setOpenIntroT(eased);
-      setImageAtCenter(linear >= PHOTO_LAND_AT);
-
-      if (linear >= PHOTO_LAND_AT && linear < 1) {
-        setPhase("opening-chrome");
-      } else if (linear >= 1) {
-        setPhase("open");
-      } else {
-        setPhase("opening-image");
-      }
-
-      if (linear < 1) {
-        frame = requestAnimationFrame(step);
-      }
-    };
-
-    frame = requestAnimationFrame(step);
-
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [centerRect, mounted, prefersReducedMotion]);
-
-  useLayoutEffect(() => {
-    if (phase !== "closing-image" || globeRevealSentRef.current) {
-      return;
-    }
-
-    globeRevealSentRef.current = true;
-    onRevealGlobeSlot();
-  }, [onRevealGlobeSlot, phase]);
-
-  useLayoutEffect(() => {
-    if (!closing) {
-      closeCompletedRef.current = false;
-      globeRevealSentRef.current = false;
-      return;
-    }
-
-    if (phase === "closing-chrome" || phase === "closing-image") {
-      return;
-    }
-
-    if (phase === "opening-image") {
-      setImageAtCenter(true);
-      setPhase("closing-image");
-      return;
-    }
-
-    setPhase("closing-chrome");
-
-    if (phaseTimeoutRef.current) {
-      window.clearTimeout(phaseTimeoutRef.current);
-    }
-
-    phaseTimeoutRef.current = window.setTimeout(() => {
-      setPhase("closing-image");
-      phaseTimeoutRef.current = null;
-    }, (prefersReducedMotion ? 0 : close.framePeelDuration) * 1000);
-  }, [closing, phase, prefersReducedMotion]);
-
-  useEffect(() => {
-    return () => {
-      if (phaseTimeoutRef.current) {
-        window.clearTimeout(phaseTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (mounted && phase === "open") {
-      photoRef.current?.focus();
-    }
-  }, [mounted, phase]);
-
-  useEffect(() => {
-    // Lock on <html>: it owns the viewport's scrolling (see globals.css).
-    const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
-
-    root.style.overflow = "hidden";
-
-    return () => {
-      root.style.overflow = previousOverflow;
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (phase === "closing-chrome" || phase === "closing-image") {
-        return;
-      }
-
-      if (event.key === "Escape") {
-        onClose();
-      } else if (event.key === "ArrowLeft") {
-        onNavigate(-1);
-      } else if (event.key === "ArrowRight") {
-        onNavigate(1);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose, onNavigate, phase]);
-
-  if (!mounted || centerRect === null) {
+  if (!mounted || centerRect === null || windowLocal === null) {
     return null;
   }
 
-  const openPadProgress = easeOutQuart(openIntroT);
-  const openCenterImageRect = getImageRectFromCardRect(
-    centerRect,
-    openPadProgress,
-    frame.paddingInnerMin,
-    frame.paddingInnerMax,
-  );
-  const openZoomT = easeOutQuart(
-    Math.min(1, openIntroT / PHOTO_LAND_AT),
-  );
-  const openFlyTransform = blendFlyOpenTransform(
-    originRect,
-    openCenterImageRect,
-    originRoll,
-    originLatitude,
-    originLongitude,
-    openZoomT,
-    open.flyRollFactor,
-    open.flyRotateXExtra,
-    open.flyRotateYExtra,
-    open.flyRotateZ,
-  );
-
-  const centerImageRect = getImageRectFromCardRect(
-    centerRect,
-    phase === "closing-image" ||
-      phase === "open" ||
-      phase === "closing-chrome"
-      ? 1
-      : openPadProgress,
-    frame.paddingInnerMin,
-    frame.paddingInnerMax,
-  );
-  const cardScale = centerRect.width / CARD_W;
-
-  const flyLayerRect =
-    phase === "opening-image" ? openCenterImageRect : centerImageRect;
-
-  const originImageTransform = {
-    ...getFlipTransform(originRect, centerImageRect),
-    rotate: originRoll * open.flyRollFactor,
-    rotateX: -originLatitude + open.flyRotateXExtra,
-    rotateY: originLongitude + open.flyRotateYExtra,
-    rotateZ: open.flyRotateZ,
-  };
-
-  const returnImageTransform = returnRect
-    ? {
-        ...getFlipTransform(returnRect, centerImageRect),
-        rotate: returnToOriginRect ? originRoll * open.flyRollFactor : 0,
-        rotateX: returnToOriginRect
-          ? -originLatitude + open.flyRotateXExtra
-          : -returnLatitude,
-        rotateY: returnToOriginRect
-          ? originLongitude + open.flyRotateYExtra
-          : returnLongitude,
-        rotateZ: returnToOriginRect ? open.flyRotateZ : 0,
-      }
-    : null;
-
-  const imageTarget =
-    phase === "closing-image" && returnImageTransform
-      ? returnImageTransform
-      : phase === "opening-image"
-        ? openFlyTransform
-        : imageAtCenter
-          ? CENTER_IMAGE
-          : originImageTransform;
-
-  const imageDuration = prefersReducedMotion
-    ? 0
-    : phase === "closing-image"
-      ? close.photoReturnDuration
-      : open.photoFlyDuration;
-
-  const chromeClip =
-    phase === "closing-chrome" ? PEEL_CLIP_HIDDEN : CHROME_CLIP_FULL;
-
-  const chromeClipActive = phase === "closing-chrome";
-
-  const framePeelDuration = prefersReducedMotion
-    ? 0
-    : phase === "closing-chrome"
-      ? close.framePeelDuration
-      : 0;
-
-  const chromeVisible =
-    phase === "opening-image" ||
-    phase === "opening-chrome" ||
-    phase === "open" ||
-    phase === "closing-chrome";
-
-  const backdropVisible =
-    phase === "opening-image" ||
-    phase === "open" ||
-    phase === "opening-chrome" ||
-    phase === "closing-chrome";
-
-  // Full postcard (with image) only while interactively open — fly layer handles globe↔lightbox.
-  const postcardOwnsImage =
-    phase === "open" || phase === "opening-chrome";
-
-  const showFlyImage =
-    phase === "opening-image" ||
-    phase === "closing-chrome" ||
-    phase === "closing-image";
-
-  const flyImageOpacity = phase === "closing-image" ? 0 : 1;
-
-  const flyTransitionDuration =
-    phase === "opening-image" || phase === "closing-chrome"
-      ? 0
-      : imageDuration;
-
-  const handleImageAnimationComplete = () => {
-    if (phase === "closing-image") {
-      if (closeCompletedRef.current) {
-        return;
-      }
-
-      closeCompletedRef.current = true;
-      onClosingComplete();
-    }
-  };
-
-  const isClosingPhase =
-    phase === "closing-chrome" || phase === "closing-image";
-  const primaryTransition = framerTransitionFromPhotoGlobe(
-    isClosingPhase
-      ? globeMotion.shared.closeTransition
-      : globeMotion.shared.openTransition,
-    !!prefersReducedMotion,
-  );
-  const tweenEase = tweenEaseFromPhotoGlobe(
-    isClosingPhase
-      ? globeMotion.shared.closeTransition
-      : globeMotion.shared.openTransition,
-  );
+  const ease = [...PHOTO_GLOBE_EASE] as [number, number, number, number];
+  const chromeShown = phase === "open";
+  const photoSizes = `${Math.round(CARD_W * DESKTOP_CARD_SCALE)}px`;
 
   return createPortal(
     <div
@@ -582,142 +678,94 @@ export function PhotoGlobeOverlay({
       <motion.div
         aria-hidden="true"
         className="absolute inset-0 bg-[rgba(5,9,15,0.28)]"
-        initial={false}
-        // The blur radius stays fixed and only opacity animates. Animating
-        // the radius made the browser re-blur the whole viewport at a new
-        // size every frame; fading a fixed blur is compositor-only and reads
-        // the same.
+        // The blur radius stays fixed and only opacity animates, which the
+        // compositor can do without re-blurring the page every frame.
         style={{
           backdropFilter: "blur(8px)",
           WebkitBackdropFilter: "blur(8px)",
-          willChange: "opacity",
         }}
-        animate={{
-          opacity: backdropVisible ? 1 : 0,
-        }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: phase === "closing" ? 0 : 1 }}
         transition={{
-          duration: prefersReducedMotion ? 0 : open.backdropFadeDuration,
-          ease: [...tweenEase],
-          type: "tween",
+          duration: prefersReducedMotion ? 0 : phase === "closing" ? 0.3 : 0.45,
+          ease,
         }}
       />
 
-      <motion.div
-        ref={photoRef}
+      <div
+        ref={cardRef}
         role="dialog"
         aria-label={`Viewing ${photo.alt ?? "selected gallery photo"}`}
         aria-modal="true"
         tabIndex={-1}
         className="fixed z-10 outline-none focus:outline-none focus-visible:outline-none"
-        initial={false}
-        animate={{
-          clipPath: chromeClipActive ? chromeClip : "none",
-          opacity: chromeVisible ? 1 : 0,
-        }}
-        transition={{
-          clipPath: {
-            duration: chromeClipActive ? framePeelDuration : 0,
-            ease: [...tweenEase],
-            type: "tween",
-          },
-          opacity: {
-            duration: prefersReducedMotion ? 0 : 0.12,
-            ease: [...tweenEase],
-            type: "tween",
-          },
-        }}
         onClick={(event) => {
           event.stopPropagation();
         }}
         style={{
           height: centerRect.height,
           left: centerRect.left,
-          overflow:
-            phase === "open" ||
-            phase === "opening-image" ||
-            phase === "opening-chrome"
-              ? "visible"
-              : "hidden",
           top: centerRect.top,
           width: centerRect.width,
-          willChange: chromeClipActive ? "clip-path, opacity" : "opacity",
+          // Turn and scale about the photo's centre, like the globe card.
+          transformOrigin: `${windowLocal.left + windowLocal.width / 2}px ${
+            windowLocal.top + windowLocal.height / 2
+          }px`,
         }}
       >
-        <Postcard
-          photo={photo}
-          navDirection={navDirection}
-          onNavigate={phase === "open" ? onNavigate : undefined}
-          onSideChange={handleSideChange}
-          open
-          closing={phase === "closing-chrome"}
-          hideImage={!postcardOwnsImage}
-          chromeIntro={
-            phase === "opening-image" || phase === "opening-chrome"
-              ? "active"
-              : phase === "open"
-                ? "done"
-                : "off"
-          }
-          introProgress={
-            phase === "opening-image" || phase === "opening-chrome"
-              ? openIntroT
-              : undefined
-          }
-          scale={cardScale}
-        />
-      </motion.div>
-
-      {showFlyImage ? (
-        <motion.div
-          aria-hidden
-          className="pointer-events-none fixed z-20 overflow-hidden rounded-[6px] border border-black/10 [corner-shape:squircle]"
-          initial={false}
-          animate={{
-            ...imageTarget,
-            opacity: flyImageOpacity,
-          }}
-          transition={{
-            ...primaryTransition,
-            type: primaryTransition.type ?? "tween",
-            opacity: {
-              duration:
-                phase === "closing-image" && !prefersReducedMotion
-                  ? close.photoFadeOutDuration
-                  : flyTransitionDuration,
-              delay:
-                phase === "closing-image" && !prefersReducedMotion
-                  ? close.photoFadeOutDelay
-                  : 0,
-              ease: [...tweenEase],
-              type: "tween",
-            },
-          }}
-          onAnimationComplete={handleImageAnimationComplete}
-          style={{
-            height: flyLayerRect.height,
-            left: flyLayerRect.left,
-            top: flyLayerRect.top,
-            transformOrigin: "center",
-            transformPerspective: 1400,
-            transformStyle: "preserve-3d",
-            width: flyLayerRect.width,
-            willChange: "transform, opacity",
-            boxShadow: "3.6px 10.8px 36px rgba(0,0,0,0.08)",
-            // Matches the sphere cards, so the photo keeps its corners as it flies.
-            borderRadius: 6,
-          }}
-        >
-          <Image
-            src={photo.imageSrc}
-            alt=""
-            fill
-            draggable={false}
-            className="pointer-events-none select-none object-cover"
-            sizes={`${Math.round(flyLayerRect.width)}px`}
-            priority
+        <div ref={frameRef} className="absolute inset-0">
+          <Postcard
+            photo={photo}
+            navDirection={navDirection}
+            onNavigate={phase === "open" ? onNavigate : undefined}
+            onSideChange={handleSideChange}
+            open
+            // Held still (no tilt, no flip) until it has landed.
+            closing={phase !== "open"}
+            scale={cardScale}
           />
-        </motion.div>
-      ) : null}
+        </div>
+
+        {coverShown ? (
+          <div
+            ref={boxRef}
+            aria-hidden
+            className="pointer-events-none absolute overflow-hidden bg-[#e9e9e9]"
+            style={{
+              left: windowLocal.left,
+              top: windowLocal.top,
+              width: windowLocal.width,
+              height: windowLocal.height,
+              borderRadius: 3 * cardScale,
+              boxShadow: "0 10px 30px rgba(0,0,0,0.16)",
+            }}
+          >
+            <div ref={imageRef} className="absolute inset-0">
+              {thumbSrc ? (
+                // The globe's own small copy, already loaded: something to
+                // show on the very first frame while the full one loads.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={thumbSrc}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 h-full w-full select-none object-cover"
+                />
+              ) : null}
+              {/* Same URL as the card's own photo, so it loads once. */}
+              <Image
+                src={photo.imageSrc}
+                alt=""
+                fill
+                draggable={false}
+                loading="eager"
+                className="pointer-events-none select-none object-cover"
+                sizes={photoSizes}
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       {(["left", "right"] as const).map((side) => (
         <motion.button
@@ -726,13 +774,9 @@ export function PhotoGlobeOverlay({
           aria-label={side === "left" ? "Previous photo" : "Next photo"}
           className="fixed top-1/2 z-30 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full text-white outline-none transition-colors hover:bg-white/10 focus:outline-none focus-visible:outline-none md:flex"
           style={side === "left" ? { left: 16 } : { right: 16 }}
-          initial={false}
-          animate={{ opacity: phase === "open" ? 1 : 0 }}
-          transition={{
-            duration: prefersReducedMotion ? 0 : 0.22,
-            ease: [...tweenEase],
-            type: "tween",
-          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: chromeShown ? 1 : 0 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease }}
           onClick={(event) => {
             event.stopPropagation();
             onNavigate(side === "left" ? -1 : 1);
@@ -745,13 +789,9 @@ export function PhotoGlobeOverlay({
       <motion.div
         className="fixed left-0 right-0 z-30 flex flex-col items-center gap-5"
         style={{ top: centerRect.top + centerRect.height + 24 }}
-        initial={false}
-        animate={{ opacity: phase === "open" ? 1 : 0 }}
-        transition={{
-          duration: prefersReducedMotion ? 0 : 0.22,
-          ease: [...tweenEase],
-          type: "tween",
-        }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: chromeShown ? 1 : 0 }}
+        transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease }}
       >
         <div
           aria-hidden="true"

@@ -79,6 +79,8 @@ interface SelectedPhoto extends Photo {
   returnLatitude: number;
   returnLongitude: number;
   returnToOriginRect: boolean;
+  /** The globe card's loaded image, shown first while the full one loads. */
+  thumbSrc?: string;
 }
 
 function snapshotRect(rect: DOMRect): RectSnapshot {
@@ -353,6 +355,7 @@ export function PhotoGlobe({
     setSelectedPhoto({
       ...selectedPhoto,
       closing: true,
+      thumbSrc: face?.querySelector("img")?.currentSrc || selectedPhoto.thumbSrc,
       returnRect: measuredRect,
       returnLatitude: pose?.latitude ?? selectedPhoto.originLatitude,
       returnLongitude: pose?.longitude ?? selectedPhoto.originLongitude,
@@ -390,6 +393,7 @@ export function PhotoGlobe({
       returnLatitude: pose.latitude,
       returnLongitude: pose.longitude,
       returnToOriginRect: true,
+      thumbSrc: face.querySelector("img")?.currentSrc || undefined,
     });
   };
 
@@ -473,11 +477,10 @@ export function PhotoGlobe({
           originRect={selectedPhoto.originRect}
           originLatitude={selectedPhoto.originLatitude}
           originLongitude={selectedPhoto.originLongitude}
-          originRoll={selectedPhoto.originRoll}
           returnRect={selectedPhoto.returnRect}
           returnLatitude={selectedPhoto.returnLatitude}
           returnLongitude={selectedPhoto.returnLongitude}
-          returnToOriginRect={selectedPhoto.returnToOriginRect}
+          thumbSrc={selectedPhoto.thumbSrc}
           closing={selectedPhoto.closing}
           navDirection={selectedPhoto.navDirection}
           onClose={closeSelectedPhoto}
