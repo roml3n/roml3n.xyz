@@ -1,5 +1,29 @@
 # Decisions
 
+## 2026-12-16
+
+Opening and closing a photo is now one rigid flight of the finished card,
+sampled up front into Web Animations keyframes (`PhotoGlobeOverlay`). The
+full postcard is laid out at its final size from the first frame; one
+transform carries it from the globe card's exact spot and 3D angle to the
+centre (position/size on a spring with slight overshoot, angle on a looser
+spring that swings through flat and wobbles to rest, a small arc and lean
+on the way). The photo rides on top as a cover whose box morphs from the
+globe card's portrait shape to the print's window, counter-scaled so the
+image never stretches; the polaroid frame fades in around it. Close runs
+the same machinery in reverse, from wherever the card is (including
+mid-flight), to the re-measured globe slot. The old phases (fly image,
+padding/caption intro, peel) are gone.
+
+Reason:
+The old open drove a 0.1s fly and a 0.8s frame/caption intro through React
+state every frame, re-rendering and re-laying-out the whole postcard (SVG
+grain, gloss, wear) each frame, and swapped from the fly image to the
+card's photo mid-way. In dev it drew 11 frames in 1.4s with seven 90–300ms
+main-thread stalls. Now the main thread only pays the one-off mount, and
+the flight itself runs on the compositor, so it can't skip while the card
+mounts or the photo decodes.
+
 ## 2026-12-02
 
 The globe no longer re-renders through React while it spins.
