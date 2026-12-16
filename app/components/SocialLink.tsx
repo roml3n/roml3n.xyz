@@ -1,5 +1,6 @@
 import React from "react";
-import TransitionLink from "./transitions/TransitionLink";
+import Link from "next/link";
+import { externalLinkProps } from "./externalLink";
 
 const SocialLink = ({
   channel,
@@ -21,14 +22,13 @@ const SocialLink = ({
         </span>{" "}
         ]
       </h6>
-      <TransitionLink
-        rel="noopenner noreferrer"
-        target="blank"
+      <Link
         href={url}
+        {...externalLinkProps(url)}
         className="h4 group-hover:underline group-hover:!text-mainblue transition-all duration-300"
       >
         {title}
-      </TransitionLink>
+      </Link>
     </div>
   );
 };

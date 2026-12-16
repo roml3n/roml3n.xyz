@@ -2,6 +2,7 @@ export const CURSOR_LABELS = [
   "view case study",
   "view overview",
   "coming soon",
+  "Touch grass ;-)",
 ] as const;
 
 export type CursorLabel = (typeof CURSOR_LABELS)[number];

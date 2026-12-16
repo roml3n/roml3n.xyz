@@ -12,8 +12,8 @@ import {
   CURSOR_LABELS,
   type CursorLabel,
 } from "@/app/components/cursor/cursorProps";
+import { useMouseInput } from "@/app/components/cursor/useMouseInput";
 
-const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 const TEXT_HOST_SELECTOR =
   "p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption";
 const INTERACTIVE_SELECTOR =
@@ -103,26 +103,17 @@ const CustomCursor = () => {
   const pillLeft = useMotionValue(DOT_SIZE / 2);
   const measureRef = useRef<HTMLSpanElement>(null);
   const reduceMotion = useReducedMotion() === true;
-  const [enabled, setEnabled] = useState(false);
+  // On while a mouse or trackpad is in use, off on touch (see useMouseInput).
+  const enabled = useMouseInput();
   const [variant, setVariant] = useState<CursorVariant>({ kind: "hidden" });
 
   useEffect(() => {
-    const media = window.matchMedia(FINE_POINTER_QUERY);
-
-    const syncPointer = () => {
-      const active = media.matches;
-      setEnabled(active);
-      document.documentElement.classList.toggle("custom-cursor", active);
-    };
-
-    syncPointer();
-    media.addEventListener("change", syncPointer);
+    document.documentElement.classList.toggle("custom-cursor", enabled);
 
     return () => {
-      media.removeEventListener("change", syncPointer);
       document.documentElement.classList.remove("custom-cursor");
     };
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;

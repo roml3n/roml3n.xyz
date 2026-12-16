@@ -1,7 +1,8 @@
 import React from "react";
 import Button from "@/app/components/Button";
 import WorkCard from "@/app/components/WorkCard";
-import TransitionLink from "@/app/components/transitions/TransitionLink";
+import Link from "next/link";
+import { externalLinkProps } from "@/app/components/externalLink";
 import { workProjects } from "@/app/data/workProjects";
 
 type MoreProjectsSectionProps = {
@@ -30,9 +31,10 @@ const MoreProjectsSection = ({ currentHref }: MoreProjectsSectionProps) => {
       </div>
 
       {nextProjects.map((project) => (
-        <TransitionLink
+        <Link
           key={`${project.title}-${project.date}`}
           href={project.href}
+          {...externalLinkProps(project.href)}
           className="contents"
         >
           <WorkCard
@@ -42,7 +44,7 @@ const MoreProjectsSection = ({ currentHref }: MoreProjectsSectionProps) => {
             coverImage={project.coverImage}
             coverFill={project.coverFill}
           />
-        </TransitionLink>
+        </Link>
       ))}
 
       <div className="col-span-4 md:col-span-8 lg:col-span-12">

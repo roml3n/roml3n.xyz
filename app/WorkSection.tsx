@@ -1,6 +1,6 @@
 import React from "react";
 
-import TransitionLink from "./components/transitions/TransitionLink";
+import Link from "next/link";
 import WorkProjectsGrid from "./components/WorkProjectsGrid";
 import { getFeaturedWorkProjects } from "./data/workProjects";
 
@@ -16,13 +16,13 @@ const WorkSection = () => {
         <div className="flex flex-col gap-1">
           <h2 className="page-heading">Featured work</h2>
         </div>
-        <TransitionLink
+        <Link
           href="/work"
           className="h5 font-medium shrink-0 text-darkgrey hover:text-fullgrey transition-colors duration-200 ease-out underline underline-offset-4"
           aria-label="View all work"
         >
           View all work
-        </TransitionLink>
+        </Link>
       </div>
 
       <WorkProjectsGrid projects={featuredProjects} />

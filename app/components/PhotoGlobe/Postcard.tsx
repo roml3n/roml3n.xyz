@@ -1,13 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { Caveat } from "next/font/google";
-import { useReducedMotion } from "framer-motion";
+import { Nothing_You_Could_Do } from "next/font/google";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import {
   useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -16,20 +25,50 @@ import type { PhotoMeta } from "@/app/data/photos";
 
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
 
-const caveat = Caveat({ subsets: ["latin"], weight: "600", display: "swap" });
+// Only the lightbox uses it, so don't preload it on every /photos visit: the
+// card back lays out as soon as a photo opens, which starts the fetch well
+// before anyone flips it.
+const handwriting = Nothing_You_Could_Do({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
+});
 
-function PaperGrain() {
+/**
+ * Ink skips: a noise mask that lets small flecks of paper show through the
+ * ink, like a ballpoint over fibrous stock.
+ */
+const INK_SKIP_MASK = `url("data:image/svg+xml;utf8,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='11'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.8 2.45'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
+)}")`;
+/** Ballpoint blue, slightly uneven where the pen pressed harder. */
+const INK_GRADIENT =
+  "linear-gradient(100deg, #1c3a9e 0%, #23439f 30%, #1a3088 55%, #2b4cb4 80%, #1f3a98 100%)";
+
+/**
+ * Paper fibre. The glossy front gets a fine, faint grain under its coating;
+ * the matte back gets coarser, more visible fibre.
+ */
+function PaperGrain({
+  opacity = 0.14,
+  frequency = 0.85,
+}: {
+  opacity?: number;
+  frequency?: number;
+}) {
   const filterId = `paper-grain-${useId().replace(/:/g, "")}`;
 
   return (
     <svg
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[3] h-full w-full opacity-[0.14] mix-blend-multiply"
+      className="pointer-events-none absolute inset-0 z-[3] h-full w-full mix-blend-multiply"
+      style={{ opacity }}
     >
       <filter id={filterId} x="0%" y="0%" width="100%" height="100%">
         <feTurbulence
           type="fractalNoise"
-          baseFrequency="0.85"
+          baseFrequency={frequency}
           numOctaves="4"
           stitchTiles="stitch"
         />
@@ -44,8 +83,17 @@ export const CARD_W = 512;
 export const CARD_H = 586;
 export const CARD_IMAGE_PAD = 16;
 export const CARD_IMG_H = 467;
+/** Desktop lightbox shows the card a touch larger than its design size. */
+export const DESKTOP_CARD_SCALE = 1.2;
 const CARD_IMAGE_PAD_MIN = 1;
 const CARD_IMAGE_GAP = 16;
+/** Caption block at scale 1: three 18px rows with two 8px gaps. */
+const CAPTION_ROWS_H = 3 * 18;
+/** Corner radius of the print and of the photo window, in card units. */
+const CARD_RADIUS = 8;
+const PHOTO_RADIUS = 2;
+/** Thickness of the print, in card units (instant-film stock is chunky). */
+const CARD_THICKNESS = 3;
 
 export type PostcardChromeIntro = "off" | "active" | "done";
 
@@ -58,30 +106,74 @@ export interface RectSnapshot {
 
 const IMG_H = CARD_IMG_H;
 
+/**
+ * Card content is authored at a fixed design size (CARD_W) and uniformly
+ * scaled to fit the viewport, so small screens shrink text right along with
+ * everything else. A sqrt falloff gives the caption (and the frame) a partial
+ * boost — legible on small screens, unchanged at scale 1.
+ */
+export function metaFontScaleFor(scale: number) {
+  return Math.min(1.5, 1 / Math.sqrt(Math.min(1, Math.max(scale, 0.01))));
+}
+
+/** The white frame gets the same boost so the print still reads as a polaroid when small. */
+export function framePadBoostFor(scale: number) {
+  return metaFontScaleFor(scale);
+}
+
+/**
+ * Card height in card units. The bigger caption and frame on small screens
+ * need room, so the card grows instead of the caption spilling past the
+ * bottom edge.
+ */
+export function cardHeightFor(scale: number, padMax = CARD_IMAGE_PAD) {
+  const font = metaFontScaleFor(scale);
+  const pad = framePadBoostFor(scale);
+
+  return CARD_H + CAPTION_ROWS_H * (font - 1) + 2 * padMax * (pad - 1);
+}
+
 const CONFIG = {
-  stiffness: 0.05,
-  damping: 0.56,
-  flickDistance: 62,
-  flickVelocity: 0.66,
-  frontRotate: 0,
-  backRotate: 4.47,
-  backX: 40,
-  backY: -37,
-  dragRotYMax: 35,
-  dragRotXMax: 14,
-  scaleFalloff: 0,
-  shadowMax: 0.08,
-  tapFlickStrength: 2.0,
-  // A swipe counts as "change photo" (not "flip card") once it's clearly
-  // horizontal and past one of these — bigger than flickDistance/Velocity
-  // so a deliberate gallery-style swipe doesn't get mistaken for a flip.
+  // A swipe counts as "change photo" once it's clearly horizontal and past
+  // one of these; shorter drags only tilt the card, and a tap flips it.
   navHorizontalRatio: 1.4,
   navDistance: 90,
   navVelocity: 0.5,
+  /** How much of a drag the card follows (it springs back on release). */
+  dragFollow: 0.35,
+  /** Drag distance (stage px) that maps to full tilt on touch. */
+  dragTiltDistance: 160,
 } as const;
 
-const FRONT = { rotate: CONFIG.frontRotate, x: 0, y: 0 };
-const BACK = { rotate: CONFIG.backRotate, x: CONFIG.backX, y: CONFIG.backY };
+const CARD_SHADOW = "4px 12px 32px rgba(0,0,0,0.1)";
+
+// ── Light ────────────────────────────────────────────────────────────────
+// One key light, up and to the left of the viewer. Screen space: x right,
+// y down, z toward the viewer.
+function normalize([x, y, z]: [number, number, number]): [number, number, number] {
+  const len = Math.hypot(x, y, z) || 1;
+  return [x / len, y / len, z / len];
+}
+
+const LIGHT = normalize([-0.38, -0.52, 0.76]);
+/** Half-vector between the light and the viewer, for the specular hotspot. */
+const HALF = normalize([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
+
+/**
+ * Diagonal multi-band spectrum, like a holographic foil print. Transparent
+ * ends so only a band crosses the card; background-position moves it.
+ */
+const HOLO_FOIL =
+  "linear-gradient(115deg, rgba(255,255,255,0) 34%, #ff8ad8 40%, #ffd56b 44%, #7dffd8 48%, #7aa2ff 52%, #d08bff 56%, #ff8ad8 60%, rgba(255,255,255,0) 66%)";
+/** Wider, softer spectrum for the small stamp so it's always colourful. */
+const STAMP_FOIL =
+  "linear-gradient(115deg, #ff8ad8 0%, #ffd56b 20%, #7dffd8 40%, #7aa2ff 60%, #d08bff 80%, #ff8ad8 100%)";
+/** Fine diagonal striations that give the foil its "printed" grain. */
+const HOLO_LINES =
+  "repeating-linear-gradient(115deg, rgba(255,255,255,0) 0px, rgba(255,255,255,0) 5px, rgba(255,255,255,0.2) 6px, rgba(255,255,255,0) 7px)";
+/** A soft window-like reflection band sweeping over the gloss. */
+const ENV_SWEEP =
+  "linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.22) 44%, rgba(255,255,255,0.06) 52%, rgba(255,255,255,0) 64%)";
 
 const DEFAULT_META: Required<PhotoMeta> = {
   camera: "Sony A7 (IV)",
@@ -94,7 +186,6 @@ const DEFAULT_META: Required<PhotoMeta> = {
   signature: "R.",
 };
 
-const SLIDE_DURATION = 600;
 const SLIDE_MAX_BLUR = 14;
 // Blur px per px/ms of track speed — measured from actual per-frame travel.
 const SLIDE_BLUR_PER_SPEED = 3;
@@ -114,8 +205,9 @@ export function getImageRectFromCardRect(
   padMax = CARD_IMAGE_PAD,
 ) {
   const scale = card.width / CARD_W;
+  const boostedMax = padMax * framePadBoostFor(scale);
   const pad =
-    (padMin + (padMax - padMin) * easeOutQuart(padProgress)) * scale;
+    (padMin + (boostedMax - padMin) * easeOutQuart(padProgress)) * scale;
 
   return {
     height: CARD_IMG_H * scale,
@@ -125,115 +217,239 @@ export function getImageRectFromCardRect(
   };
 }
 
-function easeOutPow(t: number, power: number) {
-  const p = Math.max(1, power);
-  return 1 - Math.pow(1 - t, p);
-}
-
-// Slower launch than easeOutQuart but same destination — the back card
-// visibly trails the front card (parallax) yet still exits the frame.
-function easeOutCubic(t: number) {
-  return easeOutPow(t, 3);
-}
-
-interface SpringTarget {
-  rotate: number;
-  x: number;
-  y: number;
-}
-
-type CardId = "photo" | "note";
-
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
 }
 
-function lerpSpring(from: SpringTarget, to: SpringTarget, t: number): SpringTarget {
-  return {
-    rotate: from.rotate + (to.rotate - from.rotate) * t,
-    x: from.x + (to.x - from.x) * t,
-    y: from.y + (to.y - from.y) * t,
+/** True when an accumulated flip angle shows the back (odd half-turns). */
+function isBackShowing(angle: number) {
+  const halfTurns = Math.round(angle / 180);
+  return ((halfTurns % 2) + 2) % 2 === 1;
+}
+
+// ── Wear: chipped edges, soft corners, creases ───────────────────────────
+// Seeded from the photo id, so each print always ages the same way.
+
+function seededRandom(seed: string) {
+  let h = 1779033703 ^ seed.length;
+  for (let i = 0; i < seed.length; i++) {
+    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+
+  let a = h >>> 0;
+
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-function useSpring(
-  target: SpringTarget,
-  override: SpringTarget | null,
-  physics: { damping: number; stiffness: number },
-): [
-  SpringTarget,
-  (deltaVel: Partial<SpringTarget>) => void,
-  (value: SpringTarget) => void,
-] {
-  const [value, setValue] = useState<SpringTarget>(override ?? target);
-  const current = useRef<SpringTarget>(override ?? target);
-  const vel = useRef<SpringTarget>({ rotate: 0, x: 0, y: 0 });
-  const raf = useRef(0);
+interface Crease {
+  /** SVG path in card units. */
+  d: string;
+}
 
-  const kick = useCallback((deltaVel: Partial<SpringTarget>) => {
-    for (const key of Object.keys(deltaVel) as (keyof SpringTarget)[]) {
-      vel.current[key] += deltaVel[key] ?? 0;
+interface Wear {
+  /** clip-path for the front face. */
+  front: string;
+  /** clip-path for the back face (mirrored, since the back is turned over). */
+  back: string;
+  creases: Crease[];
+  creasesMirrored: Crease[];
+  /** The worn outline as straight runs, front-face coords, clockwise. */
+  rim: RimSegment[];
+}
+
+export interface RimSegment {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  /** Outward normal in the card plane (front-face coords, y down). */
+  nx: number;
+  ny: number;
+  /** Part of a chip: torn paper core rather than a clean cut. */
+  chip: boolean;
+}
+
+function makeWear(id: string, w: number, h: number): Wear {
+  const rand = seededRandom(id);
+  const r = (min: number, max: number) => min + rand() * (max - min);
+
+  type Pt = [number, number];
+  const pts: Pt[] = [];
+
+  // Walk the outline clockwise. Corners get a little rounding from
+  // handling; each edge may get a chip or two.
+  const chipStarts = new Set<number>();
+  const chips = (from: Pt, to: Pt, inward: Pt) => {
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const count = rand() < 0.15 ? 0 : rand() < 0.55 ? 1 : 2;
+    const ts = Array.from({ length: count }, () => r(0.1, 0.9)).sort(
+      (x, y) => x - y,
+    );
+    const ux = (to[0] - from[0]) / len;
+    const uy = (to[1] - from[1]) / len;
+
+    for (const t of ts) {
+      const width = r(7, 20);
+      const depth = r(2.4, 5.2);
+      const mid = t * len;
+      const at = (s: number, d: number): Pt => [
+        from[0] + ux * s + inward[0] * d,
+        from[1] + uy * s + inward[1] * d,
+      ];
+
+      const chip: Pt[] = [
+        at(mid - width / 2, 0),
+        at(mid - width * r(0.1, 0.3), depth * r(0.6, 1)),
+        at(mid + width * r(0, 0.2), depth),
+        at(mid + width / 2, 0),
+      ];
+
+      chipStarts.add(pts.length);
+      chipStarts.add(pts.length + 1);
+      chipStarts.add(pts.length + 2);
+      pts.push(...chip);
     }
-  }, []);
+  };
 
-  const reset = useCallback((resetValue: SpringTarget) => {
-    cancelAnimationFrame(raf.current);
-    current.current = { ...resetValue };
-    vel.current = { rotate: 0, x: 0, y: 0 };
-    setValue({ ...resetValue });
-  }, []);
+  // Rounded corners (CARD_RADIUS), each a little worn: a slightly
+  // different radius and a wobble so no two corners match.
+  const corner = (cx: number, cy: number, from: number) => {
+    const radius = CARD_RADIUS + r(-0.4, 1.4);
+    const steps = 6;
 
-  useEffect(() => {
-    cancelAnimationFrame(raf.current);
-
-    if (override) {
-      current.current = override;
-      vel.current = { rotate: 0, x: 0, y: 0 };
-      setValue(override);
-      return;
+    for (let i = 0; i <= steps; i++) {
+      const theta = from + (i / steps) * (Math.PI / 2);
+      const wobble = i > 0 && i < steps ? r(-0.35, 0.2) : 0;
+      pts.push([
+        cx + (radius + wobble) * Math.cos(theta),
+        cy + (radius + wobble) * Math.sin(theta),
+      ]);
     }
+  };
 
-    function tick() {
-      let settled = true;
-      const next = { ...current.current };
+  // Top-left corner → top edge → top-right → right edge → …
+  corner(CARD_RADIUS, CARD_RADIUS, Math.PI);
+  chips([0, 0], [w, 0], [0, 1]);
+  corner(w - CARD_RADIUS, CARD_RADIUS, Math.PI * 1.5);
+  chips([w, 0], [w, h], [-1, 0]);
+  corner(w - CARD_RADIUS, h - CARD_RADIUS, 0);
+  chips([w, h], [0, h], [0, -1]);
+  corner(CARD_RADIUS, h - CARD_RADIUS, Math.PI / 2);
+  chips([0, h], [0, 0], [1, 0]);
 
-      for (const key of Object.keys(target) as (keyof SpringTarget)[]) {
-        const dx = target[key] - current.current[key];
+  const toPoly = (list: Pt[]) =>
+    `polygon(${list.map(([x, y]) => `${x.toFixed(2)}px ${y.toFixed(2)}px`).join(", ")})`;
 
-        vel.current[key] =
-          (vel.current[key] + dx * physics.stiffness) * physics.damping;
-        next[key] = current.current[key] + vel.current[key];
+  // One or two creases, starting at an edge near a corner and running
+  // inward on a slight curve — where a print gets bent in a wallet.
+  const creasePts: [Pt, Pt, Pt][] = [];
+  const creaseCount = rand() < 0.3 ? 1 : 2;
 
-        if (Math.abs(dx) > 0.05 || Math.abs(vel.current[key]) > 0.05) {
-          settled = false;
-        }
-      }
+  for (let i = 0; i < creaseCount; i++) {
+    const cornerIndex = Math.floor(rand() * 4);
+    const cx = cornerIndex === 1 || cornerIndex === 2 ? w : 0;
+    const cy = cornerIndex >= 2 ? h : 0;
+    const dirX = cx === 0 ? 1 : -1;
+    const dirY = cy === 0 ? 1 : -1;
+    const onTopOrBottom = rand() < 0.5;
+    const offset = r(14, 70);
+    const start: Pt = onTopOrBottom
+      ? [cx + dirX * offset, cy]
+      : [cx, cy + dirY * offset];
+    const vx = onTopOrBottom ? dirX * r(-0.9, 0.9) : dirX;
+    const vy = onTopOrBottom ? dirY : dirY * r(-0.9, 0.9);
+    const vl = Math.hypot(vx, vy);
+    const length = r(22, 64);
+    const end: Pt = [
+      start[0] + (vx / vl) * length,
+      start[1] + (vy / vl) * length,
+    ];
+    const bend = r(-6, 6);
+    const ctrl: Pt = [
+      (start[0] + end[0]) / 2 + bend,
+      (start[1] + end[1]) / 2 - bend,
+    ];
 
-      current.current = next;
-      setValue({ ...next });
+    creasePts.push([start, ctrl, end]);
 
-      if (!settled) {
-        raf.current = requestAnimationFrame(tick);
-      }
-    }
+    // A short hairline branching off, the way gloss cracks splinter.
+    const t = r(0.4, 0.7);
+    const u = 1 - t;
+    const fork: Pt = [
+      u * u * start[0] + 2 * u * t * ctrl[0] + t * t * end[0],
+      u * u * start[1] + 2 * u * t * ctrl[1] + t * t * end[1],
+    ];
+    const side = rand() < 0.5 ? 1 : -1;
+    const bl = r(8, 20);
+    const bx = (vx / vl) * 0.55 - side * (vy / vl) * 0.85;
+    const by = (vy / vl) * 0.55 + side * (vx / vl) * 0.85;
+    const branchEnd: Pt = [fork[0] + bx * bl, fork[1] + by * bl];
 
-    raf.current = requestAnimationFrame(tick);
+    creasePts.push([
+      fork,
+      [(fork[0] + branchEnd[0]) / 2 + r(-2, 2), (fork[1] + branchEnd[1]) / 2 + r(-2, 2)],
+      branchEnd,
+    ]);
+  }
 
-    return () => cancelAnimationFrame(raf.current);
-    // Depend on the override's values, not its identity — a new object is
-    // created every render while dragging.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    override !== null,
-    override?.rotate,
-    override?.x,
-    override?.y,
-    target.rotate,
-    target.x,
-    target.y,
-  ]);
+  const toPath = ([a, c, b]: [Pt, Pt, Pt]): Crease => ({
+    d: `M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`,
+  });
+  const mirrorX = (list: Pt[]): Pt[] => list.map(([x, y]) => [w - x, y]);
 
-  return [value, kick, reset];
+  const rim: RimSegment[] = [];
+
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i];
+    const [bx, by] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(bx - ax, by - ay);
+
+    if (len < 0.05) continue;
+
+    // Clockwise in y-down space, so outward is the direction turned left.
+    rim.push({
+      ax,
+      ay,
+      bx,
+      by,
+      chip: chipStarts.has(i),
+      nx: (by - ay) / len,
+      ny: -(bx - ax) / len,
+    });
+  }
+
+  return {
+    back: toPoly(mirrorX(pts)),
+    rim,
+    creases: creasePts.map(toPath),
+    creasesMirrored: creasePts.map(
+      (c) => toPath(mirrorX(c) as [Pt, Pt, Pt]),
+    ),
+    front: toPoly(pts),
+  };
+}
+
+// iOS asks for motion permission once per page load; remember the answer so
+// reopening the lightbox doesn't need another tap.
+let gyroPermission: "unknown" | "granted" | "denied" = "unknown";
+
+type OrientationPermissionApi = {
+  requestPermission?: () => Promise<"granted" | "denied">;
+};
+
+function gyroNeedsPermission() {
+  return (
+    typeof DeviceOrientationEvent !== "undefined" &&
+    typeof (DeviceOrientationEvent as unknown as OrientationPermissionApi)
+      .requestPermission === "function"
+  );
 }
 
 interface PostcardPhoto {
@@ -244,15 +460,13 @@ interface PostcardPhoto {
 }
 
 interface SlideState {
-  // Track positions of the outgoing stack's front and back layers; the
-  // incoming stack rides exactly one slot behind each layer.
-  back: number;
+  /** Track position of the outgoing card; the incoming one rides one slot behind. */
+  front: number;
   blur: number;
-  blurBack: number;
   dir: 1 | -1;
   from: PostcardPhoto;
-  fromFront: CardId;
-  front: number;
+  /** Whether the outgoing card was showing its note side. */
+  fromBack: boolean;
   // Slot width used by this slide (center → fully offscreen), captured so
   // interrupts stay continuous even if the viewport changed.
   slot: number;
@@ -262,6 +476,8 @@ interface PostcardProps {
   photo: PostcardPhoto;
   navDirection?: 1 | -1 | null;
   onNavigate?: (delta: 1 | -1) => void;
+  /** Called when the card turns over, so surrounding hints can follow. */
+  onSideChange?: (showingBack: boolean) => void;
   open: boolean;
   closing?: boolean;
   hideImage?: boolean;
@@ -271,10 +487,29 @@ interface PostcardProps {
   scale?: number;
 }
 
+interface HoloLight {
+  /** Specular hotspot position on the front face, 0–100 (%). */
+  specX: MotionValue<number>;
+  specY: MotionValue<number>;
+  spec: MotionValue<string>;
+  specMirrored: MotionValue<string>;
+  /** 0–1: how squarely the gloss reflects the light at the viewer. */
+  specOpacity: MotionValue<number>;
+  /** Diffuse shading: darker turned away from the light, brighter toward it. */
+  shadeDark: MotionValue<number>;
+  shadeLight: MotionValue<number>;
+  envPos: MotionValue<string>;
+  foilPos: MotionValue<string>;
+  foilPosMirrored: MotionValue<string>;
+  foilOpacity: MotionValue<number>;
+  foilMultiplyOpacity: MotionValue<number>;
+}
+
 export function Postcard({
   photo,
   navDirection = null,
   onNavigate,
+  onSideChange,
   open,
   closing = false,
   hideImage = false,
@@ -284,98 +519,225 @@ export function Postcard({
 }: PostcardProps) {
   const globeMotion = usePhotoGlobeMotion();
   const frame = globeMotion.lightboxFrame;
-  const noteSpread = globeMotion.lightboxNoteSpread;
-  const stack = globeMotion.postcardStack;
-
-  const springPhysics = {
-    damping: stack.damping,
-    stiffness: stack.stiffness,
-  };
-
-  const FRONT = { rotate: CONFIG.frontRotate, x: 0, y: 0 };
-  const BACK = {
-    rotate: stack.backRotate,
-    x: stack.backX,
-    y: stack.backY,
-  };
+  const holo = globeMotion.holoCard;
 
   const meta = { ...DEFAULT_META, ...photo.meta };
-
-  // Card content is authored at a fixed design size (CARD_W/CARD_H) and
-  // uniformly scaled to fit the viewport, so small screens shrink text
-  // right along with everything else. A sqrt falloff gives the meta row
-  // a partial boost — legible on small screens, unchanged at scale 1.
-  const metaFontScale = Math.min(
-    1.5,
-    1 / Math.sqrt(Math.min(1, Math.max(scale, 0.01))),
+  const metaFontScale = metaFontScaleFor(scale);
+  const padBoost = framePadBoostFor(scale);
+  const cardH = cardHeightFor(scale, frame.paddingInnerMax);
+  const wear = useMemo(
+    () => makeWear(photo.id, CARD_W, cardH),
+    [cardH, photo.id],
   );
 
-  const [frontCard, setFrontCard] = useState<CardId>("photo");
+  const prefersReducedMotion = useReducedMotion();
   const [slide, setSlide] = useState<SlideState | null>(null);
-  const [drag, setDrag] = useState({
-    active: false,
-    card: null as CardId | null,
-    x: 0,
-    y: 0,
-  });
+  // Accumulated flip angle: each tap adds ±180 so the card keeps turning
+  // the way it was tapped instead of unwinding.
+  const [flipAngle, setFlipAngle] = useState(0);
+  const [gyroGranted, setGyroGranted] = useState(
+    () => gyroPermission === "granted",
+  );
 
+  const dragging = useRef(false);
   const dragStart = useRef({ t: 0, x: 0, y: 0 });
-  const dragDistance = useRef(0);
-  const draggedCard = useRef<CardId | null>(null);
+  const dragDelta = useRef({ x: 0, y: 0 });
   const suppressClick = useRef(false);
   const prevPhotoRef = useRef(photo);
-  const frontCardRef = useRef(frontCard);
+  const flipAngleRef = useRef(flipAngle);
   const slideRef = useRef<SlideState | null>(null);
   const slideRaf = useRef(0);
-  const prefersReducedMotion = useReducedMotion();
   const [introT, setIntroT] = useState(chromeIntro === "active" ? 0 : 1);
-  const [spreadT, setSpreadT] = useState(chromeIntro === "active" ? 0 : 1);
   const chromeIntroRun = useRef(0);
 
   const effectiveIntroT = introProgress ?? introT;
-  const spreadEased = easeOutPow(spreadT, noteSpread.spreadEasePower);
-  const introNotePose = lerpSpring(FRONT, BACK, spreadEased);
-  const noteIsSpreading = open && !closing && spreadT < 1;
+  const backShowing = isBackShowing(flipAngle);
 
-  // Keyed on `open`, not chromeIntro. The zoom phase flips to "done" before
-  // this longer spread finishes, and a cleanup tied to that flip was cancelling
-  // the timer and leaving the note stacked behind the photo at opacity 0.
-  useLayoutEffect(() => {
-    if (!open || closing) {
-      return;
-    }
+  useEffect(() => {
+    onSideChange?.(backShowing);
+  }, [backShowing, onSideChange]);
+
+  // Tilt only once the card has landed: during the fly-in/out the overlay's
+  // flat image layer has to line up with the photo.
+  const tiltEnabled =
+    !prefersReducedMotion &&
+    open &&
+    !closing &&
+    !hideImage &&
+    chromeIntro !== "active";
+
+  // ── Motion values (no React re-renders while tilting) ──────────────────
+  // Normalised tilt input, -1..1 on each axis.
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const tiltSpring = {
+    damping: holo.tiltDamping,
+    mass: 0.6,
+    stiffness: holo.tiltStiffness,
+  };
+  const sx = useSpring(tiltX, tiltSpring);
+  const sy = useSpring(tiltY, tiltSpring);
+  // Pointer on the right pushes the right edge away; pointer at the top
+  // pushes the top edge away — the card "presses" under the cursor.
+  const rotateY = useTransform(sx, (v) => v * holo.tiltMax);
+  const rotateX = useTransform(sy, (v) => -v * holo.tiltMax);
+
+  const dragX = useMotionValue(0);
+  const dragXSpring = useSpring(dragX, { damping: 32, stiffness: 420 });
+
+  const flip = useSpring(0, {
+    damping: holo.flipDamping,
+    stiffness: holo.flipStiffness,
+  });
+  const flipLift = useTransform(flip, (v) =>
+    Math.abs(Math.sin((v * Math.PI) / 180)),
+  );
+  const flipScale = useTransform(flipLift, (l) => 1 + holo.flipLift * l);
+
+  const light = useHoloLight(sx, sy, holo);
+
+  // Cast shadow lives outside the 3D stack: it narrows as the card turns
+  // edge-on and spreads as the card lifts mid-flip.
+  const shadowScaleX = useTransform(flip, (v) =>
+    Math.max(0.04, Math.abs(Math.cos((v * Math.PI) / 180))),
+  );
+  const shadowX = useTransform(sx, (v) => 4 - v * 8);
+  const shadowY = useTransform([sy, flipLift], ([v, l]) =>
+    12 - (v as number) * 6 + (l as number) * 22,
+  );
+  // A solid, blurred shape rather than box-shadow: box-shadow leaves its
+  // own box unpainted, which showed up as a light rectangle once the
+  // tilted card stopped covering it.
+  const shadowBlur = useTransform(flipLift, (l) => 14 + l * 12);
+  const shadowFilter = useMotionTemplate`blur(${shadowBlur}px)`;
+  const shadowOpacity = useTransform(flipLift, (l) => 0.2 - l * 0.07);
+
+  // The cut edge, chips included, lit run by run from its real 3D normal.
+  // A new photo brings a new outline: bump a version so the lighting
+  // recomputes even if the card isn't moving.
+  const rimRef = useRef(wear.rim);
+  const rimVersion = useMotionValue(0);
+  useEffect(() => {
+    rimRef.current = wear.rim;
+    rimVersion.set(rimVersion.get() + 1);
+  }, [rimVersion, wear.rim]);
+  const rimLight = useTransform([rotateX, rotateY, flip, rimVersion], ([ax, by, f]) =>
+    lightRim(rimRef.current, ax as number, by as number, f as number),
+  );
+
+  useEffect(() => {
+    flipAngleRef.current = flipAngle;
 
     if (prefersReducedMotion) {
-      setSpreadT(1);
+      flip.jump(flipAngle);
+    } else {
+      flip.set(flipAngle);
+    }
+  }, [flip, flipAngle, prefersReducedMotion]);
+
+  const resetTilt = useCallback(
+    (instant = false) => {
+      tiltX.set(0);
+      tiltY.set(0);
+
+      if (instant) {
+        tiltX.jump(0);
+        tiltY.jump(0);
+        sx.jump(0);
+        sy.jump(0);
+      }
+    },
+    [sx, sy, tiltX, tiltY],
+  );
+
+  useEffect(() => {
+    if (!tiltEnabled) {
+      resetTilt(true);
+    }
+  }, [resetTilt, tiltEnabled]);
+
+  // ── Device tilt (phones) ───────────────────────────────────────────────
+  useEffect(() => {
+    if (!tiltEnabled || typeof window === "undefined") {
       return;
     }
 
-    let raf = 0;
-    const start = performance.now();
-    const durationMs = Math.max(1, noteSpread.spreadAnimDurationSec * 1000);
+    if (typeof DeviceOrientationEvent === "undefined") {
+      return;
+    }
 
-    const tick = () => {
-      const linear = Math.min(1, (performance.now() - start) / durationMs);
-      setSpreadT(linear);
+    // Only touch-first devices; laptops with sensors keep pointer tilt.
+    if (!window.matchMedia("(hover: none)").matches) {
+      return;
+    }
 
-      if (linear < 1) {
-        raf = requestAnimationFrame(tick);
+    if (gyroNeedsPermission() && !gyroGranted) {
+      return;
+    }
+
+    let base: { fb: number; lr: number } | null = null;
+
+    const handle = (event: DeviceOrientationEvent) => {
+      if (event.beta === null || event.gamma === null || dragging.current) {
+        return;
       }
+
+      const angle = window.screen.orientation?.angle ?? 0;
+      let lr = event.gamma;
+      let fb = event.beta;
+
+      if (angle === 90) {
+        lr = event.beta;
+        fb = -event.gamma;
+      } else if (angle === 270 || angle === -90) {
+        lr = -event.beta;
+        fb = event.gamma;
+      } else if (angle === 180) {
+        lr = -event.gamma;
+        fb = -event.beta;
+      }
+
+      // The first reading is "flat" — however the phone is being held. The
+      // baseline then drifts slowly so a new grip recentres by itself.
+      if (!base) {
+        base = { fb, lr };
+      }
+
+      base.lr += (lr - base.lr) * 0.008;
+      base.fb += (fb - base.fb) * 0.008;
+
+      tiltX.set(clamp((lr - base.lr) / holo.gyroRange, -1, 1));
+      tiltY.set(clamp((fb - base.fb) / holo.gyroRange, -1, 1));
     };
 
-    setSpreadT(0);
-    raf = requestAnimationFrame(tick);
+    window.addEventListener("deviceorientation", handle);
 
     return () => {
-      cancelAnimationFrame(raf);
+      window.removeEventListener("deviceorientation", handle);
     };
-  }, [
-    closing,
-    noteSpread.spreadAnimDurationSec,
-    open,
-    prefersReducedMotion,
-  ]);
+  }, [gyroGranted, holo.gyroRange, tiltEnabled, tiltX, tiltY]);
 
+  const requestGyroPermission = useCallback(() => {
+    if (gyroPermission !== "unknown" || !gyroNeedsPermission()) {
+      return;
+    }
+
+    // Must be called synchronously inside the tap's handler.
+    (DeviceOrientationEvent as unknown as OrientationPermissionApi)
+      .requestPermission?.()
+      .then((result) => {
+        gyroPermission = result;
+
+        if (result === "granted") {
+          setGyroGranted(true);
+        }
+      })
+      .catch(() => {
+        gyroPermission = "denied";
+      });
+  }, []);
+
+  // ── Chrome intro (padding + caption reveal) ────────────────────────────
   useEffect(() => {
     if (introProgress !== undefined) {
       return;
@@ -392,7 +754,7 @@ export function Postcard({
     setIntroT(0);
 
     const start = performance.now();
-    let frame = 0;
+    let raf = 0;
 
     const step = () => {
       if (chromeIntroRun.current !== runId) {
@@ -406,88 +768,31 @@ export function Postcard({
       setIntroT(easeOutQuart(linear));
 
       if (linear < 1) {
-        frame = requestAnimationFrame(step);
+        raf = requestAnimationFrame(step);
       }
     };
 
-    frame = requestAnimationFrame(step);
+    raf = requestAnimationFrame(step);
 
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(raf);
     };
   }, [chromeIntro, globeMotion.lightboxOpen.openIntroTimelineMs, introProgress]);
 
-  useEffect(() => {
-    frontCardRef.current = frontCard;
-  }, [frontCard]);
-
-  useEffect(() => {
-    if (!open) {
-      setFrontCard("photo");
-    }
-  }, [open]);
-
-  const targetFor = (card: CardId) => {
-    if (closing) {
-      return card === "photo" ? FRONT : BACK;
-    }
-
-    if (chromeIntro === "active" && spreadT <= 0) {
-      return FRONT;
-    }
-
-    if (!open) {
-      return card === "photo" ? FRONT : BACK;
-    }
-
-    return frontCard === card ? FRONT : BACK;
-  };
-
-  const overrideFor = (card: CardId) => {
-    if (drag.active && drag.card === card) {
-      return { rotate: targetFor(card).rotate, x: drag.x, y: drag.y };
-    }
-
-    if (noteIsSpreading && card === "note") {
-      return introNotePose;
-    }
-
-    return null;
-  };
-
-  const [photoSpring, kickPhoto, resetPhotoSpring] = useSpring(
-    targetFor("photo"),
-    overrideFor("photo"),
-    springPhysics,
-  );
-  const [noteSpring, kickNote, resetNoteSpring] = useSpring(
-    targetFor("note"),
-    overrideFor("note"),
-    springPhysics,
-  );
-
+  // Always start (and leave) photo side up. Closing snaps to the nearest
+  // front-facing angle so the photo flying home matches the card.
   useLayoutEffect(() => {
-    if (chromeIntro !== "active") {
+    if (open && !closing && chromeIntro !== "active") {
       return;
     }
 
-    setFrontCard("photo");
-    resetPhotoSpring(FRONT);
-    resetNoteSpring(FRONT);
-  }, [chromeIntro, resetNoteSpring, resetPhotoSpring]);
-
-  useLayoutEffect(() => {
-    if (!closing) {
-      return;
-    }
-
-    setFrontCard("photo");
-    resetPhotoSpring(FRONT);
-    resetNoteSpring(BACK);
-  }, [closing, resetNoteSpring, resetPhotoSpring]);
+    const front = Math.round(flipAngleRef.current / 360) * 360;
+    setFlipAngle(front);
+    flip.jump(front);
+  }, [chromeIntro, closing, flip, open]);
 
   // Layout effect so the first painted frame after a photo change already
-  // has the incoming stack offscreen — a plain effect runs post-paint and
+  // has the incoming card offscreen — a plain effect runs post-paint and
   // flashes the new card centered for one frame.
   useLayoutEffect(() => {
     const prev = prevPhotoRef.current;
@@ -498,13 +803,13 @@ export function Postcard({
     }
 
     const interrupted = slideRef.current;
-    const fromFront = interrupted ? "photo" : frontCardRef.current;
+    const fromBack = interrupted ? false : isBackShowing(flipAngleRef.current);
 
-    setFrontCard("photo");
-    resetPhotoSpring(FRONT);
-    resetNoteSpring(BACK);
-    draggedCard.current = null;
-    setDrag({ active: false, card: null, x: 0, y: 0 });
+    setFlipAngle(0);
+    flip.jump(0);
+    dragging.current = false;
+    dragX.jump(0);
+    dragXSpring.jump(0);
 
     if (!navDirection) {
       return;
@@ -517,13 +822,10 @@ export function Postcard({
     const slot =
       (window.innerWidth / scale + CARD_W) / 2 + SLIDE_OVERSHOOT;
 
-    // Continuity on interrupt: the outgoing stack starts wherever the
-    // (previously incoming) stack currently sits on the track.
+    // Continuity on interrupt: the outgoing card starts wherever the
+    // (previously incoming) card currently sits on the track.
     const startFront = interrupted
       ? interrupted.front + interrupted.dir * interrupted.slot
-      : 0;
-    const startBack = interrupted
-      ? interrupted.back + interrupted.dir * interrupted.slot
       : 0;
     const targetX = -dir * slot;
 
@@ -531,7 +833,6 @@ export function Postcard({
 
     const start = performance.now();
     let lastFront = startFront;
-    let lastBack = startBack;
     let lastT = start;
 
     const commit = (state: SlideState | null) => {
@@ -540,18 +841,16 @@ export function Postcard({
     };
 
     commit({
-      back: startBack,
       blur: 0,
-      blurBack: 0,
       dir,
       from: prev,
-      fromFront,
+      fromBack,
       front: startFront,
       slot,
     });
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / stack.slideDurationMs);
+      const t = Math.min(1, (now - start) / holo.slideDurationMs);
 
       if (t >= 1) {
         commit(null);
@@ -560,31 +859,16 @@ export function Postcard({
 
       const front =
         startFront + (targetX - startFront) * easeOutQuart(t);
-      const back = startBack + (targetX - startBack) * easeOutCubic(t);
       const dt = Math.max(1, now - lastT);
       const blur = Math.min(
         SLIDE_MAX_BLUR,
         (Math.abs(front - lastFront) / dt) * SLIDE_BLUR_PER_SPEED,
       );
-      const blurBack = Math.min(
-        SLIDE_MAX_BLUR,
-        (Math.abs(back - lastBack) / dt) * SLIDE_BLUR_PER_SPEED,
-      );
 
       lastFront = front;
-      lastBack = back;
       lastT = now;
 
-      commit({
-        back,
-        blur,
-        blurBack,
-        dir,
-        from: prev,
-        fromFront,
-        front,
-        slot,
-      });
+      commit({ blur, dir, from: prev, fromBack, front, slot });
       slideRaf.current = requestAnimationFrame(tick);
     };
 
@@ -596,47 +880,73 @@ export function Postcard({
     return () => cancelAnimationFrame(slideRaf.current);
   }, []);
 
-  const swap = useCallback(() => {
-    setFrontCard((card) => (card === "photo" ? "note" : "photo"));
+  const canFlip = open && !closing && chromeIntro !== "active" && !slide;
+
+  const flipCard = useCallback((dir: 1 | -1) => {
+    setFlipAngle((angle) => angle + dir * 180);
   }, []);
 
-  const makeHandlers = (card: CardId) => ({
+  // ── Pointer: hover tilt, drag tilt, swipe nav, tap flip ────────────────
+  const tiltFromPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+
+    tiltX.set(clamp(nx, -1, 1));
+    tiltY.set(clamp(ny, -1, 1));
+  };
+
+  const handlers = {
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
-      if (slide) {
+      if (slide || (event.pointerType === "mouse" && event.button !== 0)) {
         return;
       }
 
       event.currentTarget.setPointerCapture(event.pointerId);
+      dragging.current = true;
       dragStart.current = {
         t: performance.now(),
         x: event.clientX,
         y: event.clientY,
       };
-      dragDistance.current = 0;
-      draggedCard.current = card;
-      setDrag({ active: true, card, x: 0, y: 0 });
+      dragDelta.current = { x: 0, y: 0 };
     },
     onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
-      if (draggedCard.current !== card) {
-        return;
+      if (dragging.current) {
+        const dx = (event.clientX - dragStart.current.x) / scale;
+        const dy = (event.clientY - dragStart.current.y) / scale;
+
+        dragDelta.current = { x: dx, y: dy };
+
+        if (onNavigate) {
+          dragX.set(dx * CONFIG.dragFollow);
+        }
+
+        if (tiltEnabled && event.pointerType !== "mouse") {
+          tiltX.set(clamp(dx / CONFIG.dragTiltDistance, -1, 1));
+          tiltY.set(clamp(dy / CONFIG.dragTiltDistance, -1, 1));
+          return;
+        }
       }
 
-      const x = (event.clientX - dragStart.current.x) / scale;
-      const y = (event.clientY - dragStart.current.y) / scale;
-
-      dragDistance.current = Math.hypot(x, y);
-      setDrag({ active: true, card, x, y });
+      if (tiltEnabled && event.pointerType === "mouse") {
+        tiltFromPointer(event);
+      }
     },
-    onPointerUp: () => {
-      if (draggedCard.current !== card) {
+    onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!dragging.current) {
         return;
       }
 
-      draggedCard.current = null;
+      dragging.current = false;
+      dragX.set(0);
+
+      if (event.pointerType !== "mouse") {
+        resetTilt();
+      }
 
       const dt = Math.max(1, performance.now() - dragStart.current.t);
-      const velocity = dragDistance.current / dt;
-      const { x: dx, y: dy } = drag;
+      const { x: dx, y: dy } = dragDelta.current;
       const vx = dx / dt;
       const isHorizontal =
         Math.abs(dx) > Math.abs(dy) * CONFIG.navHorizontalRatio;
@@ -647,231 +957,933 @@ export function Postcard({
       if (onNavigate && isHorizontal && passesNavThreshold) {
         suppressClick.current = true;
         onNavigate(dx < 0 ? 1 : -1);
-        setDrag({ active: false, card: null, x: 0, y: 0 });
         return;
       }
 
-      if (
-        dragDistance.current > CONFIG.flickDistance ||
-        velocity > CONFIG.flickVelocity
-      ) {
-        swap();
-        suppressClick.current = true;
-      } else if (dragDistance.current > 6) {
+      if (Math.hypot(dx, dy) > 6) {
         suppressClick.current = true;
       }
-
-      setDrag({ active: false, card: null, x: 0, y: 0 });
     },
-    onClick: () => {
+    onPointerCancel: () => {
+      dragging.current = false;
+      dragX.set(0);
+      resetTilt();
+    },
+    onPointerLeave: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "mouse" && !dragging.current) {
+        resetTilt();
+      }
+    },
+    onClick: (event: React.MouseEvent<HTMLDivElement>) => {
+      requestGyroPermission();
+
       if (suppressClick.current) {
         suppressClick.current = false;
         return;
       }
 
-      if (slide) {
+      if (!canFlip) {
         return;
       }
 
-      const dx = (BACK.x - FRONT.x) * CONFIG.tapFlickStrength;
-      const dy = (BACK.y - FRONT.y) * CONFIG.tapFlickStrength;
-      const drot =
-        (BACK.rotate - FRONT.rotate) * CONFIG.tapFlickStrength * 0.3;
-
-      const kick = frontCard === "photo" ? kickPhoto : kickNote;
-
-      kick({ rotate: drot, x: dx, y: dy });
-      swap();
+      // Turn the way it was tapped: right half flips leftward, and back.
+      const rect = event.currentTarget.getBoundingClientRect();
+      flipCard(event.clientX >= rect.left + rect.width / 2 ? 1 : -1);
     },
-  });
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "Enter" && event.key !== " ") {
+        return;
+      }
 
-  const tiltFor = (card: CardId) => {
-    if (!drag.active || drag.card !== card) {
-      return { rotX: 0, rotY: 0, scale: 1, shadow: 0 };
-    }
+      event.preventDefault();
 
-    const rotY = clamp(
-      (drag.x / 220) * CONFIG.dragRotYMax,
-      -CONFIG.dragRotYMax,
-      CONFIG.dragRotYMax,
-    );
-    const rotX = clamp(
-      (-drag.y / 160) * CONFIG.dragRotXMax,
-      -CONFIG.dragRotXMax,
-      CONFIG.dragRotXMax,
-    );
-    const dist = Math.hypot(drag.x, drag.y);
-
-    return {
-      rotX,
-      rotY,
-      scale: 1 - Math.min(CONFIG.scaleFalloff, dist / 1400),
-      shadow: Math.min(CONFIG.shadowMax, dist / 500),
-    };
+      if (canFlip) {
+        flipCard(1);
+      }
+    },
   };
 
-  const photoTilt = tiltFor("photo");
-  const noteTilt = tiltFor("note");
-
-  const zIndexFor = (card: CardId) => {
-    if (drag.active && drag.card === card) {
-      return 3;
-    }
-
-    return frontCard === card ? 2 : 1;
-  };
-
-  // Two rigid tracks (front layer, back layer): the incoming stack rides
-  // exactly one slot behind the outgoing stack on each, so each pair glides
-  // in lockstep — the incoming card "pushes" the outgoing one out. The back
-  // track's slower easing is the parallax.
+  // The incoming card rides exactly one slot behind the outgoing card on
+  // the same track, so it reads as pushing the old one out.
   const slideNewX = slide ? slide.front + slide.dir * slide.slot : 0;
-  const slideNewBackX = slide ? slide.back + slide.dir * slide.slot : 0;
-
-  const noteOpacity = !open || closing ? 0 : 1;
-
   const contentIntro = chromeIntro === "active" ? effectiveIntroT : 1;
-
-  const cardShellStyle = (
-    card: CardId,
-    spring: SpringTarget,
-    tilt: ReturnType<typeof tiltFor>,
-    offsetX = 0,
-    blur = 0,
-  ): React.CSSProperties => ({
-    borderRadius: 1,
-    boxShadow: "3.6px 10.8px 36px rgba(0,0,0,0.08)",
-    cursor: drag.active && drag.card === card ? "grabbing" : "grab",
-    filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
-    touchAction: "none",
-    transform: `translate(${spring.x + offsetX}px, ${spring.y}px) rotate(${spring.rotate}deg) rotateY(${tilt.rotY}deg) rotateX(${tilt.rotX}deg) scale(${tilt.scale})`,
-    zIndex: zIndexFor(card),
-  });
+  const half = CARD_THICKNESS / 2;
+  const faceStyle: React.CSSProperties = {
+    backfaceVisibility: "hidden",
+    WebkitBackfaceVisibility: "hidden",
+  };
 
   return (
     <div
       style={{
-        height: CARD_H,
+        height: cardH,
         transform: `scale(${scale})`,
         transformOrigin: "top left",
         width: CARD_W,
       }}
     >
-      <div
-        className="relative"
-        style={{ height: CARD_H, perspective: 1400, width: CARD_W }}
-      >
+      <div className="relative" style={{ height: cardH, width: CARD_W }}>
         {slide ? (
-          <OutgoingStack slide={slide} metaFontScale={metaFontScale} />
+          <OutgoingCard
+            slide={slide}
+            metaFontScale={metaFontScale}
+            padBoost={padBoost}
+            cardH={cardH}
+          />
         ) : null}
 
         <div
-          {...makeHandlers("note")}
-          className="absolute inset-0 isolate select-none overflow-hidden rounded-[1px] bg-lightgrey"
+          className="absolute inset-0"
           style={{
-            ...cardShellStyle(
-              "note",
-              noteSpring,
-              noteTilt,
-              slideNewBackX,
-              slide ? slide.blurBack : 0,
-            ),
-            opacity: noteOpacity,
+            filter:
+              slide && slide.blur > 0.2 ? `blur(${slide.blur}px)` : undefined,
+            transform: `translateX(${slideNewX}px)`,
           }}
         >
-          <NoteFace
-            note={meta.note}
-            signature={meta.signature}
-            shadow={noteTilt.shadow}
-          />
-        </div>
+          <motion.div
+            {...handlers}
+            role="button"
+            tabIndex={open && !closing ? 0 : -1}
+            aria-pressed={backShowing}
+            aria-label={
+              backShowing ? "Turn the photo back over" : "Turn the photo over to read the note"
+            }
+            className="absolute inset-0 select-none outline-none"
+            style={{
+              cursor: "pointer",
+              perspective: 1400,
+              touchAction: "none",
+              x: dragXSpring,
+            }}
+          >
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[6px] bg-black"
+              style={{
+                borderRadius: CARD_RADIUS,
+                filter: shadowFilter,
+                opacity: shadowOpacity,
+                scaleX: shadowScaleX,
+                x: shadowX,
+                y: shadowY,
+              }}
+            />
+            <motion.div
+              className="absolute inset-0"
+              style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+            >
+              <motion.div
+                className="absolute inset-0"
+                style={{
+                  rotateY: flip,
+                  scale: flipScale,
+                  transformStyle: "preserve-3d",
+                }}
+              >
+                <PaperRim rim={wear.rim} light={rimLight} />
 
-        <div
-          {...makeHandlers("photo")}
-          className="absolute inset-0 isolate select-none overflow-hidden rounded-[1px] bg-fullwhite"
-          style={cardShellStyle(
-            "photo",
-            photoSpring,
-            photoTilt,
-            slideNewX,
-            slide ? slide.blur : 0,
-          )}
-        >
-          <PaperGrain />
-          <PhotoFace
-            photo={photo}
-            meta={meta}
-            shadow={photoTilt.shadow}
-            metaFontScale={metaFontScale}
-            hideImage={hideImage}
-            contentIntro={contentIntro}
-            padMin={frame.paddingInnerMin}
-            padMax={frame.paddingInnerMax}
-            gapMax={frame.captionGap}
-            metaRevealStart={frame.captionOpacityStart}
-            metaRevealRange={frame.captionOpacityDuration}
-          />
+                {/* Front: glossy photo print */}
+                <div
+                  className="absolute inset-0 isolate overflow-hidden bg-fullwhite"
+                  style={{
+                    ...faceStyle,
+                    clipPath: wear.front,
+                    transform: `translateZ(${half}px)`,
+                  }}
+                >
+                  <PaperGrain opacity={0.08} frequency={1.1} />
+                  <PhotoFace
+                    photo={photo}
+                    meta={meta}
+                    shadow={0}
+                    metaFontScale={metaFontScale}
+                    hideImage={hideImage}
+                    contentIntro={contentIntro}
+                    padMin={frame.paddingInnerMin}
+                    padMax={frame.paddingInnerMax * padBoost}
+                    gapMax={frame.captionGap}
+                    metaRevealStart={frame.captionOpacityStart}
+                    metaRevealRange={frame.captionOpacityDuration}
+                  />
+                  <GlossyLight
+                    light={light}
+                    creases={wear.creases}
+                    height={cardH}
+                  />
+                  <FaceRim rim={wear.rim} light={rimLight} height={cardH} />
+                </div>
+
+                {/* Back: matte paper with the note and a holo stamp */}
+                <div
+                  aria-hidden={!backShowing}
+                  className="absolute inset-0 isolate overflow-hidden bg-lightgrey"
+                  style={{
+                    ...faceStyle,
+                    clipPath: wear.back,
+                    transform: `rotateY(180deg) translateZ(${half}px)`,
+                  }}
+                >
+                  <PaperGrain opacity={0.2} frequency={0.6} />
+                  <NoteFace
+                    note={meta.note}
+                    signature={meta.signature}
+                    shadow={0}
+                    stamp={<HoloStamp meta={meta} light={light} />}
+                  />
+                  <MatteLight
+                    light={light}
+                    creases={wear.creasesMirrored}
+                    height={cardH}
+                  />
+                  <FaceRim rim={wear.rim} light={rimLight} height={cardH} back />
+                </div>
+              </motion.div>
+            </motion.div>
+          </motion.div>
         </div>
       </div>
     </div>
   );
 }
 
-function OutgoingStack({
-  slide,
-  metaFontScale,
-}: {
-  slide: SlideState;
-  metaFontScale: number;
-}) {
-  const meta = { ...DEFAULT_META, ...slide.from.meta };
-  const photoInFront = slide.fromFront === "photo";
+type Vec3 = [number, number, number];
 
-  const positionStyle = (
-    pos: SpringTarget,
-    offsetX: number,
-    blur: number,
-    zIndex: number,
-  ): React.CSSProperties => ({
-    borderRadius: 1,
-    boxShadow: "3.6px 10.8px 36px rgba(0,0,0,0.08)",
-    filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
-    pointerEvents: "none",
-    transform: `translate(${pos.x + offsetX}px, ${pos.y}px) rotate(${pos.rotate}deg)`,
-    zIndex,
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Local normal → world, following the CSS transforms: the tilt layer's
+ * rotateX(ax) rotateY(by), then the flipper's rotateY(f).
+ */
+function toWorld([x, y, z]: Vec3, ax: number, by: number, f: number): Vec3 {
+  const rad = Math.PI / 180;
+  const yaw = (by + f) * rad;
+  const x1 = x * Math.cos(yaw) + z * Math.sin(yaw);
+  const z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+  const pitch = ax * rad;
+
+  return [x1, y * Math.cos(pitch) - z1 * Math.sin(pitch), y * Math.sin(pitch) + z1 * Math.cos(pitch)];
+}
+
+interface RimLight {
+  /** Shade / light on the paper wall standing along this run. */
+  wallDark: number;
+  wallLit: number;
+  /** The bevelled lip where the front (or back) face meets the wall. */
+  frontDark: number;
+  frontLit: number;
+  backDark: number;
+  backLit: number;
+}
+
+function lightBevel(n: Vec3): [number, number] {
+  const lam = dot3(n, LIGHT);
+  const spec = dot3(n, HALF);
+  const glint = Math.pow(clamp((spec - 0.84) / 0.16, 0, 1), 2);
+
+  return [
+    clamp((LIGHT[2] - lam) * 0.5, 0, 0.32),
+    clamp((lam - LIGHT[2]) * 1.4, 0, 0.35) + glint * 0.75,
+  ];
+}
+
+function lightRim(rim: RimSegment[], ax: number, by: number, f: number): RimLight[] {
+  const s = Math.SQRT1_2;
+
+  return rim.map(({ nx, ny }) => {
+    const wall = toWorld([nx, ny, 0], ax, by, f);
+    const lam = dot3(wall, LIGHT);
+    const glint = Math.pow(clamp((dot3(wall, HALF) - 0.26) / 0.34, 0, 1), 2);
+    const [frontDark, frontLit] = lightBevel(toWorld([nx * s, ny * s, s], ax, by, f));
+    const [backDark, backLit] = lightBevel(toWorld([nx * s, ny * s, -s], ax, by, f));
+
+    return {
+      backDark,
+      backLit,
+      frontDark,
+      frontLit,
+      wallDark: clamp(0.1 - lam * 0.45, 0, 0.5),
+      wallLit: clamp(lam * 0.35, 0, 0.3) + glint * 0.8,
+    };
   });
+}
+
+/**
+ * The print's thickness: a strip of paper core standing along every run of
+ * the worn outline, so chips and rounded corners have real walls that catch
+ * (or lose) the light as the card turns.
+ */
+function PaperRim({
+  rim,
+  light,
+}: {
+  rim: RimSegment[];
+  light: MotionValue<RimLight[]>;
+}) {
+  return (
+    <>
+      {rim.map((seg, i) => (
+        <RimWall key={i} seg={seg} index={i} light={light} />
+      ))}
+    </>
+  );
+}
+
+const RIM_CORE =
+  "linear-gradient(180deg, #f1efe9 0%, #e4e0d6 45%, #dcd7cc 55%, #ebe8e1 100%)";
+const RIM_CHIP_CORE =
+  "linear-gradient(180deg, #ebe6da 0%, #d9d2c2 50%, #e6e0d3 100%)";
+
+function RimWall({
+  seg,
+  index,
+  light,
+}: {
+  seg: RimSegment;
+  index: number;
+  light: MotionValue<RimLight[]>;
+}) {
+  const t = CARD_THICKNESS;
+  const len = Math.hypot(seg.bx - seg.ax, seg.by - seg.ay) + 0.6;
+  const angle = Math.atan2(seg.by - seg.ay, seg.bx - seg.ax);
+  const dark = useTransform(light, (l) => l[index]?.wallDark ?? 0);
+  const lit = useTransform(light, (l) => l[index]?.wallLit ?? 0);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute overflow-hidden"
+      style={{
+        backgroundImage: seg.chip ? RIM_CHIP_CORE : RIM_CORE,
+        height: t,
+        left: (seg.ax + seg.bx) / 2 - len / 2,
+        top: (seg.ay + seg.by) / 2 - t / 2,
+        transform: `rotateZ(${angle}rad) rotateX(90deg)`,
+        width: len,
+      }}
+    >
+      <motion.div className="absolute inset-0 bg-black" style={{ opacity: dark }} />
+      <motion.div className="absolute inset-0 bg-white" style={{ opacity: lit }} />
+    </div>
+  );
+}
+
+/**
+ * The lip of each face along the worn outline. Clean cuts get a hairline
+ * bevel; chips expose rough paper core where the coating broke away. Both
+ * light from their real normals, so a chip turned to the light flashes.
+ */
+function FaceRim({
+  rim,
+  light,
+  height,
+  back = false,
+}: {
+  rim: RimSegment[];
+  light: MotionValue<RimLight[]>;
+  height: number;
+  back?: boolean;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[6]"
+      width={CARD_W}
+      height={height}
+      viewBox={`0 0 ${CARD_W} ${height}`}
+    >
+      {rim.map((seg, i) => (
+        <FaceRimRun key={i} seg={seg} index={i} light={light} back={back} />
+      ))}
+    </svg>
+  );
+}
+
+function FaceRimRun({
+  seg,
+  index,
+  light,
+  back,
+}: {
+  seg: RimSegment;
+  index: number;
+  light: MotionValue<RimLight[]>;
+  back: boolean;
+}) {
+  const dark = useTransform(light, (l) => (back ? l[index]?.backDark : l[index]?.frontDark) ?? 0);
+  const lit = useTransform(light, (l) => (back ? l[index]?.backLit : l[index]?.frontLit) ?? 0);
+  // The back face is the front turned over: mirror the run horizontally.
+  const x1 = back ? CARD_W - seg.ax : seg.ax;
+  const x2 = back ? CARD_W - seg.bx : seg.bx;
+  // Centred on the clip line, so only the inner half shows.
+  const width = seg.chip ? 4.2 : 2.4;
+  const line = { x1, x2, y1: seg.ay, y2: seg.by, strokeLinecap: "round" as const };
+
+  return (
+    <g>
+      {seg.chip && (
+        <>
+          <line {...line} stroke="rgba(214,204,186,0.95)" strokeWidth={width} />
+          <line {...line} stroke="rgba(90,75,55,0.3)" strokeWidth={0.9} />
+        </>
+      )}
+      <motion.line {...line} stroke="#000" strokeWidth={width} style={{ opacity: dark }} />
+      <motion.line {...line} stroke="#fff" strokeWidth={width} style={{ opacity: lit }} />
+    </g>
+  );
+}
+
+function useHoloLight(
+  sx: MotionValue<number>,
+  sy: MotionValue<number>,
+  holo: {
+    foilBase: number;
+    foilTilt: number;
+    tiltMax: number;
+  },
+): HoloLight {
+  // Face normal after the tilt (rotateX then rotateY, small angles are fine
+  // but we keep the trig): n = (sin b, -sin a, cos a cos b).
+  const normal = useTransform([sx, sy], ([x, y]) => {
+    const b = (((x as number) * holo.tiltMax) * Math.PI) / 180;
+    const a = ((-(y as number) * holo.tiltMax) * Math.PI) / 180;
+    return [Math.sin(b), -Math.sin(a), Math.cos(a) * Math.cos(b)];
+  });
+
+  // Lambert diffuse, relative to how the card is lit lying flat.
+  const diffuse = useTransform(normal, (n) => {
+    const [nx, ny, nz] = n as number[];
+    return nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2];
+  });
+  const shadeDark = useTransform(diffuse, (d) => clamp(-d * 1.15, 0, 0.16));
+  const shadeLight = useTransform(diffuse, (d) => clamp(d * 0.9, 0, 0.12));
+
+  // Specular: the hotspot sits where the gloss mirrors the light into the
+  // eye. Turning the face toward the light pulls it in from the corner and
+  // brightens it; turning away pushes it off the edge.
+  const SPEC_TRAVEL = 170;
+  const specX = useTransform(normal, (n) => 50 + (HALF[0] - (n as number[])[0]) * SPEC_TRAVEL);
+  const specY = useTransform(normal, (n) => 50 + (HALF[1] - (n as number[])[1]) * SPEC_TRAVEL);
+  const specMirroredX = useTransform(specX, (v) => 100 - v);
+  const specOpacity = useTransform(normal, (n) => {
+    const [nx, ny] = n as number[];
+    const miss = Math.hypot(HALF[0] - nx, HALF[1] - ny);
+    const align = clamp(1 - miss / 0.42, 0, 1);
+    return 0.28 + Math.pow(align, 1.6) * 0.72;
+  });
+
+  // Environment reflection and foil travel further than the tilt so small
+  // movements still sweep across the print.
+  const ex = useTransform(sx, (v) => 50 - v * 70);
+  const ey = useTransform(sy, (v) => 50 - v * 30);
+  const fx = useTransform(sx, (v) => 50 - v * 60);
+  const fy = useTransform(sy, (v) => 50 - v * 45);
+  const fxMirrored = useTransform(fx, (v) => 100 - v);
+  const magnitude = useTransform([sx, sy], ([x, y]) =>
+    Math.min(1, Math.hypot(x as number, y as number)),
+  );
+
+  const foilOpacity = useTransform(
+    magnitude,
+    (m) => holo.foilBase + m * holo.foilTilt,
+  );
+  const foilMultiplyOpacity = useTransform(foilOpacity, (o) => o * 0.3);
+
+  return {
+    envPos: useMotionTemplate`${ex}% ${ey}%`,
+    foilMultiplyOpacity,
+    foilOpacity,
+    foilPos: useMotionTemplate`${fx}% ${fy}%`,
+    foilPosMirrored: useMotionTemplate`${fxMirrored}% ${fy}%`,
+    shadeDark,
+    shadeLight,
+    spec: useMotionTemplate`radial-gradient(ellipse 34% 26% at ${specX}% ${specY}%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.35) 32%, rgba(255,255,255,0) 72%)`,
+    specMirrored: useMotionTemplate`radial-gradient(ellipse 60% 48% at ${specMirroredX}% ${specY}%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 70%)`,
+    specOpacity,
+    specX,
+    specY,
+  };
+}
+
+/** Diffuse shading shared by both faces. */
+function DiffuseShade({ light, strength = 1 }: { light: HoloLight; strength?: number }) {
+  const dark = useTransform(light.shadeDark, (v) => v * strength);
+  const bright = useTransform(light.shadeLight, (v) => v * strength);
 
   return (
     <>
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[5] bg-black"
+        style={{ opacity: dark }}
+      />
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[5] bg-white"
+        style={{ mixBlendMode: "soft-light", opacity: bright }}
+      />
+    </>
+  );
+}
+
+/**
+ * Edge wear: handled prints darken slightly toward the edges. The lit rim
+ * itself follows the worn outline (see FaceRim), not this rectangle.
+ */
+function EdgeWear({ matte = false }: { matte?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[5]"
+      style={{
+        borderRadius: CARD_RADIUS,
+        boxShadow: [
+          `inset 0 0 ${matte ? 22 : 16}px rgba(120,100,70,${matte ? 0.16 : 0.1})`,
+        ].join(", "),
+      }}
+    />
+  );
+}
+
+/**
+ * Creases: a bent print cracks along a line. On gloss the crack shows the
+ * white paper underneath and catches light; on matte it's a soft dent.
+ */
+function Creases({
+  creases,
+  height,
+  gloss,
+  highlight,
+}: {
+  creases: Crease[];
+  height: number;
+  gloss: boolean;
+  highlight: MotionValue<number>;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[5]"
+      width={CARD_W}
+      height={height}
+      viewBox={`0 0 ${CARD_W} ${height}`}
+    >
+      {creases.map((crease, i) => (
+        <g key={i} fill="none" strokeLinecap="round">
+          <path
+            d={crease.d}
+            stroke={gloss ? "rgba(0,0,0,0.34)" : "rgba(60,50,35,0.28)"}
+            strokeWidth={gloss ? 1.4 : 1.7}
+            transform="translate(0.7 0.7)"
+          />
+          <motion.path
+            d={crease.d}
+            stroke="#fff"
+            strokeWidth={gloss ? 1.1 : 1.1}
+            style={{ opacity: highlight }}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Everything that makes the front read as glossy photo paper. */
+function GlossyLight({
+  light,
+  creases,
+  height,
+}: {
+  light: HoloLight;
+  creases: Crease[];
+  height: number;
+}) {
+  const creaseHighlight = useTransform(light.specOpacity, (o) => 0.6 + o * 0.4);
+
+  return (
+    <>
+      <DiffuseShade light={light} />
+      {/* Foil tint — multiply so it also reads on the white border */}
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[4]"
+        style={{
+          backgroundImage: HOLO_FOIL,
+          backgroundPosition: light.foilPos,
+          backgroundSize: "300% 300%",
+          mixBlendMode: "multiply",
+          opacity: light.foilMultiplyOpacity,
+        }}
+      />
+      {/* Foil shine — screen lights up the photo with spectral streaks */}
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[4]"
+        style={{
+          backgroundImage: HOLO_FOIL,
+          backgroundPosition: light.foilPos,
+          backgroundSize: "300% 300%",
+          mixBlendMode: "screen",
+          opacity: light.foilOpacity,
+        }}
+      />
+      {/* Room reflection sliding across the coating */}
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[4]"
+        style={{
+          backgroundImage: ENV_SWEEP,
+          backgroundPosition: light.envPos,
+          backgroundSize: "260% 260%",
+          mixBlendMode: "screen",
+        }}
+      />
+      {/* Specular hotspot from the key light */}
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[4]"
+        style={{
+          backgroundImage: light.spec,
+          mixBlendMode: "screen",
+          opacity: light.specOpacity,
+        }}
+      />
+      <Creases
+        creases={creases}
+        height={height}
+        gloss
+        highlight={creaseHighlight}
+      />
+      <EdgeWear />
+    </>
+  );
+}
+
+/** The back is matte: diffuse light and a broad, dull sheen — no hotspot. */
+function MatteLight({
+  light,
+  creases,
+  height,
+}: {
+  light: HoloLight;
+  creases: Crease[];
+  height: number;
+}) {
+  const sheen = useTransform(light.specOpacity, (o) => o * 0.35);
+  const creaseHighlight = useTransform(light.specOpacity, (o) => 0.35 + o * 0.35);
+
+  return (
+    <>
+      <DiffuseShade light={light} strength={1.25} />
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[4]"
+        style={{
+          backgroundImage: light.specMirrored,
+          mixBlendMode: "soft-light",
+          opacity: sheen,
+        }}
+      />
+      <Creases
+        creases={creases}
+        height={height}
+        gloss={false}
+        highlight={creaseHighlight}
+      />
+      <EdgeWear matte />
+    </>
+  );
+}
+
+function stampLabel(meta: Required<PhotoMeta>) {
+  const place = meta.location.split(",")[0]?.trim().toUpperCase() ?? "";
+  const year = meta.date.match(/\d{4}/)?.[0] ?? "";
+
+  return { place, year };
+}
+
+/**
+ * Small holographic stamp on the back, perforated like a postage stamp.
+ * It's the only shiny thing on the matte side, so it catches the light
+ * whenever the card is tilted.
+ */
+/** Stamp design size (card units) before scaling; perforations sit on 8px. */
+const STAMP_W = 80;
+const STAMP_H = 96;
+/** Size of the folded-over (dog-eared) bottom-left corner. */
+const STAMP_FOLD = 22;
+
+function postmarkDate(date: string) {
+  const match = date.match(/([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/);
+
+  if (!match) {
+    return date.toUpperCase();
+  }
+
+  return `${match[2]} ${match[1].toUpperCase()} ${match[3].slice(2)}`;
+}
+
+/**
+ * A weathered holographic postage stamp stuck on the back of the print:
+ * perforated paper with a printed frame, faded foil, a crease, a
+ * dog-eared corner folded over to show its gummed back, and a postmark
+ * inked across it onto the card.
+ */
+function HoloStamp({
+  meta,
+  light,
+}: {
+  meta: Required<PhotoMeta>;
+  light?: HoloLight;
+}) {
+  const { place, year } = stampLabel(meta);
+  const f = STAMP_FOLD;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute right-5 top-5"
+      style={{
+        height: STAMP_H,
+        // Grows from its top-right corner so it stays tucked in the corner.
+        transform: "rotate(3deg) scale(1.95)",
+        transformOrigin: "top right",
+        width: STAMP_W,
+      }}
+    >
+      {/* Stamp paper + fold, lifted slightly off the card */}
       <div
-        className="absolute inset-0 isolate select-none overflow-hidden rounded-[1px] bg-lightgrey"
-        style={positionStyle(
-          photoInFront ? BACK : FRONT,
-          photoInFront ? slide.back : slide.front,
-          photoInFront ? slide.blurBack : slide.blur,
-          photoInFront ? 1 : 2,
-        )}
+        className="absolute inset-0"
+        style={{ filter: "drop-shadow(0.5px 1px 1px rgba(40,30,20,0.22))" }}
       >
-        <NoteFace note={meta.note} signature={meta.signature} shadow={0} />
-      </div>
-      <div
-        className="absolute inset-0 isolate select-none overflow-hidden rounded-[1px] bg-fullwhite"
-        style={positionStyle(
-          photoInFront ? FRONT : BACK,
-          photoInFront ? slide.front : slide.back,
-          photoInFront ? slide.blur : slide.blurBack,
-          photoInFront ? 2 : 1,
-        )}
-      >
-        <PaperGrain />
-        <PhotoFace
-          photo={slide.from}
-          meta={meta}
-          shadow={0}
-          metaFontScale={metaFontScale}
+        <div
+          className="absolute inset-0"
+          style={{
+            // Perforations: a grid of holes, of which only the edge row
+            // shows around the printed panel.
+            background:
+              "radial-gradient(circle at 4px 4px, transparent 2.4px, #f6f3ec 2.9px) -4px -4px / 8px 8px",
+            clipPath: `polygon(0 0, 100% 0, 100% 100%, ${f}px 100%, 0 calc(100% - ${f}px))`,
+          }}
+        >
+          <div className="absolute inset-[6px] overflow-hidden rounded-[1px]">
+            {/* Faded foil — the ink has lost some of its punch */}
+            <motion.div
+              className="absolute inset-0"
+              style={{
+                backgroundColor: "#dcdce4",
+                backgroundImage: `${HOLO_LINES}, ${STAMP_FOIL}`,
+                backgroundPosition: light?.foilPosMirrored ?? "50% 50%",
+                backgroundSize: "100% 100%, 260% 260%",
+                filter: "saturate(0.78) sepia(0.14)",
+              }}
+            />
+            {light ? (
+              <motion.div
+                className="absolute inset-0"
+                style={{
+                  backgroundImage: light.specMirrored,
+                  mixBlendMode: "overlay",
+                  opacity: light.specOpacity,
+                }}
+              />
+            ) : null}
+            {/* Printed frame line */}
+            <div className="absolute inset-[3px] border-[0.75px] border-black/30" />
+            <div className="relative flex h-full flex-col items-center justify-between py-2.5 text-black/70">
+              <StampStar />
+              <div className="flex w-full flex-col items-center px-1">
+                <span className="w-full truncate text-center font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
+                  {place}
+                </span>
+                <span className="font-montreal text-[8.5px] font-medium leading-[11px] tracking-[0.08em]">
+                  {year}
+                </span>
+              </div>
+            </div>
+          </div>
+          {/* A crease across the stamp from being handled */}
+          <svg
+            className="absolute inset-0"
+            width={STAMP_W}
+            height={STAMP_H}
+            viewBox={`0 0 ${STAMP_W} ${STAMP_H}`}
+          >
+            <path
+              d="M58 0 Q52 30 66 96"
+              fill="none"
+              stroke="rgba(60,45,25,0.22)"
+              strokeWidth="0.9"
+              transform="translate(0.5 0.4)"
+            />
+            <path d="M58 0 Q52 30 66 96" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="0.6" />
+          </svg>
+        </div>
+
+        {/* Shadow the folded flap casts onto the stamp */}
+        <div
+          className="absolute left-0"
+          style={{
+            background: "rgba(40,30,20,0.32)",
+            clipPath: "polygon(0 0, 100% 100%, 100% 0)",
+            filter: "blur(1.2px)",
+            height: f,
+            top: STAMP_H - f,
+            transform: "translate(1.6px, 1.4px)",
+            width: f,
+          }}
+        />
+        {/* The folded corner: the stamp's gummed back, darker where it
+            bends along the fold, catching light toward its tip. */}
+        <div
+          className="absolute left-0"
+          style={{
+            background:
+              "linear-gradient(to top right, #bfb59c 0%, #ddd4bf 18%, #ece5d4 55%, #f6f2e8 100%)",
+            clipPath: "polygon(0 0, 100% 100%, 100% 0)",
+            height: f,
+            top: STAMP_H - f,
+            width: f,
+          }}
         />
       </div>
-    </>
+
+      <Postmark place={meta.location} date={postmarkDate(meta.date)} />
+    </div>
+  );
+}
+
+/**
+ * A round cancellation mark with wavy lines, inked half on the stamp and
+ * half on the card, with the same ink skips as the handwriting.
+ */
+function Postmark({ place, date }: { place: string; date: string }) {
+  const id = `postmark-${useId().replace(/:/g, "")}`;
+  const ink = "rgba(26,30,58,0.62)";
+
+  return (
+    <svg
+      className="pointer-events-none absolute"
+      width={116}
+      height={64}
+      viewBox="0 0 116 64"
+      style={{
+        left: -66,
+        maskImage: INK_SKIP_MASK,
+        mixBlendMode: "multiply",
+        top: 24,
+        transform: "rotate(-9deg)",
+        WebkitMaskImage: INK_SKIP_MASK,
+      }}
+    >
+      <defs>
+        <path id={id} d="M 59 32 A 23 23 0 1 1 105 32 A 23 23 0 1 1 59 32" />
+      </defs>
+      {/* Wavy cancel lines running off onto the card */}
+      {[18, 26, 34, 42].map((y) => (
+        <path
+          key={y}
+          d={`M2 ${y} q6 -3 12 0 t12 0 t12 0 t12 0 t10 0`}
+          fill="none"
+          stroke={ink}
+          strokeWidth="1.1"
+        />
+      ))}
+      <circle cx="82" cy="32" r="27" fill="none" stroke={ink} strokeWidth="1.3" />
+      <circle cx="82" cy="32" r="16" fill="none" stroke={ink} strokeWidth="0.9" />
+      <text
+        fill={ink}
+        fontFamily="ui-monospace, monospace"
+        fontSize="6.4"
+        letterSpacing="1.4"
+      >
+        <textPath href={`#${id}`} startOffset="2%">
+          {place.toUpperCase()}
+        </textPath>
+      </text>
+      <text
+        x="82"
+        y="34.5"
+        fill={ink}
+        fontFamily="ui-monospace, monospace"
+        fontSize="6.2"
+        textAnchor="middle"
+      >
+        {date}
+      </text>
+    </svg>
+  );
+}
+
+function StampStar() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M8 0c.5 4.6 2.9 7 7.5 8-4.6 1-7 3.4-7.5 8-.5-4.6-2.9-7-7.5-8C5.1 7 7.5 4.6 8 0Z" />
+    </svg>
+  );
+}
+
+function OutgoingCard({
+  slide,
+  metaFontScale,
+  padBoost,
+  cardH,
+}: {
+  slide: SlideState;
+  metaFontScale: number;
+  padBoost: number;
+  cardH: number;
+}) {
+  const meta = { ...DEFAULT_META, ...slide.from.meta };
+  const wear = useMemo(
+    () => makeWear(slide.from.id, CARD_W, cardH),
+    [cardH, slide.from.id],
+  );
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 select-none"
+      style={{
+        filter: slide.blur > 0.2 ? `blur(${slide.blur}px)` : undefined,
+        transform: `translateX(${slide.front}px)`,
+      }}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-[3px]"
+        style={{ borderRadius: CARD_RADIUS, boxShadow: CARD_SHADOW }}
+      />
+      <div
+        className={`absolute inset-0 isolate overflow-hidden ${
+          slide.fromBack ? "bg-lightgrey" : "bg-fullwhite"
+        }`}
+        style={{ clipPath: slide.fromBack ? wear.back : wear.front }}
+      >
+        {slide.fromBack ? (
+          <>
+            <PaperGrain opacity={0.2} frequency={0.6} />
+            <NoteFace
+              note={meta.note}
+              signature={meta.signature}
+              shadow={0}
+              stamp={<HoloStamp meta={meta} />}
+            />
+            <EdgeWear matte />
+          </>
+        ) : (
+          <>
+            <PaperGrain opacity={0.08} frequency={1.1} />
+            <PhotoFace
+              photo={slide.from}
+              meta={meta}
+              shadow={0}
+              metaFontScale={metaFontScale}
+              padMax={CARD_IMAGE_PAD * padBoost}
+            />
+            <EdgeWear />
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -924,8 +1936,8 @@ function PhotoFace({
         style={{ gap, padding: pad }}
       >
         <div
-          className="relative shrink-0 overflow-hidden rounded-[1px]"
-          style={{ height: IMG_H, borderRadius: 1 }}
+          className="relative shrink-0 overflow-hidden"
+          style={{ height: IMG_H, borderRadius: PHOTO_RADIUS }}
         >
           {hideImage ? (
             <div
@@ -939,7 +1951,7 @@ function PhotoFace({
               fill
               draggable={false}
               className="pointer-events-none select-none object-cover"
-              sizes={`${CARD_W}px`}
+              sizes={`${Math.round(CARD_W * DESKTOP_CARD_SCALE)}px`}
             />
           )}
         </div>
@@ -993,14 +2005,62 @@ function PhotoFace({
   );
 }
 
+/**
+ * Handwriting pressed into the paper. Two stacked copies of the text: the
+ * groove the pen left (shadow on the upper-left wall, light catching the
+ * lower-right lip, for a light from the top left) and the ink itself,
+ * multiplied into the paper with flecks where the ink skipped.
+ */
+function InkText({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={`${handwriting.className} relative block ${className}`}>
+      <span
+        className="block"
+        style={{
+          color: "transparent",
+          textShadow:
+            "-0.5px -0.6px 0 rgba(70,60,40,0.2), 0.6px 0.8px 0.2px rgba(255,255,255,0.9)",
+        }}
+      >
+        {children}
+      </span>
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 block"
+        style={{
+          backgroundClip: "text",
+          backgroundImage: INK_GRADIENT,
+          color: "transparent",
+          filter: "blur(0.15px)",
+          maskImage: INK_SKIP_MASK,
+          mixBlendMode: "multiply",
+          opacity: 0.9,
+          WebkitBackgroundClip: "text",
+          WebkitMaskImage: INK_SKIP_MASK,
+        }}
+      >
+        {children}
+      </span>
+    </span>
+  );
+}
+
 function NoteFace({
   note,
   signature,
   shadow,
+  stamp,
 }: {
   note: string;
   signature: string;
   shadow: number;
+  stamp?: React.ReactNode;
 }) {
   return (
     <>
@@ -1009,18 +2069,17 @@ function NoteFace({
         className="pointer-events-none absolute inset-0 bg-black"
         style={{ opacity: shadow }}
       />
-      <div className="relative flex h-full w-full flex-col justify-between p-6">
-        <div className="absolute right-5 top-5 h-14 w-12 rotate-3 border-2 border-dashed border-black/25" />
-        <p
-          className={`${caveat.className} mt-6 max-w-[80%] text-2xl leading-[1.5] text-black/80`}
-        >
-          {note}
-        </p>
-        <div className="flex items-end justify-between">
-          <span className={`${caveat.className} text-3xl text-black/70`}>
-            {signature}
-          </span>
-          <div className="h-8 w-16 border-t border-dashed border-black/20" />
+      <div className="relative flex h-full w-full flex-col p-6">
+        {stamp}
+        {/* Written along the bottom on a slight slant, like a note scribbled
+            across the back of a print under the stamp. */}
+        <div className="flex flex-1 flex-col justify-end px-3 pb-6">
+          <div className="max-w-[84%] -rotate-[1.5deg]">
+            <InkText className="text-[25px] leading-[1.75]">{note}</InkText>
+            <div className="mt-2 pl-[52%]">
+              <InkText className="text-[32px] leading-none">{signature}</InkText>
+            </div>
+          </div>
         </div>
       </div>
     </>

@@ -9,20 +9,19 @@ import {
   type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
+import dynamic from "next/dynamic";
 
 import { GlobeCard, type GlobeCardElements } from "./GlobeCard";
 import {
   CLICKABLE_DEPTH,
+  TABBABLE_DEPTH,
   cardPose,
   cardShadow,
   cardTransform,
   rotationBasis,
   shadowStep,
 } from "./globePose";
-import {
-  PhotoGlobeOverlay,
-  type RectSnapshot,
-} from "./PhotoGlobeOverlay";
+import type { RectSnapshot } from "./PhotoGlobeOverlay";
 import { createSphereLayout } from "./sphereLayout";
 import { useGlobeRotation, type GlobeRotation } from "./useGlobeRotation";
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
@@ -37,7 +36,26 @@ interface Photo {
   meta?: PhotoMeta;
 }
 
+// The lightbox (overlay + postcard, framer-motion, the handwriting font) is
+// most of this route's JS but only matters once a photo is opened, so it is
+// split out of the first load. `warmOverlay` fetches it ahead of time: on
+// idle after the globe mounts, and again on the first press or hover, so the
+// chunk is already there by the time a card opens.
+const loadOverlay = () => import("./PhotoGlobeOverlay");
+const PhotoGlobeOverlay = dynamic(
+  () => loadOverlay().then((mod) => mod.PhotoGlobeOverlay),
+  { ssr: false },
+);
+
+let overlayWarm: Promise<unknown> | null = null;
+function warmOverlay() {
+  overlayWarm ??= loadOverlay().catch(() => {
+    overlayWarm = null;
+  });
+}
+
 const RADIUS = 338;
+const EAGER_CARD_COUNT = 4;
 const CAMERA_DISTANCE = 820;
 const RAD_TO_DEG = 180 / Math.PI;
 
@@ -45,6 +63,7 @@ interface MountedCard extends GlobeCardElements {
   /** Last values written to the DOM, so unchanged ones are skipped. */
   clickable: boolean;
   shadowStep: number;
+  tabbable: boolean;
 }
 
 interface SelectedPhoto extends Photo {
@@ -144,13 +163,19 @@ export function PhotoGlobe({
       if (clickable !== card.clickable) {
         card.clickable = clickable;
         card.button.toggleAttribute("data-clickable", clickable);
-        card.button.tabIndex = clickable ? 0 : -1;
 
         if (clickable) {
           card.button.removeAttribute("aria-hidden");
         } else {
           card.button.setAttribute("aria-hidden", "true");
         }
+      }
+
+      const tabbable = pose.depth > TABBABLE_DEPTH;
+
+      if (tabbable !== card.tabbable) {
+        card.tabbable = tabbable;
+        card.button.tabIndex = tabbable ? 0 : -1;
       }
     }
   }, []);
@@ -178,11 +203,30 @@ export function PhotoGlobe({
 
       return {
         clickable: pose.depth > CLICKABLE_DEPTH,
+        tabbable: pose.depth > TABBABLE_DEPTH,
         shadow: cardShadow(step),
         shadowStep: step,
         transform: cardTransform(pose, point.poleScale),
       };
     });
+  }, [initialRotation, layout]);
+
+  // The few cards nearest the camera on first paint are what the LCP lands
+  // on; load just those eagerly at high priority (same 54px image, so the
+  // LCP element doesn't get any heavier). The rest stay lazy.
+  const eagerCardIndices = useMemo(() => {
+    const basis = rotationBasis(initialRotation);
+
+    return new Set(
+      layout
+        .map((point, index) => ({
+          depth: cardPose(point, basis, RADIUS).depth,
+          index,
+        }))
+        .sort((a, b) => b.depth - a.depth)
+        .slice(0, EAGER_CARD_COUNT)
+        .map(({ index }) => index),
+    );
   }, [initialRotation, layout]);
 
   const initialCardsRef = useRef(initialCards);
@@ -203,6 +247,7 @@ export function PhotoGlobe({
         ...elements,
         clickable: initial?.clickable ?? false,
         shadowStep: initial?.shadowStep ?? -1,
+        tabbable: initial?.tabbable ?? false,
       });
     },
     [],
@@ -217,6 +262,34 @@ export function PhotoGlobe({
       ? cardPose(point, rotationBasis(rotationRef.current), RADIUS)
       : null;
   };
+
+  // Warm the lightbox chunk once the page has settled: after `load`, then
+  // the next idle period, so it never competes with first paint or the
+  // globe's first frames.
+  useEffect(() => {
+    let idleHandle: number | undefined;
+    let timeoutHandle: number | undefined;
+
+    const schedule = () => {
+      if (window.requestIdleCallback) {
+        idleHandle = window.requestIdleCallback(warmOverlay, { timeout: 3000 });
+      } else {
+        timeoutHandle = window.setTimeout(warmOverlay, 1500);
+      }
+    };
+
+    if (document.readyState === "complete") {
+      schedule();
+    } else {
+      window.addEventListener("load", schedule, { once: true });
+    }
+
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idleHandle !== undefined) window.cancelIdleCallback(idleHandle);
+      if (timeoutHandle !== undefined) window.clearTimeout(timeoutHandle);
+    };
+  }, []);
 
   useEffect(() => {
     if (selectedPhoto || !returningPhotoId.current) {
@@ -357,8 +430,11 @@ export function PhotoGlobe({
       <div
         className="relative h-[330px] w-[330px] touch-none scale-[0.6] sm:h-[480px] sm:w-[480px] sm:scale-[0.68] md:h-[580px] md:w-[580px] md:scale-[0.84] lg:h-[665px] lg:w-[665px] lg:scale-100"
         onPointerEnter={() => {
+          warmOverlay();
           setGlobeHovered(true);
         }}
+        onPointerDown={warmOverlay}
+        onFocus={warmOverlay}
         onPointerLeave={() => {
           setGlobeHovered(false);
         }}
@@ -376,6 +452,8 @@ export function PhotoGlobe({
               initialTransform={initialCards[index].transform}
               initialShadow={initialCards[index].shadow}
               initialClickable={initialCards[index].clickable}
+              initialTabbable={initialCards[index].tabbable}
+              eager={eagerCardIndices.has(index)}
               selected={selectedPhoto?.id === photo.id}
               hidden={selectedPhoto?.id === photo.id && !globeSlotRevealed}
               register={registerCard}

@@ -61,6 +61,14 @@ export function cardPose(
 export const CLICKABLE_DEPTH = 0.45;
 
 /**
+ * Cards in the keyboard tab order. Stricter than CLICKABLE_DEPTH: toward the
+ * rim cards foreshorten to a few pixels and overlap their neighbours, which
+ * makes them poor focus targets (and fails WCAG 2.5.8 target size). The
+ * mouse can still click them; Tab only visits the cards facing the camera.
+ */
+export const TABBABLE_DEPTH = 0.9;
+
+/**
  * The card's whole 3D pose as a single transform. Equivalent to the old
  * nested translate → rotateY → rotateX wrappers, but on one element so the
  * browser composites one layer per card instead of three.

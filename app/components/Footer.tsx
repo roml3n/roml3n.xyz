@@ -1,77 +1,68 @@
 import React from "react";
-import TransitionLink from "./transitions/TransitionLink";
-import Image from "next/image";
+import { IconBrandLinkedin, IconBrandX, IconMail } from "@tabler/icons-react";
+import Link from "next/link";
+import { externalLinkProps } from "./externalLink";
+import FooterHill from "./footer/FooterHill";
+
+const links = [
+  { label: "Email", href: "mailto:yo@roml3n.xyz", Icon: IconMail },
+  { label: "LinkedIn", href: "https://linkedin.com/in/roml3n", Icon: IconBrandLinkedin },
+  { label: "x", href: "https://x.com/roml3n", Icon: IconBrandX },
+];
 
 const Footer = () => {
   return (
-    <footer className="relative flex w-screen place-self-center justify-center overflow-hidden bg-transparent py-8 md:py-16">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_220%_45%_at_50%_100%,rgb(0_0_255/0.12)_0%,rgb(0_0_255/0)_72%)]"
-      />
-      <div className="relative z-10 flex w-[90%] max-w-7xl flex-col md:w-[80%]">
-        {/* Logo and Links  */}
-        <div className="z-20 flex items-start md:items-center justify-between gap-4 col-span-4 md:col-span-8 lg:col-span-12">
-          {/* Logo  */}
-          <TransitionLink
-            href="/"
-            className="h6 group font-medium hover:underline"
-          >
-            <div className="h-6 w-auto flex">
-              <span
-                aria-hidden="true"
-                className="block h-6 w-[73px] bg-fullgrey transition-colors duration-300 ease-in-out group-hover:bg-mainblue"
-                style={{
-                  WebkitMaskImage: "url('/images/roml3n-logo.svg')",
-                  WebkitMaskRepeat: "no-repeat",
-                  WebkitMaskPosition: "center",
-                  WebkitMaskSize: "contain",
-                  maskImage: "url('/images/roml3n-logo.svg')",
-                  maskRepeat: "no-repeat",
-                  maskPosition: "center",
-                  maskSize: "contain",
-                }}
-              />
-              <span className="sr-only">roml3n logo</span>
-            </div>
-          </TransitionLink>
+    <footer
+      className={
+        // Full bleed out of <main>; a pale sky glow rising behind the hill.
+        // The hill strip grows with the page width ((100vw + 363px) / 11.78
+        // tall), so the footer grows with it: the links' band on top, then
+        // the whole hill below, never the hill climbing over the links.
+        "relative isolate ml-[calc(50%-50vw)] mt-12 flex w-screen flex-col items-center overflow-x-clip md:mt-16 lg:mt-20 " +
+        "bg-[radial-gradient(92.96%_49.75%_at_50%_100%,#B3E2EF_0%,rgba(255,255,255,0)_79.81%)] " +
+        "h-[max(223px,calc(140px_+_(100vw_+_363px)_/_11.78))] py-6 " +
+        "md:h-[max(194px,calc(80px_+_(100vw_+_363px)_/_11.78))] " +
+        "lg:h-[max(249px,calc(116px_+_(100vw_+_363px)_/_11.78))] lg:pb-12 lg:pt-16"
+      }
+    >
+      <FooterHill />
 
-          {/* Links */}
-          <div className="flex flex-col md:flex-row items-start gap-2 md:gap-8 lg:gap-16">
-            <TransitionLink
-              href="mailto:yo@roml3n.xyz"
-              className="h5 font-medium hover:text-mainblue transition-all duration-300"
-            >
-              Email{" "}
-            </TransitionLink>
-            <TransitionLink
-              href="https://linkedin.com/in/roml3n"
-              className="h5 font-medium hover:text-mainblue transition-all duration-300"
-            >
-              LinkedIn
-            </TransitionLink>
-            <TransitionLink
-              href="https://x.com/roml3n"
-              className="h5 font-medium hover:text-mainblue transition-all duration-300"
-            >
-              X/Twitter
-            </TransitionLink>
-          </div>
-        </div>
-
-        {/* Image  */}
-        <div className="relative flex w-[90%] md:w-[60%] lg:w-1/2 h-auto items-center justify-center place-self-center -mt-12 md:-mt-6 lg:-mt-10">
-          <Image
-            src="/images/footer-img.webp"
-            alt="watercolored image of roman sat in a chair listening to music"
-            width={2400}
-            height={2400}
-            // Rendered width: 90% / 60% / 50% of <main> (90% / 80% of the
-            // viewport, capped at 1280px). Without this the browser fetched
-            // the 3840px variant on every page.
-            sizes="(min-width: 1600px) 640px, (min-width: 1024px) 40vw, (min-width: 768px) 48vw, 81vw"
-            className="pointer-events-none w-full h-auto object-contain"
+      {/* Same column as the page content in <main>. */}
+      <div className="relative z-10 flex w-[90%] max-w-7xl items-start justify-between md:w-[80%] md:items-center lg:items-start">
+        {/* Logo */}
+        <Link href="/" className="group flex h-6 w-[73px]">
+          <span
+            aria-hidden="true"
+            className="block h-6 w-[73px] bg-fullgrey transition-colors duration-300 ease-in-out group-hover:bg-mainblue"
+            style={{
+              WebkitMaskImage: "url('/images/roml3n-logo.svg')",
+              WebkitMaskRepeat: "no-repeat",
+              WebkitMaskPosition: "center",
+              WebkitMaskSize: "contain",
+              maskImage: "url('/images/roml3n-logo.svg')",
+              maskRepeat: "no-repeat",
+              maskPosition: "center",
+              maskSize: "contain",
+            }}
           />
+          <span className="sr-only">roml3n home</span>
+        </Link>
+
+        {/* Links: stacked on phones, a row from tablet up */}
+        <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-3">
+          {links.map(({ label, href, Icon }) => (
+            <Link
+              key={label}
+              href={href}
+              {...externalLinkProps(href)}
+              className="group flex items-center gap-2 font-montreal text-lg font-medium leading-[22px] text-fullgrey transition-colors duration-200 ease-out hover:text-mainblue"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#DFDFDF] transition-colors duration-200 ease-out group-hover:bg-mainblue/10">
+                <Icon size={20} stroke={1.5} aria-hidden="true" />
+              </span>
+              {label}
+            </Link>
+          ))}
         </div>
       </div>
     </footer>

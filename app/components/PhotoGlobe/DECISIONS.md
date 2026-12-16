@@ -340,3 +340,123 @@ Camera distance is 770px for a 315px sphere radius.
 Reason:
 The proportional reduction keeps the same front-to-rear foreshortening while
 giving the packed globe more space in the page layout.
+
+---
+
+The lightbox shows one holographic photo card instead of the two-card
+photo/note stack. The card tilts up to 9deg toward the pointer (hover),
+a touch drag, or device tilt (phones only, `(hover: none)`; iOS asks for
+motion permission on the first tap). A tap or click flips it on the Y axis
+to the note on its back. Each tap adds ±180deg in the direction it was
+tapped, so the card keeps turning instead of unwinding. Horizontal swipes
+and arrow keys still change photos, and the card always starts and closes
+photo side up. This replaces the two-track slide and the note-spread
+intro: the slide now uses one track, and the `lightboxNoteSpread` and
+`postcardStack` tunables are gone. Everything new is tuned in `holoCard`.
+
+Tilt, glare and foil are framer-motion values (springs into CSS transforms
+and gradient templates), so tilting never re-renders React. The front
+stacks a faint clear-coat sheen, a narrow rainbow foil band (multiply so it
+tints the white border, screen so it lights the photo without crushing
+shadows) and a soft-light glare that follows the light. The back is matte
+paper whose only shiny element is a perforated holo stamp.
+
+Reason:
+Matches the holographic-ticket reference: a single physical object that
+catches light as it moves, with the note as the back of the print rather
+than a second card. Tilt is disabled while the overlay's flat fly-image is
+on screen (intro and close) so the two layers stay aligned.
+
+---
+
+The holo print is a 3-unit-thick slab (first 6, thinned on review), not a plane. The front and back sit
+±1.5 units on Z, and four paper-core strips stand between them, so the edge
+shows mid-flip and at a tilt. Tilt max is now 12deg so the edge reads.
+Lighting is one fixed key light (up-left, toward the viewer): each face gets
+Lambert shading from its tilted normal. The glossy front adds a specular
+hotspot placed where the gloss mirrors that light to the eye (half-vector
+minus normal), brightening as they align, plus a soft room-reflection
+sweep. The matte back gets diffuse light and a dull broad sheen only. The
+cast shadow sits outside the 3D stack, narrowing edge-on and spreading as
+the card lifts mid-flip.
+
+Age is generated per photo id (seeded): a clip-path outline with nibbled
+corners and 0–2 shallow chips per edge (mirrored on the back), 1–2 creases
+that crack white on the gloss and dent on the matte, and warm grime plus a
+light-side rim at the edges. Small cards (mobile) boost the caption and the
+frame by the same sqrt falloff, and the card grows to fit
+(`cardHeightFor`). The overlay sizes the card with the same function, so
+the caption no longer spills past the bottom edge.
+
+Reason:
+The print should read as a physical object under one light: thickness from
+real geometry, gloss vs matte from specular vs diffuse only, and wear that
+stays the same between visits instead of randomizing on each render.
+
+---
+
+Desktop shows the lightbox card at 1.2x its design size
+(`DESKTOP_CARD_SCALE`), still capped by the viewport height. The print has
+8-unit rounded corners (4 at first) (each worn to a slightly different radius) and the
+photo window has 2-unit corners. Wear is more legible: chips are deeper and
+show a darker fibre lip, and each crease gets a splintered hairline branch.
+
+Reason:
+At design size the card felt small on large screens, and the first wear
+pass was too faint to read as an old print at normal viewing distance.
+
+---
+
+The note is written in Nothing You Could Do (a loose ballpoint hand) in
+blue ink along the bottom of the back (above the card padding) on a slight
+slant, with the signature below it to the right; the dashed address line was
+dropped to make room. Each line is two stacked copies: a
+transparent "groove" whose text-shadows read as a pen impression (dark upper
+-left wall, lit lower-right lip), and the ink, multiplied into the paper and
+masked with noise so flecks of paper show where the ink skipped. The holo
+stamp is 80x96 (a multiple of the 8px perforation grid), shown at 1.95x
+(1.5x, then 1.3x on top) scaled from its top-right corner so it stays tucked
+in the corner. It is dressed as a real stamp stuck on the back: tilted 3deg
+with a tight contact shadow, faded foil inside a printed frame, a hairline
+crease, a dog-eared bottom-left corner (folded flap showing the plain paper
+back, with its own shadow), and a wavy-line circular postmark with the place
+and the photo's date, in multiplied ink that skips like the note. The card has no
+visible focus ring, at the owner's request.
+
+Reason:
+The back should feel like someone scribbled on a real print with a
+ballpoint, not like set type.
+
+---
+
+The cast shadow is a solid black shape with a CSS blur filter, not a
+box-shadow. box-shadow never paints inside its own box, so once the tilted
+card stopped covering that box it showed as a lighter rectangle. The
+paper-edge strips stop short of the rounded corners so their square ends
+don't poke out mid-flip.
+
+---
+
+On phones (< 640px) the card is 1.2x the old 55px-per-side margin width
+(`MOBILE_CARD_SCALE`), still capped by the 0.8 x CARD_W and viewport-height
+limits. The side arrows are hidden on mobile, so the tighter margin is free.
+
+---
+
+Decision: The paper edge follows the worn outline, chips included.
+
+The card's thickness used to be four straight strips along the original
+rectangle, and each face had a 1px inset highlight on that rectangle too. So
+next to a chip you could see the old straight edge lit up above or below it,
+and the chip itself read as a flat 2D cut-out. Now the outline polygon that
+clips the faces is split into runs, and each run gets its own 3px wall of
+paper core plus a bevelled lip on each face. Every run is lit from its real
+3D normal (the card's tilt and flip applied, the same key light as the
+faces), so a chip's angled walls catch a glint as they turn toward the light
+and fall into shade as they turn away. Chips show rough, slightly darker
+paper core where the coating broke away; the rounded corners get walls now
+as well.
+
+Reason:
+Real chipped paper catches light inside the chip, not along the edge that
+used to be there.
