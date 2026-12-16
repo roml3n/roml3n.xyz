@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { useReducedMotion } from "framer-motion";
+import { playSound, preloadSounds } from "@/app/components/sound/uiSound";
 
 export interface GlobeRotation {
   x: number;
@@ -33,6 +34,12 @@ const SETTLE_THRESHOLD = 0.1;
 const IDLE_RESUME_BLEND = 0.04;
 
 const CLICK_SUPPRESS_DISTANCE = 4;
+// How far the pointer must travel before a press counts as a grab and the
+// globe starts ticking. A little past the click threshold, so taps stay silent.
+const GRAB_SOUND_DISTANCE = 10;
+// Degrees of turn per tick, like detents on a click wheel. Fast drags and
+// flings tick quickly (a "trrrr"); the sound's own gap caps the rate.
+const TICK_DEGREES = 5;
 
 const FOCUS_STOP_THRESHOLD = 0.05;
 
@@ -81,7 +88,14 @@ export function useGlobeRotation(
     moved: 0,
     momentumX: 0,
     momentumY: 0,
+    /** This press has moved far enough to count as a drag. */
+    grabbed: false,
   });
+
+  // Ticks run while the visitor turns the globe and through the fling that
+  // follows; never during the idle spin.
+  const ticking = useRef(false);
+  const tickTravel = useRef(0);
 
   const rest = useRef({
     pending: false,
@@ -109,6 +123,8 @@ export function useGlobeRotation(
       return;
     }
 
+    preloadSounds("tick");
+
     const onMove = (event: PointerEvent) => {
       if (!drag.current.active) {
         return;
@@ -120,6 +136,12 @@ export function useGlobeRotation(
       drag.current.lastX = event.clientX;
       drag.current.lastY = event.clientY;
       drag.current.moved += Math.abs(deltaX) + Math.abs(deltaY);
+
+      if (!drag.current.grabbed && drag.current.moved > GRAB_SOUND_DISTANCE) {
+        drag.current.grabbed = true;
+        ticking.current = true;
+        tickTravel.current = 0;
+      }
 
       const t = tuningRef.current;
       const spinY = -deltaX * t.dragSensitivity;
@@ -146,6 +168,7 @@ export function useGlobeRotation(
       drag.current.lastX = event.clientX;
       drag.current.lastY = event.clientY;
       drag.current.moved = 0;
+      drag.current.grabbed = false;
       drag.current.momentumX = 0;
       drag.current.momentumY = 0;
       velocity.current.y = 0;
@@ -159,6 +182,8 @@ export function useGlobeRotation(
       }
 
       drag.current.active = false;
+
+      drag.current.grabbed = false;
 
       const gapY = Math.abs(target.current.y - rotation.current.y);
       const budgetY = Math.max(0, MAX_FLING_TRAVEL - gapY);
@@ -216,6 +241,8 @@ export function useGlobeRotation(
     }
 
     const animate = () => {
+      const beforeX = rotation.current.x;
+      const beforeTurnY = rotation.current.y;
       const mode = modeRef.current;
       const t = tuningRef.current;
       const idleX = t.idleTiltX;
@@ -308,12 +335,14 @@ export function useGlobeRotation(
           drag.current.momentumX = 0;
           drag.current.momentumY = 0;
           velocity.current.y = 0;
+          ticking.current = false;
 
           target.current.x = rotation.current.x;
           target.current.y = rotation.current.y;
         } else {
           drag.current.momentumX = 0;
           drag.current.momentumY = 0;
+          ticking.current = false;
 
           const idleTarget = t.idleSpeed * speedScale;
 
@@ -325,6 +354,19 @@ export function useGlobeRotation(
 
           target.current.x = rotation.current.x;
           target.current.y = rotation.current.y;
+        }
+      }
+
+      if (ticking.current) {
+        tickTravel.current +=
+          Math.abs(rotation.current.y - beforeTurnY) +
+          Math.abs(rotation.current.x - beforeX);
+
+        // At most one tick a frame; drop the backlog so a hard fling
+        // doesn't keep ticking after the globe has slowed.
+        if (tickTravel.current >= TICK_DEGREES) {
+          tickTravel.current %= TICK_DEGREES;
+          playSound("tick");
         }
       }
 

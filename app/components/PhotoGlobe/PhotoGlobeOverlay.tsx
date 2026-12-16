@@ -670,7 +670,7 @@ export function PhotoGlobeOverlay({
       {showFlyImage ? (
         <motion.div
           aria-hidden
-          className="pointer-events-none fixed z-20 overflow-hidden rounded-[2px] border border-black/10"
+          className="pointer-events-none fixed z-20 overflow-hidden rounded-[6px] border border-black/10 [corner-shape:squircle]"
           initial={false}
           animate={{
             ...imageTarget,
@@ -703,7 +703,8 @@ export function PhotoGlobeOverlay({
             width: flyLayerRect.width,
             willChange: "transform, opacity",
             boxShadow: "3.6px 10.8px 36px rgba(0,0,0,0.08)",
-            borderRadius: 1,
+            // Matches the sphere cards, so the photo keeps its corners as it flies.
+            borderRadius: 6,
           }}
         >
           <Image

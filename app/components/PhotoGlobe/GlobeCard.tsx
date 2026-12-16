@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import Image from "next/image";
+import { playSound } from "@/app/components/sound/uiSound";
 
 export interface GlobeCardElements {
   button: HTMLButtonElement;
@@ -60,6 +61,7 @@ export const GlobeCard = memo(function GlobeCard({
       tabIndex={initialTabbable ? 0 : -1}
       onClick={(event) => {
         if (event.currentTarget.hasAttribute("data-clickable")) {
+          playSound("open");
           onSelect(id);
         }
       }}
@@ -85,13 +87,14 @@ export const GlobeCard = memo(function GlobeCard({
           return () => register(id, null);
         }}
         suppressHydrationWarning
-        className="globe-card-face relative h-[72px] w-[54px] overflow-hidden rounded-[1px] border border-black/10"
+        className="globe-card-face relative h-[72px] w-[54px] overflow-hidden rounded-[6px] border border-black/10 [corner-shape:squircle]"
         style={{
-          borderRadius: 1,
+          // Just enough rounding to read at this size without going soft.
+          borderRadius: 6,
           boxShadow: initialShadow,
         }}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-[1px]">
+        <div className="relative h-full w-full overflow-hidden rounded-[5px] [corner-shape:squircle]">
           <Image
             src={imageSrc}
             alt={imageAlt}

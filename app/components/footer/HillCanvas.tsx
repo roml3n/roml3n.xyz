@@ -11,6 +11,7 @@ import {
   displaceGround,
 } from "../tv404/landscape";
 import { HEADROOM } from "./hillFrame";
+import { setRustle } from "@/app/components/sound/uiSound";
 
 /*
  * The 404 page's hill, on its own: no sky, no TV, no visitors. Just the
@@ -115,7 +116,13 @@ function Hill({ still, touch, onOver }: { still: boolean; touch: Touch; onOver: 
     u.uPointer.value.copy(hand.at);
     u.uPush.value = hand.push;
     u.uStir.value.copy(hand.stir);
+
+    // Rustle with the stroke: louder the faster the pointer moves through.
+    const speed = touch.over ? hand.stir.length() / 1.2 : 0;
+    setRustle(speed < 0.05 ? 0 : speed ** 1.4);
   });
+
+  useEffect(() => () => setRustle(0), []);
 
   const move = (event: ThreeEvent<PointerEvent>) => {
     touch.target.copy(event.point);
