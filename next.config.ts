@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
     // first time, then cached.
     formats: ["image/avif", "image/webp"],
   },
+  // The two Waya case studies were merged into one; Tucheze was retired.
+  async redirects() {
+    return [
+      { source: "/work/waya-ssn", destination: "/work/waya", permanent: true },
+      { source: "/work/waya-business", destination: "/work/waya", permanent: true },
+      { source: "/work/tucheze", destination: "/work", permanent: true },
+    ];
+  },
   // Static case study prototypes live in public/prototypes; serve their index pages.
   async rewrites() {
     return [{ source: "/prototypes/pawa", destination: "/prototypes/pawa/index.html" }];

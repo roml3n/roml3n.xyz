@@ -10,25 +10,18 @@ type MoreProjectsSectionProps = {
 };
 
 const MoreProjectsSection = ({ currentHref }: MoreProjectsSectionProps) => {
-  if (workProjects.length < 2) return null;
+  // The first two other projects, in list order, so featured work leads.
+  const nextProjects = workProjects
+    .filter((project) => project.href !== currentHref)
+    .slice(0, 2);
 
-  const currentIndex = workProjects.findIndex(
-    (project) => project.href === currentHref,
-  );
-
-  const nextProjects =
-    currentIndex === -1
-      ? workProjects.slice(0, 2)
-      : [1, 2].map(
-          (offset) =>
-            workProjects[(currentIndex + offset) % workProjects.length],
-        );
+  if (nextProjects.length === 0) return null;
 
   return (
-    <section className="col-span-4 md:col-span-8 lg:col-span-12 w-full pt-10 md:pt-12 border-t-2 border-midgrey/70 grid grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-x-4 md:gap-x-6 gap-y-8 md:gap-y-10">
-      <div className="col-span-4 md:col-span-8 lg:col-span-12 flex flex-col gap-1">
-        <h2 className="page-heading opacity-60">More projects</h2>
-      </div>
+    <section className="col-span-4 md:col-span-8 lg:col-span-12 w-full py-6 md:py-10 grid grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-x-4 md:gap-x-6 gap-y-7 md:gap-y-6">
+      <h2 className="col-span-4 md:col-span-8 lg:col-span-12 font-montreal text-2xl font-medium leading-[1.2] text-darkgrey opacity-60 md:text-[2rem]">
+        More projects
+      </h2>
 
       {nextProjects.map((project) => (
         <Link
