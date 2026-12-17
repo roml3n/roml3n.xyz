@@ -29,6 +29,11 @@ export interface TvStore {
   powerOnAt: number | null;
   /** A passing UFO scrambling the reception, 0–1. */
   interference: number;
+  /**
+   * Where the caption and button end, in CSS px from the top of the scene.
+   * On portrait screens the camera keeps every antenna tip below it.
+   */
+  clearTop: number;
 }
 
 export function createTvStore(reducedMotion: boolean): TvStore {
@@ -49,5 +54,6 @@ export function createTvStore(reducedMotion: boolean): TvStore {
     touched: false,
     powerOnAt: null,
     interference: 0,
+    clearTop: 0,
   };
 }

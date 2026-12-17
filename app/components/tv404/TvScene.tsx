@@ -124,6 +124,18 @@ const BASE_FOV = 20;
 const FRAME_HALF_WIDTH = 1.75;
 /** On portrait phones, frame tighter so the TV and rods are bigger. */
 const FRAME_HALF_WIDTH_PORTRAIT = 1.15;
+/**
+ * Portrait framing, in world units: from the highest tip a sweet spot can ask
+ * for (rods up to 1.05 long, see rollTargets) down to the antenna base, then
+ * from the base down to the bottom of the set.
+ */
+const TIP_REACH = 1.05;
+const BASE_ABOVE_LOOK = ANTENNA_BASE.y - LOOK_AT.y;
+const TV_BOTTOM_BELOW_LOOK = LOOK_AT.y - TV_BASE;
+/** Gap (px) kept between the button and the highest tip. */
+const TIP_CLEARANCE = 18;
+/** Share of the screen left for grass under the set. */
+const GRASS_BELOW = 0.06;
 const LOCK_HOLD_SECONDS = 0.5;
 const HINT_AFTER_SECONDS = 30;
 
@@ -1010,20 +1022,33 @@ function CameraRig({ store }: { store: TvStore }) {
     // A long lens from far down the slope, like the reference: it flattens
     // the hill and keeps foreground grass small. Narrow screens widen the
     // lens just enough to keep both antenna tips in frame.
-    const fov = Math.max(
-      BASE_FOV,
-      (2 *
-        Math.atan(
-          (aspect < 0.8 ? FRAME_HALF_WIDTH_PORTRAIT : FRAME_HALF_WIDTH) /
-            (CAMERA_DISTANCE * aspect),
-        ) *
-        180) /
-        Math.PI,
-    );
+    const portrait = aspect < 0.8;
+    let halfWidth = portrait ? FRAME_HALF_WIDTH_PORTRAIT : FRAME_HALF_WIDTH;
 
     // Slide the frame up so the TV sits low, leaving open sky above it for
     // the caption and buttons.
-    const lift = Math.round(size.height * (aspect < 0.8 ? -0.11 : -0.19));
+    let lift = Math.round(size.height * (portrait ? -0.11 : -0.19));
+
+    // On a phone the caption and button take a fixed height while the scene
+    // scales with the screen, so on short screens the antennas ended up
+    // behind the button. Keep every tip a sweet spot can need below it:
+    // lower the set if there's room, and on short screens also pull back a
+    // little so the whole set still fits above the bottom edge.
+    if (portrait && store.clearTop > 0) {
+      const top = store.clearTop + TIP_CLEARANCE;
+      const room = size.height * (1 - GRASS_BELOW) - top;
+      const span = TIP_REACH + BASE_ABOVE_LOOK + TV_BOTTOM_BELOW_LOOK;
+      // Pixels per world unit at the TV: as framed by width, or smaller.
+      const scale = Math.min(size.width / 2 / FRAME_HALF_WIDTH_PORTRAIT, room / span);
+      halfWidth = size.width / 2 / scale;
+      const lookY = top + (TIP_REACH + BASE_ABOVE_LOOK) * scale;
+      lift = Math.min(lift, Math.round(size.height / 2 - lookY));
+    }
+
+    const fov = Math.max(
+      BASE_FOV,
+      (2 * Math.atan(halfWidth / (CAMERA_DISTANCE * aspect)) * 180) / Math.PI,
+    );
     const view = perspective.view;
     const currentLift = view && view.enabled ? view.offsetY : 0;
     if (
