@@ -208,13 +208,13 @@ export default function NotFoundTv() {
 
       <div
         ref={heading}
-        className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-6 px-6 pt-24 text-center text-fullwhite md:gap-10 md:pt-36"
+        className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-6 px-6 pt-24 text-center text-fullwhite md:gap-10 md:pt-36 lg:gap-6 lg:pt-24"
       >
-        <div className="flex flex-col items-center gap-3 md:gap-4">
+        <div className="flex flex-col items-center gap-3 md:gap-4 lg:gap-2">
           <h1
             // Outlined: a 1px white stroke over a 10% white fill, so the sky
             // shows through the digits.
-            className={`${pixelify.className} text-[92px] font-semibold leading-[0.9] text-white/10 [-webkit-text-stroke:1px_#ffffff] md:text-[128px]`}
+            className={`${pixelify.className} text-[92px] font-semibold leading-[0.9] text-white/10 [-webkit-text-stroke:1px_#ffffff] md:text-[128px] lg:text-[192px] lg:leading-[0.8] lg:[-webkit-text-stroke:1.5px_#ffffff]`}
           >
             404
           </h1>

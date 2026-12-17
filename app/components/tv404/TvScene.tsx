@@ -130,6 +130,12 @@ const FRAME_HALF_WIDTH_PORTRAIT = 1.15;
  * from the base down to the bottom of the set.
  */
 const TIP_REACH = 1.05;
+/**
+ * On desktop, clear the resting tips with some headroom rather than every
+ * sweet spot: reaching all of them shrank the set badly on short laptop
+ * screens, and a mouse can still find a tip that grazes the button.
+ */
+const TIP_REACH_DESKTOP = 0.8;
 const BASE_ABOVE_LOOK = ANTENNA_BASE.y - LOOK_AT.y;
 const TV_BOTTOM_BELOW_LOOK = LOOK_AT.y - TV_BASE;
 /** Gap (px) kept between the button and the highest tip. */
@@ -1023,32 +1029,37 @@ function CameraRig({ store }: { store: TvStore }) {
     // the hill and keeps foreground grass small. Narrow screens widen the
     // lens just enough to keep both antenna tips in frame.
     const portrait = aspect < 0.8;
-    let halfWidth = portrait ? FRAME_HALF_WIDTH_PORTRAIT : FRAME_HALF_WIDTH;
+    const halfWidth = portrait ? FRAME_HALF_WIDTH_PORTRAIT : FRAME_HALF_WIDTH;
+    let fov = Math.max(
+      BASE_FOV,
+      (2 * Math.atan(halfWidth / (CAMERA_DISTANCE * aspect)) * 180) / Math.PI,
+    );
 
     // Slide the frame up so the TV sits low, leaving open sky above it for
     // the caption and buttons.
     let lift = Math.round(size.height * (portrait ? -0.11 : -0.19));
 
-    // On a phone the caption and button take a fixed height while the scene
-    // scales with the screen, so on short screens the antennas ended up
-    // behind the button. Keep every tip a sweet spot can need below it:
-    // lower the set if there's room, and on short screens also pull back a
-    // little so the whole set still fits above the bottom edge.
-    if (portrait && store.clearTop > 0) {
+    // The caption and button take a fixed height while the scene scales with
+    // the screen, so on shorter screens the antennas ended up behind the
+    // button. Keep the tips below it: lower the set if there's room, and if
+    // not, also pull back a little so the whole set still fits above the
+    // bottom edge.
+    if (store.clearTop > 0) {
+      const reach = portrait ? TIP_REACH : TIP_REACH_DESKTOP;
       const top = store.clearTop + TIP_CLEARANCE;
       const room = size.height * (1 - GRASS_BELOW) - top;
-      const span = TIP_REACH + BASE_ABOVE_LOOK + TV_BOTTOM_BELOW_LOOK;
-      // Pixels per world unit at the TV: as framed by width, or smaller.
-      const scale = Math.min(size.width / 2 / FRAME_HALF_WIDTH_PORTRAIT, room / span);
-      halfWidth = size.width / 2 / scale;
-      const lookY = top + (TIP_REACH + BASE_ABOVE_LOOK) * scale;
+      const span = reach + BASE_ABOVE_LOOK + TV_BOTTOM_BELOW_LOOK;
+      const toRadians = Math.PI / 180;
+      // Pixels per world unit at the TV.
+      let scale = size.height / (2 * CAMERA_DISTANCE * Math.tan((fov / 2) * toRadians));
+      if (scale > room / span) {
+        scale = room / span;
+        fov = (2 * Math.atan(size.height / (2 * CAMERA_DISTANCE * scale))) / toRadians;
+      }
+      const lookY = top + (reach + BASE_ABOVE_LOOK) * scale;
       lift = Math.min(lift, Math.round(size.height / 2 - lookY));
     }
 
-    const fov = Math.max(
-      BASE_FOV,
-      (2 * Math.atan(halfWidth / (CAMERA_DISTANCE * aspect)) * 180) / Math.PI,
-    );
     const view = perspective.view;
     const currentLift = view && view.enabled ? view.offsetY : 0;
     if (
