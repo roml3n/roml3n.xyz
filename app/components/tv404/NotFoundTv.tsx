@@ -86,6 +86,19 @@ export default function NotFoundTv() {
 
   useEffect(() => () => void (document.body.style.cursor = ""), []);
 
+  // Tell the scene where the caption and button end, so on phones it can
+  // keep the antenna tips out from behind them.
+  const heading = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = heading.current;
+    if (!element) return;
+    const measure = () => (store.clearTop = element.offsetTop + element.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [store]);
+
   // The 404 is a full-screen scene: no site footer under it.
   useEffect(() => {
     document.documentElement.classList.add("tv404-page");
@@ -193,7 +206,10 @@ export default function NotFoundTv() {
         </p>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-8 px-6 pt-32 text-center text-fullwhite md:gap-10 md:pt-36">
+      <div
+        ref={heading}
+        className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-6 px-6 pt-24 text-center text-fullwhite md:gap-10 md:pt-36"
+      >
         <div className="flex flex-col items-center gap-3 md:gap-4">
           <h1
             // Outlined: a 1px white stroke over a 10% white fill, so the sky
