@@ -43,14 +43,26 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://roml3n.com"),
   title: "Roman Lenjo",
   description: "A product designer designing for humans.",
+  // Made on /og-scene (dev only). The GIF loops the TV on the hill; apps
+  // that don't animate previews show its first frame. X never animates
+  // them, so its card gets the sharper PNG still.
   openGraph: {
     images: [
       {
-        url: "https://roml3n.xyz/images/og-image.png",
+        url: "/images/og-image.gif",
+        width: 960,
+        height: 504,
+        type: "image/gif",
+        alt: "Roman is a designer who builds: an old TV on a grassy hill",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [{ url: "/images/og-image.png", width: 1200, height: 630 }],
   },
 };
 

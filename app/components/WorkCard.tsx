@@ -4,10 +4,7 @@ import type { WorkFormat } from "@/app/data/workProjects";
 import Image from "next/image";
 import { useReducedMotion } from "framer-motion";
 import React, { useCallback, useState } from "react";
-import {
-  cursorCompanyProps,
-  cursorLabelProps,
-} from "@/app/components/cursor/cursorProps";
+import { cursorLabelProps } from "@/app/components/cursor/cursorProps";
 
 import { useMouseInput } from "@/app/components/cursor/useMouseInput";
 import CompanyMark from "@/app/components/CompanyMark";
@@ -97,7 +94,7 @@ const WorkCard = ({
         <div className="flex w-full items-center justify-between gap-4 font-montreal text-base font-medium leading-[19px] text-darkgrey">
           <span className="flex min-w-0 items-center gap-2">
             <CompanyMark company={company} />
-            <span className="truncate opacity-60" {...cursorCompanyProps(company)}>
+            <span className="truncate opacity-60">
               {company}
             </span>
           </span>

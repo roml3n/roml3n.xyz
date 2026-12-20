@@ -1353,3 +1353,6 @@ export default function TvScene({ store, onDots, onLock, screenOverlay, onReady 
 }
 
 export const SCREEN_ASPECT = SCREEN_W / SCREEN_H;
+
+/** Pieces the OG image capture page (app/og-scene) reuses. */
+export { Television, createSignalLights, LOOK_AT, CAMERA_DISTANCE, CAMERA_Y, TV_W, TV_D, FRONT_Z };
