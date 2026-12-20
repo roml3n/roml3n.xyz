@@ -1,16 +1,28 @@
 import React from "react";
 import { cursorCompanyProps } from "@/app/components/cursor/cursorProps";
+import { externalLinkProps } from "@/app/components/externalLink";
 
 type CompanyLinkProps = {
   label: string;
+  /** The company's own site. Set, the name is a real link that opens it in a
+   *  new tab instead of showing hover images. */
+  href?: string;
 };
 
-const CompanyLink = ({ label }: CompanyLinkProps) => {
+const companyLinkClass =
+  "shrink-0 whitespace-nowrap font-montreal text-lg font-medium leading-normal text-fullgrey underline decoration-[#ACACFC] decoration-[0.055em] underline-offset-[0.2em] transition-[text-decoration-color,text-decoration-thickness] duration-300 hover:decoration-mainblue hover:decoration-[calc(0.055em+2px)]";
+
+const CompanyLink = ({ label, href }: CompanyLinkProps) => {
+  if (href) {
+    return (
+      <a href={href} {...externalLinkProps(href)} className={companyLinkClass}>
+        {label}
+      </a>
+    );
+  }
+
   return (
-    <span
-      {...cursorCompanyProps(label)}
-      className="shrink-0 whitespace-nowrap font-montreal text-lg font-medium leading-normal text-fullgrey underline decoration-[#ACACFC] decoration-[0.055em] underline-offset-[0.2em] transition-[text-decoration-color,text-decoration-thickness] duration-300 hover:decoration-mainblue hover:decoration-[calc(0.055em+2px)]"
-    >
+    <span {...cursorCompanyProps(label)} className={companyLinkClass}>
       {label}
     </span>
   );
@@ -60,7 +72,10 @@ export const Hero = () => {
                   </span>
                   <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0px_0.5px_2px_0px_rgba(223,155,254,0.16),inset_0px_-15px_12px_0px_rgba(0,27,84,0.13)]" />
                 </span>
-                <CompanyLink label="Value Chain Factory" />
+                <CompanyLink
+                  label="Value Chain Factory"
+                  href="https://valuechainfactory.com/?ref=roml3n"
+                />
               </span>
             </RoleLine>
           </div>

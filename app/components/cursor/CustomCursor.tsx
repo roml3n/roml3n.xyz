@@ -21,6 +21,13 @@ const INTERACTIVE_SELECTOR =
 const DOT_SIZE = 12;
 const LABEL_LEFT = DOT_SIZE / 2 + 8;
 const IMAGE_SIZE = { width: 104, height: 72 };
+
+/** Where each company image sits relative to the first, and its tilt. The
+ *  second overlaps the first by 12px (104 wide, 92 across). */
+const FAN = [
+  { x: 0, y: 0, rotate: -4 },
+  { x: 92, y: 14, rotate: 5 },
+] as const;
 const APPEAR_EASE = [0.16, 1, 0.3, 1] as const;
 const MORPH_DURATION = 0.46;
 
@@ -225,7 +232,10 @@ const CustomCursor = () => {
         {variant.kind === "company"
           ? variant.images.map((src, index) => {
               const imageSet = variant.images.join("|");
-              const rotation = index === 1 ? 6 : 0;
+              // Fanned like two prints dealt onto a table: the second slides
+              // out to the right and tilts the other way, so both show.
+              const fan = FAN[index] ?? FAN[FAN.length - 1];
+              const rotation = variant.images.length > 1 ? fan.rotate : 0;
 
               return (
                 <motion.img
@@ -237,14 +247,14 @@ const CustomCursor = () => {
                   draggable={false}
                   className="pointer-events-none absolute max-w-none rounded-md object-cover shadow-[0_10px_24px_rgba(15,23,42,0.16)]"
                   style={{
-                    left: 8 + index * 4,
-                    top: 8 + index * 4,
+                    left: 8 + fan.x,
+                    top: 8 + fan.y,
                     width: IMAGE_SIZE.width,
                     height: IMAGE_SIZE.height,
                     maxWidth: "none",
                     zIndex: variant.images.length - index,
-                    originX: 0,
-                    originY: 0,
+                    originX: 0.5,
+                    originY: 0.5,
                   }}
                   initial={
                     reduceMotion
@@ -263,6 +273,7 @@ const CustomCursor = () => {
                   }
                   transition={{
                     duration: reduceMotion ? 0 : 0.18,
+                    delay: reduceMotion ? 0 : index * 0.04,
                     ease: APPEAR_EASE,
                   }}
                 />
