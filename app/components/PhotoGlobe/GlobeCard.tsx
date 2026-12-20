@@ -3,6 +3,8 @@
 import { memo } from "react";
 import Image from "next/image";
 import { playSound } from "@/app/components/sound/uiSound";
+import type { PhotoOrientation } from "@/app/data/photos";
+import { globeFaceSize } from "./photoGeometry";
 
 export interface GlobeCardElements {
   button: HTMLButtonElement;
@@ -13,6 +15,8 @@ interface GlobeCardProps {
   id: string;
   imageAlt: string;
   imageSrc: string;
+  /** Landscape photos get a card on its side. */
+  orientation?: PhotoOrientation;
   /** Pose for the server render and first paint; the globe's animation loop
    *  owns `transform`, `box-shadow`, clickability and tab order after that. */
   initialTransform: string;
@@ -36,6 +40,7 @@ export const GlobeCard = memo(function GlobeCard({
   id,
   imageAlt,
   imageSrc,
+  orientation = "portrait",
   initialTransform,
   initialShadow,
   initialClickable,
@@ -87,8 +92,9 @@ export const GlobeCard = memo(function GlobeCard({
           return () => register(id, null);
         }}
         suppressHydrationWarning
-        className="globe-card-face relative h-[72px] w-[54px] overflow-hidden rounded-[6px] border border-black/10 [corner-shape:squircle]"
+        className="globe-card-face relative overflow-hidden rounded-[6px] border border-black/10 [corner-shape:squircle]"
         style={{
+          ...globeFaceSize(orientation),
           // Just enough rounding to read at this size without going soft.
           borderRadius: 6,
           boxShadow: initialShadow,
@@ -101,7 +107,7 @@ export const GlobeCard = memo(function GlobeCard({
             fill
             draggable={false}
             className="pointer-events-none select-none object-cover"
-            sizes="54px"
+            sizes={`${globeFaceSize(orientation).width}px`}
             loading={eager ? "eager" : "lazy"}
             fetchPriority={eager ? "high" : "auto"}
           />
