@@ -16,7 +16,7 @@ import { externalLinkProps } from "./externalLink";
 
 const base =
   "group/button relative isolate inline-flex w-fit shrink-0 items-center justify-center rounded-full " +
-  "whitespace-nowrap font-montreal font-medium leading-normal tracking-[-0.006em] [font-feature-settings:'calt'_0,'liga'_0] " +
+  "whitespace-nowrap font-montreal font-medium leading-normal tracking-[-0.006em] [font-feature-settings:'calt'_0,'liga'_0,'ss01'] " +
   "transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mainblue/40 focus-visible:ring-offset-2";
 

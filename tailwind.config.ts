@@ -27,7 +27,12 @@ const config = {
     },
     extend: {
       fontFamily: {
-        montreal: ["var(--font-pp-neue-montreal)", "sans-serif"],
+        // ss01: Montreal's single-story a. Set with the family (not on the
+        // page) because Season has an unrelated ss01 of its own.
+        montreal: [
+          ["var(--font-pp-neue-montreal)", "sans-serif"],
+          { fontFeatureSettings: '"ss01"' },
+        ],
         season: ["var(--font-season-mix)", "serif"],
       },
 
