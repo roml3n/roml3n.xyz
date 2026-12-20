@@ -8,7 +8,7 @@ type Stat = { value: string; label: string };
 
 const WayaStats = ({ stats }: { stats: Stat[] }) => (
   <dl
-    className="mx-auto grid w-full max-w-[1000px] grid-cols-1 gap-8 rounded-2xl bg-[#DCEBF2] px-6 py-10 sm:grid-cols-3 sm:gap-4 md:rounded-3xl md:py-9"
+    className="grid w-full grid-cols-1 gap-8 rounded-2xl bg-[#DCEBF2] px-6 py-10 sm:grid-cols-3 sm:gap-4 md:rounded-3xl md:py-9"
     style={{
       boxShadow:
         "inset 0 2px 24px 0 rgba(0,0,0,0.14), inset 0 0 74px 0 #ffffff",

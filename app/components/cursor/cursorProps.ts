@@ -1,5 +1,6 @@
 export const CURSOR_LABELS = [
   "view case study",
+  "view showcase",
   "view overview",
   "coming soon",
   "Touch grass ;-)",
@@ -14,7 +15,7 @@ export const companyCursorImages: Record<string, readonly string[]> = {
     "/images/work/pawa-website/pawa-hero.webp",
     "/images/work/bigstore/bigstore-hero-red.webp",
   ],
-  PawaIT: [
+  "Pawa IT": [
     "/images/work/pawa-website/pawa-hero.webp",
     "/images/work/bigstore/bigstore-hero-red.webp",
   ],

@@ -8,6 +8,12 @@ import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
  *              and the bar sits over the faded end.
  * end          the body is the full story, and the bar follows it.
  *
+ * From tablet up a finished body is narrower than the images in it: text
+ * runs at 1120/1300 of the image rows (min(90vw, 1300px)), as in the spec,
+ * so every image row sits a little wider than the words around it. A
+ * coming-soon teaser has no images, so it keeps the page's full column and
+ * lines up with the header and More projects.
+ *
  * `media` (e.g. a CaseGallery) follows the text blocks, 48px below them.
  * Longer stories can instead be told in CaseChapters, each with its own images.
  */
@@ -57,7 +63,7 @@ const CaseBody = ({
 }) => {
   if (status === "end") {
     return (
-      <div className="flex w-full flex-col gap-16 pt-6 md:pt-16">
+      <div className="mx-auto flex w-full flex-col gap-16 pt-6 md:max-w-[var(--case-text)] md:pt-16">
         <div className="flex flex-col gap-12">
           <div className="flex flex-col gap-8">{children}</div>
           {media}

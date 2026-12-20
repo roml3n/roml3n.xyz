@@ -43,7 +43,7 @@ const Waya = () => {
       <ScreenLightbox boxes={ALL_BOXES}>
         <CaseBody status="end">
           <div className="flex flex-col gap-12 md:gap-[72px]">
-            <div className="flex flex-col gap-8 md:pb-12">
+            <div className="flex flex-col gap-8 border-b border-midgrey pb-12">
               <CaseTextBlock label="Overview">
                 <p>
                   For many immigrants, arriving in the U.S. means starting over:
@@ -225,7 +225,7 @@ const Waya = () => {
               </p>
             </CaseSection>
 
-            <section className="flex flex-col gap-8 md:pt-12">
+            <section className="flex flex-col gap-8 border-t border-midgrey pt-12">
               <p className="font-montreal text-lg leading-[22px] text-darkgrey">
                 What I took from Waya: I love owning something that matters this
                 much to the people using it, staying close to them, and building

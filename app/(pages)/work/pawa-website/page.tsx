@@ -61,8 +61,8 @@ const PawaWebsite = () => {
             <span className="md:block">Repositioning Pawa IT</span> for the AI era
           </>
         }
-        company="PawaIT"
-        companyMark={<CompanyMark company="PawaIT" />}
+        company="Pawa IT"
+        companyMark={<CompanyMark company="Pawa IT" />}
         period="August 2024"
         background={HERO_BACKGROUND}
         tone="on-light"

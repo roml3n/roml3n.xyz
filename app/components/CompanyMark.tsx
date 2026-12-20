@@ -14,7 +14,7 @@ type MarkSpec = {
 };
 
 const MARKS: Record<string, MarkSpec> = {
-  PawaIT: { background: "#262261", src: "/images/hero/pawa.svg", width: 36, height: 36, glow: 4 },
+  "Pawa IT": { background: "#262261", src: "/images/hero/pawa.svg", width: 36, height: 36, glow: 4 },
   Waya: {
     background: "linear-gradient(-31.36deg,#07B7B1 12.494%,#0BB8E2 88.796%)",
     src: "/images/hero/waya.svg",

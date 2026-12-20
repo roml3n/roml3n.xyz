@@ -103,12 +103,7 @@ const CaseHero = ({
             >
               <span className="flex items-center gap-1.5">
                 {companyMark}
-                <span
-                  className="underline underline-offset-2"
-                  {...cursorCompanyProps(company)}
-                >
-                  {company}
-                </span>
+                <span {...cursorCompanyProps(company)}>{company}</span>
               </span>
               <span className="opacity-60">{period}</span>
             </div>
