@@ -9,21 +9,14 @@ export const CURSOR_LABELS = [
 
 export type CursorLabel = (typeof CURSOR_LABELS)[number];
 
+/** Only the homepage hero's company names show these. Shown at 104×72, so
+ *  every file is a 416×288 thumbnail (under 25KB). Make new ones the same size. */
 export const companyCursorImages: Record<string, readonly string[]> = {
   "Pawa IT Solutions": [
     "/images/hero/pawa-office-hover.webp",
     "/images/hero/pawa-team-hover.webp",
   ],
-  "Pawa IT": [
-    "/images/work/pawa-website/pawa-hero.webp",
-    "/images/work/bigstore/bigstore-hero-red.webp",
-  ],
   "The CB Group, Waya": ["/images/hero/waya-team-hover.webp"],
-  "The CB Group": ["/images/work/bigstore/bigstore-hero-red.webp"],
-  Waya: [
-    "/images/work/waya/waya-hero.webp",
-    "/images/work/waya-business-cover.webp",
-  ],
 };
 
 export const cursorCompanyProps = (company: string) => {

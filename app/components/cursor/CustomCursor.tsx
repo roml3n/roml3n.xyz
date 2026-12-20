@@ -10,6 +10,7 @@ import {
 } from "framer-motion";
 import {
   CURSOR_LABELS,
+  companyCursorImages,
   type CursorLabel,
 } from "@/app/components/cursor/cursorProps";
 import { useMouseInput } from "@/app/components/cursor/useMouseInput";
@@ -120,6 +121,25 @@ const CustomCursor = () => {
     return () => {
       document.documentElement.classList.remove("custom-cursor");
     };
+  }, [enabled]);
+
+  // Fetch the hover thumbnails once the page is idle, so the first hover
+  // shows them straight away. They are tiny (about 75KB all together).
+  useEffect(() => {
+    if (!enabled) return;
+    const warm = () => {
+      for (const src of new Set(Object.values(companyCursorImages).flat())) {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = src;
+      }
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(warm, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(warm, 1500);
+    return () => clearTimeout(id);
   }, [enabled]);
 
   useEffect(() => {

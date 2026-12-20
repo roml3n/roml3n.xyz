@@ -56,6 +56,22 @@ const extractImage = (itemXml: string) => {
   return "";
 };
 
+/** The Notes preview is 365px wide, so 2x is 730. Substack's CDN resizes any
+ *  image it hosts; the feed links the full-size original (often 1–2MB PNGs). */
+const PREVIEW_TRANSFORM = "w_730,c_limit,f_webp,q_auto:good";
+
+const sizedPreview = (url: string) => {
+  if (url.startsWith("https://substackcdn.com/image/fetch/")) {
+    const inner = url.indexOf("/https%3A");
+    if (inner === -1) return url;
+    return `https://substackcdn.com/image/fetch/${PREVIEW_TRANSFORM}${url.slice(inner)}`;
+  }
+  if (url.startsWith("https://substack-post-media.s3.amazonaws.com/")) {
+    return `https://substackcdn.com/image/fetch/${PREVIEW_TRANSFORM}/${encodeURIComponent(url)}`;
+  }
+  return url;
+};
+
 const toMonthYear = (value: string) => {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "";
@@ -89,7 +105,9 @@ export async function getSubstackPosts(substackUrl: string, limit = 20): Promise
     const descriptionHtml = extractTag(itemXml, "description");
     const description = stripHtml(descriptionHtml);
     const pubDate = extractTag(itemXml, "pubDate");
-    const previewImage = decodeXmlEntities(extractImage(itemXml) || DEFAULT_FALLBACK_IMAGE);
+    const previewImage = sizedPreview(
+      decodeXmlEntities(extractImage(itemXml) || DEFAULT_FALLBACK_IMAGE),
+    );
 
     return {
       title: title || "Untitled",

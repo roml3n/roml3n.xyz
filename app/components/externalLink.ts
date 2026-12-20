@@ -1,10 +1,10 @@
-const OWN_HOSTS = ["roml3n.xyz", "www.roml3n.xyz"];
+const OWN_HOSTS = ["roml3n.com", "www.roml3n.com", "roml3n.xyz", "www.roml3n.xyz"];
 
 /** An off-site web link (another domain). mailto: and tel: don't count. */
 export const isExternalHref = (href: string) => {
   if (!/^(https?:)?\/\//i.test(href)) return false;
   try {
-    return !OWN_HOSTS.includes(new URL(href, "https://roml3n.xyz").hostname);
+    return !OWN_HOSTS.includes(new URL(href, "https://roml3n.com").hostname);
   } catch {
     return false;
   }

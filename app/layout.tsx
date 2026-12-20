@@ -43,14 +43,26 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://roml3n.com"),
   title: "Roman Lenjo",
   description: "A product designer designing for humans.",
+  // The GIF loops the TV on the hill; apps that don't animate previews show
+  // its first frame. X never animates them, so its card gets the sharper
+  // PNG still.
   openGraph: {
     images: [
       {
-        url: "https://roml3n.xyz/images/og-image.png",
+        url: "/images/og-image.gif",
+        width: 960,
+        height: 504,
+        type: "image/gif",
+        alt: "Roman is a designer who builds: an old TV on a grassy hill",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [{ url: "/images/og-image.png", width: 1200, height: 630 }],
   },
 };
 
@@ -64,7 +76,7 @@ export default async function RootLayout({
   const writingMenuPosts = await getWritingPosts(20);
 
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${ppNeueMontreal.variable} ${seasonMix.variable} antialiased scroll-smooth`}
       >
@@ -74,6 +86,13 @@ export default async function RootLayout({
             go idle after load (lazyOnload): it was the single biggest source
             of main-thread blocking on mobile, and it drains the queue when
             it arrives. */}
+        {/* Arms the scroll reveals (globals.css, "Scroll reveals") before
+            first paint, so nothing flashes in and then hides. If the page has
+            reveals but none has hooked up within 4s (JavaScript failed or is
+            very slow), it disarms them, so content is never left hidden. */}
+        <Script id="reveal-ready" strategy="beforeInteractive">
+          {`document.documentElement.classList.add('reveal-ready');setTimeout(function(){if(!window.__revealReady&&document.querySelector('[data-reveal]'))document.documentElement.classList.remove('reveal-ready')},4000);`}
+        </Script>
         <Script id="gtag-init" strategy="afterInteractive">
           {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
         </Script>

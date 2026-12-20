@@ -6,6 +6,7 @@ import CaseBody, { CaseTextBlock } from "@/app/(pages)/work/CaseBody";
 import CaseSection, { Accent } from "@/app/(pages)/work/CaseSection";
 import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
 import { ScreenLightbox, ShotRow } from "@/app/(pages)/work/ScreenShowcase";
+import Reveal from "@/app/components/reveal/Reveal";
 import WayaBand from "./WayaBand";
 import WayaStats from "./WayaStats";
 import { ALL_BOXES, ATMS, NO_SSN, REMIT, SEND } from "./screens";
@@ -226,23 +227,25 @@ const Waya = () => {
             </CaseSection>
 
             <section className="flex flex-col gap-8 border-t border-midgrey pt-12">
-              <p className="font-montreal text-lg leading-[22px] text-darkgrey">
+              <Reveal as="p" className="font-montreal text-lg leading-[22px] text-darkgrey">
                 What I took from Waya: I love owning something that matters this
                 much to the people using it, staying close to them, and building
                 it with a team that cared as much as I did.
-              </p>
+              </Reveal>
               <figure className="relative left-1/2 flex w-[90vw] max-w-[1300px] -translate-x-1/2 flex-col gap-3 md:gap-4">
-                <Image
-                  src="/images/work/waya/team-nairobi.webp"
-                  alt="Some of the Waya team at the Nairobi office"
-                  width={2600}
-                  height={1026}
-                  sizes="(min-width: 1440px) 1300px, 90vw"
-                  className="h-auto w-full rounded-xl bg-[#E9E9EB] md:rounded-2xl"
-                />
-                <figcaption className="px-2 font-montreal text-base leading-[20px] text-darkgrey md:text-lg md:leading-[22px]">
+                <Reveal kind="image" className="overflow-hidden rounded-xl bg-[#E9E9EB] md:rounded-2xl">
+                  <Image
+                    src="/images/work/waya/team-nairobi.webp"
+                    alt="Some of the Waya team at the Nairobi office"
+                    width={2600}
+                    height={1026}
+                    sizes="(min-width: 1440px) 1300px, 90vw"
+                    className="reveal-pic block h-auto w-full"
+                  />
+                </Reveal>
+                <Reveal as="figcaption" className="px-2 font-montreal text-base leading-[20px] text-darkgrey md:text-lg md:leading-[22px]">
                   With some of the Waya team at our Nairobi office.
-                </figcaption>
+                </Reveal>
               </figure>
             </section>
           </div>

@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://roml3n.xyz";
+  const baseUrl = "https://roml3n.com";
 
   // Static pages
   const staticPages = [

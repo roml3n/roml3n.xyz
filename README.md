@@ -2,7 +2,7 @@
 
 Hi there, curious internet wanderer 👋
 
-This is the codebase for [my portfolio website](https://roml3n.xyz) –– a digital garden where I plant my product design case studies, sporadic blog posts, and some easter eggs for good measure.
+This is the codebase for [my portfolio website](https://roml3n.com) –– a digital garden where I plant my product design case studies, sporadic blog posts, and some easter eggs for good measure.
 
 I wanted the site to be as I am: unpretentious but thoughtful, playful in the right areas, and just polished enough to be able to say _"yes, I know what I'm doing"_ without yelling it from rooftops.
 

@@ -388,3 +388,208 @@ html.tv404-page button[aria-expanded="false"] .menu-bar {
   .tv404-tracking { animation: none; opacity: 0; }
   .tv404-blink { animation: none; }
 }
+
+/* ------------------------------------------------------------------------
+ * Scroll reveals (app/components/reveal). Things come into focus rather than
+ * fly in: short distances, a soft blur on text, a mask and a slow settle on
+ * images, all on the page-transition curve so the site moves as one. Every
+ * value is a knob here.
+ *
+ * The hidden starting states only apply under html.reveal-ready, which a
+ * tiny script in the root layout sets before first paint. Without
+ * JavaScript, or for crawlers, everything is simply there.
+ * --------------------------------------------------------------------- */
+:root {
+  --reveal-ease: var(--page-transition-ease);
+  --reveal-text-duration: 800ms;
+  --reveal-text-distance: 12px;
+  --reveal-text-blur: 6px;
+  --reveal-block-distance: 16px;
+  --reveal-word-step: 28ms;
+  --reveal-stagger: 70ms;
+  --reveal-image-duration: 1100ms;
+  --reveal-image-inset: 6%;
+  --reveal-settle-duration: 1400ms;
+  --reveal-settle-scale: 1.06;
+  --reveal-radius: 12px;
+}
+@media (min-width: 768px) {
+  :root {
+    --reveal-radius: 16px;
+  }
+}
+
+.reveal-word {
+  display: inline-block;
+}
+
+.reveal-ready [data-reveal] {
+  transition-timing-function: var(--reveal-ease);
+  transition-delay: calc(var(--reveal-i, 0) * var(--reveal-stagger));
+}
+
+/* text: rises a little out of a soft blur */
+.reveal-ready [data-reveal="text"] {
+  transition-property: opacity, transform, filter;
+  transition-duration: var(--reveal-text-duration);
+}
+.reveal-ready [data-reveal="text"]:not([data-revealed]) {
+  opacity: 0;
+  transform: translateY(var(--reveal-text-distance));
+  filter: blur(var(--reveal-text-blur));
+}
+
+/* block: the same rise, without the blur (cheap on large areas) */
+.reveal-ready [data-reveal="block"] {
+  transition-property: opacity, transform;
+  transition-duration: var(--reveal-text-duration);
+}
+.reveal-ready [data-reveal="block"]:not([data-revealed]) {
+  opacity: 0;
+  transform: translateY(var(--reveal-block-distance));
+}
+
+/* words: each word of a title in turn */
+.reveal-ready [data-reveal="words"] .reveal-word {
+  transition-property: opacity, transform, filter;
+  transition-duration: var(--reveal-text-duration);
+  transition-timing-function: var(--reveal-ease);
+  transition-delay: calc(
+    var(--reveal-i, 0) * var(--reveal-stagger) + min(var(--wi), 14) * var(--reveal-word-step)
+  );
+}
+.reveal-ready [data-reveal="words"]:not([data-revealed]) .reveal-word {
+  opacity: 0;
+  transform: translateY(0.35em);
+  filter: blur(8px);
+}
+
+/* rule: draws in from the left, just behind the title */
+.reveal-ready [data-reveal="rule"] {
+  transform-origin: left;
+  transition-property: transform;
+  transition-duration: 900ms;
+  transition-delay: 250ms;
+}
+.reveal-ready [data-reveal="rule"]:not([data-revealed]) {
+  transform: scaleX(0);
+}
+
+/* fade */
+.reveal-ready [data-reveal="fade"] {
+  transition-property: opacity;
+  transition-duration: 700ms;
+}
+.reveal-ready [data-reveal="fade"]:not([data-revealed]) {
+  opacity: 0;
+}
+
+/* image: unmasked from the bottom while the picture settles from a zoom */
+.reveal-ready [data-reveal="image"] {
+  transition-property: clip-path;
+  transition-duration: var(--reveal-image-duration);
+  clip-path: inset(0 0 0 0 round var(--reveal-radius));
+}
+.reveal-ready [data-reveal="image"]:not([data-revealed]) {
+  clip-path: inset(var(--reveal-image-inset) 0 0 0 round var(--reveal-radius));
+}
+.reveal-ready [data-reveal="image"] .reveal-pic {
+  transition: scale var(--reveal-settle-duration) var(--reveal-ease);
+  transition-delay: inherit;
+}
+.reveal-ready [data-reveal="image"]:not([data-revealed]) .reveal-pic {
+  scale: var(--reveal-settle-scale);
+}
+
+/* group: children marked .reveal-rise come up from below their edge */
+.reveal-ready [data-reveal] .reveal-rise {
+  transition: translate 1300ms var(--reveal-ease) 150ms;
+}
+.reveal-ready [data-reveal]:not([data-revealed]) .reveal-rise {
+  translate: 0 24%;
+}
+
+/* Case study hero: plays once on load rather than on scroll. */
+.reveal-ready .hero-title .reveal-word {
+  animation: reveal-word var(--reveal-text-duration) var(--reveal-ease) both;
+  animation-delay: calc(150ms + var(--wi) * var(--reveal-word-step));
+}
+.reveal-ready .hero-chip {
+  animation: reveal-text var(--reveal-text-duration) var(--reveal-ease) 450ms both;
+}
+.reveal-ready .hero-media {
+  animation: reveal-hero-media 1300ms var(--reveal-ease) 300ms both;
+}
+@keyframes reveal-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(8px);
+  }
+}
+@keyframes reveal-text {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-text-distance));
+    filter: blur(var(--reveal-text-blur));
+  }
+}
+@keyframes reveal-hero-media {
+  from {
+    transform: translateY(10%);
+  }
+}
+
+/* While the hero scrolls away, its shot sinks a little slower than the page.
+   Scroll-driven, so browsers without it just skip it. */
+@supports (animation-timeline: scroll()) {
+  .hero-drift {
+    animation: reveal-hero-drift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 100vh;
+  }
+  @keyframes reveal-hero-drift {
+    to {
+      translate: 0 12%;
+    }
+  }
+}
+
+/* Reduced motion: a short fade and nothing that moves. */
+@media (prefers-reduced-motion: reduce) {
+  /* Only the reveals' own motion is undone: a group can sit on an element
+     that is positioned with a transform of its own. */
+  .reveal-ready [data-reveal] {
+    transition: opacity 200ms ease !important;
+  }
+  .reveal-ready [data-reveal="text"],
+  .reveal-ready [data-reveal="block"],
+  .reveal-ready [data-reveal="rule"] {
+    transform: none !important;
+    filter: none !important;
+  }
+  .reveal-ready [data-reveal="image"] {
+    clip-path: none !important;
+  }
+  .reveal-ready [data-reveal] .reveal-word,
+  .reveal-ready [data-reveal] .reveal-pic,
+  .reveal-ready [data-reveal] .reveal-rise {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    scale: none !important;
+    translate: none !important;
+  }
+  .reveal-ready [data-reveal="words"]:not([data-revealed]),
+  .reveal-ready [data-reveal="rule"]:not([data-revealed]),
+  .reveal-ready [data-reveal="image"]:not([data-revealed]) {
+    opacity: 0;
+  }
+  .reveal-ready .hero-title .reveal-word,
+  .reveal-ready .hero-chip,
+  .reveal-ready .hero-media,
+  .hero-drift {
+    animation: none;
+  }
+}
