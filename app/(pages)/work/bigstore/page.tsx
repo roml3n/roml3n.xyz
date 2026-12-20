@@ -1,3 +1,4 @@
+import CompanyMark from "@/app/components/CompanyMark";
 import CaseHero from "@/app/(pages)/work/CaseHero";
 import CaseBody, { CaseTextBlock } from "@/app/(pages)/work/CaseBody";
 import CaseGallery, { type CaseGalleryItem } from "@/app/(pages)/work/CaseGallery";
@@ -17,20 +18,6 @@ const HERO_BACKGROUND = "linear-gradient(180deg, #FFF0E7 0%, #FBE2EA 100%)";
 // no full-size blur to paint.
 const HeroGlow = () => (
   <div className="absolute left-1/2 top-[52%] h-[min(850px,70vw)] w-[min(1500px,120vw)] -translate-x-1/2 bg-[radial-gradient(50%_50%_at_50%_50%,rgba(213,51,54,0.3)_45%,rgba(213,51,54,0)_100%)]" />
-);
-
-const CbGroupMark = () => (
-  <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#121212]">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img
-      alt=""
-      src="/images/hero/cb-group.svg"
-      width={24}
-      height={12}
-      className="h-[11.762px] w-[23.521px] max-w-none"
-    />
-    <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0px_0.5px_2px_0px_rgba(255,255,255,0.16),inset_0px_-23px_4px_0px_rgba(0,0,0,0.13)]" />
-  </span>
 );
 
 const full = { width: 2596, height: 1342, span: "full" } as const;
@@ -54,7 +41,7 @@ const BigStore = () => {
       <CaseHero
         title="Redesigning e-commerce to boost loyalty, sales, and satisfaction"
         company="The CB Group"
-        companyMark={<CbGroupMark />}
+        companyMark={<CompanyMark company="The CB Group" />}
         period="July 2023"
         background={HERO_BACKGROUND}
         tone="on-light"

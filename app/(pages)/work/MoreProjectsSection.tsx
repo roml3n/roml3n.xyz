@@ -19,7 +19,7 @@ const MoreProjectsSection = ({ currentHref }: MoreProjectsSectionProps) => {
 
   return (
     <section className="col-span-4 md:col-span-8 lg:col-span-12 w-full py-6 md:py-10 grid grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-x-4 md:gap-x-6 gap-y-7 md:gap-y-6">
-      <h2 className="col-span-4 md:col-span-8 lg:col-span-12 font-montreal text-2xl font-medium leading-[1.2] text-darkgrey opacity-60 md:text-[2rem]">
+      <h2 className="col-span-4 md:col-span-8 lg:col-span-12 pl-2.5 font-season text-2xl leading-[1.2] text-darkgrey opacity-60 md:text-[2rem]">
         More projects
       </h2>
 

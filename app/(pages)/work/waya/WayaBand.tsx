@@ -1,0 +1,60 @@
+import Image from "next/image";
+
+/*
+ * The full-bleed blue break between the case study's parts: a hand holding
+ * the Waya card, the line the challenge comes down to, and the store badges.
+ * From tablet up the band's height follows the hand (which scales with the
+ * column, up to 560 wide), so the card always peeks out of the top edge. On
+ * wide screens everything sits as in the spec (column 1120); below that the
+ * words wrap taller, so the hand steps left to keep the card clear of them.
+ * On phones everything is centred: the words on top, the hand rising from
+ * the bottom edge.
+ */
+
+const IMG = "/images/work/waya";
+
+const WayaBand = () => (
+  <section className="relative left-1/2 w-screen -translate-x-1/2 md:mt-4 min-[1400px]:mt-12 rounded-[2px] border-b-[6px] border-[#76BDFF]">
+    <Image
+      src={`${IMG}/band-bg.webp`}
+      alt=""
+      fill
+      sizes="100vw"
+      className="-z-10 rounded-[2px] object-cover object-left"
+    />
+    <div className="relative mx-auto flex w-[90%] flex-col items-center md:block md:h-[calc(min(31.73vw,465px)-12px)] md:w-[80%] md:max-w-7xl">
+      <div className="flex flex-col items-center gap-6 pb-8 pt-12 text-center md:absolute md:items-start md:text-left md:left-[39.9%] md:top-1/2 md:w-[50.1%] md:-translate-y-1/2 min-[1400px]:top-[170px] min-[1400px]:translate-y-0 md:gap-10 md:p-0">
+        <p className="font-season text-2xl leading-[1.22] text-white lg:text-[2rem]">
+          Our challenge was to rethink banking built around immigrants from the
+          get-go, not as an afterthought.
+        </p>
+        <div className="flex gap-2">
+          <Image
+            src={`${IMG}/badge-google-play.png`}
+            alt="Get it on Google Play"
+            width={187}
+            height={56}
+            className="h-12 w-auto md:h-14"
+          />
+          <Image
+            src={`${IMG}/badge-app-store.png`}
+            alt="Download on the App Store"
+            width={168}
+            height={56}
+            className="h-12 w-auto md:h-14"
+          />
+        </div>
+      </div>
+      <Image
+        src={`${IMG}/band-hand-card.webp`}
+        alt="A hand holding a Waya debit card"
+        width={1068}
+        height={888}
+        sizes="(min-width: 768px) 40vw, 80vw"
+        className="pointer-events-none w-[80%] max-w-[400px] md:absolute md:bottom-0 md:left-[calc(-1.4%-16px)] md:w-[47.7%] min-[1400px]:left-[8.2%] md:max-w-[560px]"
+      />
+    </div>
+  </section>
+);
+
+export default WayaBand;
