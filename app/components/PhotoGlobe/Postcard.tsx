@@ -176,7 +176,7 @@ const ENV_SWEEP =
   "linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.22) 44%, rgba(255,255,255,0.06) 52%, rgba(255,255,255,0) 64%)";
 
 const DEFAULT_META: Required<PhotoMeta> = {
-  camera: "Sony A7 (IV)",
+  camera: "iPhone 13 Pro",
   focalLength: "24mm",
   location: "Nairobi, Kenya",
   aperture: "f/1.2",

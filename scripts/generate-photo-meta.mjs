@@ -8,7 +8,7 @@
 // Runs automatically before `npm run dev` and `npm run build`. To run it
 // on demand: `npm run generate:photo-meta`.
 
-import { readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import exifr from "exifr";
@@ -49,6 +49,17 @@ function formatFocalLength(exif) {
   return typeof mm === "number" ? `${Math.round(mm)}mm` : undefined;
 }
 
+/** "+03:00" -> 180. */
+function offsetMinutes(offset) {
+  const match = typeof offset === "string" && offset.match(/^([+-])(\d{2}):?(\d{2})$/);
+  if (!match) return 0;
+  const minutes = Number(match[2]) * 60 + Number(match[3]);
+  return match[1] === "-" ? -minutes : minutes;
+}
+
+// The day the photo was taken where it was taken: shift the capture
+// instant by the photo's own UTC offset, then read it in UTC, so the date
+// doesn't move with the build machine's time zone.
 function formatDate(exif) {
   const date = exif.DateTimeOriginal ?? exif.CreateDate;
 
@@ -56,10 +67,14 @@ function formatDate(exif) {
     return undefined;
   }
 
-  return date.toLocaleDateString("en-US", {
+  const offset = offsetMinutes(exif.OffsetTimeOriginal ?? exif.OffsetTime);
+  const local = new Date(date.getTime() + offset * 60_000);
+
+  return local.toLocaleDateString("en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -71,9 +86,14 @@ async function main() {
   const result = {};
 
   for (const file of files.sort()) {
-    const exif = await exifr
-      .parse(path.join(PHOTOS_DIR, file))
-      .catch(() => null);
+    // Read the bytes ourselves: exifr's own file reading breaks on newer
+    // Node versions, and the error was swallowed, leaving every photo bare.
+    const exif = await readFile(path.join(PHOTOS_DIR, file))
+      .then((bytes) => exifr.parse(bytes))
+      .catch((error) => {
+        console.warn(`No EXIF read from ${file}: ${error.message}`);
+        return null;
+      });
 
     if (!exif) {
       continue;
