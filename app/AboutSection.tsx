@@ -58,8 +58,8 @@ export const AboutSection = () => {
         <div className="mt-10 grid w-full grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 lg:mt-14">
           <SocialLink
             channel="email"
-            title="yo@roml3n.xyz"
-            url="mailto:yo@roml3n.xyz"
+            title="roman25lenjo@gmail.com"
+            url="mailto:roman25lenjo@gmail.com"
             className="col-span-2 md:col-span-1"
           />
           <SocialLink
@@ -70,7 +70,7 @@ export const AboutSection = () => {
           />
           <SocialLink
             channel="x"
-            title="@roml3n.xyz"
+            title="@roml3n"
             url="https://x.com/roml3n"
             className="col-span-1"
           />

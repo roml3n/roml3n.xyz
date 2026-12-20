@@ -1,6 +1,5 @@
 import Image from "next/image";
 import React from "react";
-import { cursorCompanyProps } from "@/app/components/cursor/cursorProps";
 
 /*
  * Full-bleed case study hero: a coloured band that runs under the floating
@@ -103,7 +102,7 @@ const CaseHero = ({
             >
               <span className="flex items-center gap-1.5">
                 {companyMark}
-                <span {...cursorCompanyProps(company)}>{company}</span>
+                <span>{company}</span>
               </span>
               <span className="opacity-60">{period}</span>
             </div>

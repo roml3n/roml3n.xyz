@@ -1,6 +1,6 @@
 # PhotoGlobe Component — Project Brief
 
-**Project:** roml3n.xyz portfolio site (Next.js)
+**Project:** roml3n.com portfolio site (Next.js)
 **Component location:** `app/components/PhotoGlobe/`
 **Files involved:** `PhotoGlobe.tsx`, `sphereLayout.ts`, `PhotoGlobeOverlay.tsx`, `GlobeCard.tsx`, `useGlobeRotation.ts`, `DECISIONS.md`, and the page that renders it (`app/photos/page.tsx` or similar).
 

@@ -5,7 +5,7 @@ import { externalLinkProps } from "./externalLink";
 import FooterHill from "./footer/FooterHill";
 
 const links = [
-  { label: "Email", href: "mailto:yo@roml3n.xyz", Icon: IconMail },
+  { label: "Email", href: "mailto:roman25lenjo@gmail.com", Icon: IconMail },
   { label: "LinkedIn", href: "https://linkedin.com/in/roml3n", Icon: IconBrandLinkedin },
   { label: "x", href: "https://x.com/roml3n", Icon: IconBrandX },
 ];
