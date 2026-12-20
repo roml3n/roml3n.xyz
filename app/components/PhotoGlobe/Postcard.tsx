@@ -21,7 +21,14 @@ import {
   useState,
 } from "react";
 
-import type { PhotoMeta } from "@/app/data/photos";
+import type { PhotoMeta, PhotoOrientation } from "@/app/data/photos";
+import {
+  CARD_IMAGE_PAD,
+  CARD_W,
+  baseCardHeight,
+  photoWindowHeight,
+  windowAspect,
+} from "./photoGeometry";
 
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
 
@@ -34,6 +41,19 @@ const handwriting = Nothing_You_Could_Do({
   display: "swap",
   preload: false,
 });
+
+// The note is on the back, so the browser wouldn't fetch the handwriting
+// until a card is flipped, and the first flip would show the fallback.
+// This module is fetched ahead of time (on hover or idle, see PhotoGlobe),
+// so start the font download then. Deferred a tick so the font's CSS from
+// the same chunk is in place.
+if (typeof document !== "undefined" && document.fonts) {
+  setTimeout(() => {
+    document.fonts
+      .load(`25px ${handwriting.style.fontFamily}`, "Rr")
+      .catch(() => undefined);
+  }, 0);
+}
 
 /**
  * Ink skips: a noise mask that lets small flecks of paper show through the
@@ -79,10 +99,7 @@ function PaperGrain({
   );
 }
 
-export const CARD_W = 512;
-export const CARD_H = 586;
-export const CARD_IMAGE_PAD = 16;
-export const CARD_IMG_H = 467;
+export { CARD_IMAGE_PAD, CARD_W };
 /** Desktop lightbox shows the card a touch larger than its design size. */
 export const DESKTOP_CARD_SCALE = 1.2;
 const CARD_IMAGE_PAD_MIN = 1;
@@ -104,8 +121,6 @@ export interface RectSnapshot {
   width: number;
 }
 
-const IMG_H = CARD_IMG_H;
-
 /**
  * Card content is authored at a fixed design size (CARD_W) and uniformly
  * scaled to fit the viewport, so small screens shrink text right along with
@@ -122,15 +137,28 @@ export function framePadBoostFor(scale: number) {
 }
 
 /**
- * Card height in card units. The bigger caption and frame on small screens
- * need room, so the card grows instead of the caption spilling past the
- * bottom edge.
+ * Card height in card units: tall for a portrait photo, short for a
+ * landscape one. The bigger caption and frame on small screens need room,
+ * so the card grows instead of the caption spilling past the bottom edge.
  */
-export function cardHeightFor(scale: number, padMax = CARD_IMAGE_PAD) {
+export function cardHeightFor(
+  scale: number,
+  padMax = CARD_IMAGE_PAD,
+  orientation: PhotoOrientation = "portrait",
+) {
   const font = metaFontScaleFor(scale);
   const pad = framePadBoostFor(scale);
 
-  return CARD_H + CAPTION_ROWS_H * (font - 1) + 2 * padMax * (pad - 1);
+  // The thicker frame narrows the window, and the window's height follows.
+  const windowShrink =
+    photoWindowHeight(orientation) - photoWindowHeight(orientation, padMax * pad);
+
+  return (
+    baseCardHeight(orientation) +
+    CAPTION_ROWS_H * (font - 1) +
+    2 * padMax * (pad - 1) -
+    windowShrink
+  );
 }
 
 const CONFIG = {
@@ -175,8 +203,9 @@ const HOLO_LINES =
 const ENV_SWEEP =
   "linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.22) 44%, rgba(255,255,255,0.06) 52%, rgba(255,255,255,0) 64%)";
 
+// Stand-ins for anything a photo doesn't carry (no EXIF, no location set).
 const DEFAULT_META: Required<PhotoMeta> = {
-  camera: "iPhone 13 Pro",
+  camera: "Sony A7 (IV)",
   focalLength: "24mm",
   location: "Nairobi, Kenya",
   aperture: "f/1.2",
@@ -203,6 +232,7 @@ export function getImageRectFromCardRect(
   padProgress = 1,
   padMin = CARD_IMAGE_PAD_MIN,
   padMax = CARD_IMAGE_PAD,
+  orientation: PhotoOrientation = "portrait",
 ) {
   const scale = card.width / CARD_W;
   const boostedMax = padMax * framePadBoostFor(scale);
@@ -210,7 +240,7 @@ export function getImageRectFromCardRect(
     (padMin + (boostedMax - padMin) * easeOutQuart(padProgress)) * scale;
 
   return {
-    height: CARD_IMG_H * scale,
+    height: (card.width - pad * 2) * windowAspect(orientation),
     left: card.left + pad,
     top: card.top + pad,
     width: card.width - pad * 2,
@@ -457,6 +487,7 @@ interface PostcardPhoto {
   id: string;
   imageSrc: string;
   meta?: PhotoMeta;
+  orientation?: PhotoOrientation;
 }
 
 interface SlideState {
@@ -524,7 +555,7 @@ export function Postcard({
   const meta = { ...DEFAULT_META, ...photo.meta };
   const metaFontScale = metaFontScaleFor(scale);
   const padBoost = framePadBoostFor(scale);
-  const cardH = cardHeightFor(scale, frame.paddingInnerMax);
+  const cardH = cardHeightFor(scale, frame.paddingInnerMax, photo.orientation);
   const wear = useMemo(
     () => makeWear(photo.id, CARD_W, cardH),
     [cardH, photo.id],
@@ -1029,6 +1060,12 @@ export function Postcard({
             metaFontScale={metaFontScale}
             padBoost={padBoost}
             cardH={cardH}
+            // Its own height: the photo it shows may be the other shape.
+            fromCardH={cardHeightFor(
+              scale,
+              frame.paddingInnerMax,
+              slide.from.orientation,
+            )}
           />
         ) : null}
 
@@ -1594,8 +1631,27 @@ function MatteLight({
   );
 }
 
+function locationParts(location: string) {
+  return location
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/** "Kasarani Indoor Arena, Nairobi, KE" → "Nairobi": the stamp is tiny. */
+function stampPlace(location: string) {
+  const parts = locationParts(location);
+  return parts.length >= 3 ? parts[parts.length - 2] : (parts[0] ?? "");
+}
+
+/** "Kasarani Indoor Arena, Nairobi, KE" → "Nairobi, KE": a postmark names the town. */
+function postmarkPlace(location: string) {
+  const parts = locationParts(location);
+  return (parts.length >= 3 ? parts.slice(-2) : parts).join(", ");
+}
+
 function stampLabel(meta: Required<PhotoMeta>) {
-  const place = meta.location.split(",")[0]?.trim().toUpperCase() ?? "";
+  const place = stampPlace(meta.location).toUpperCase();
   const year = meta.date.match(/\d{4}/)?.[0] ?? "";
 
   return { place, year };
@@ -1747,7 +1803,10 @@ function HoloStamp({
         />
       </div>
 
-      <Postmark place={meta.location} date={postmarkDate(meta.date)} />
+      <Postmark
+        place={postmarkPlace(meta.location)}
+        date={postmarkDate(meta.date)}
+      />
     </div>
   );
 }
@@ -1827,23 +1886,28 @@ function OutgoingCard({
   metaFontScale,
   padBoost,
   cardH,
+  fromCardH,
 }: {
   slide: SlideState;
   metaFontScale: number;
   padBoost: number;
   cardH: number;
+  fromCardH: number;
 }) {
   const meta = { ...DEFAULT_META, ...slide.from.meta };
   const wear = useMemo(
-    () => makeWear(slide.from.id, CARD_W, cardH),
-    [cardH, slide.from.id],
+    () => makeWear(slide.from.id, CARD_W, fromCardH),
+    [fromCardH, slide.from.id],
   );
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 select-none"
+      className="pointer-events-none absolute inset-x-0 select-none"
       style={{
         filter: slide.blur > 0.2 ? `blur(${slide.blur}px)` : undefined,
+        // Centred on the incoming card, which may be taller or shorter.
+        height: fromCardH,
+        top: (cardH - fromCardH) / 2,
         transform: `translateX(${slide.front}px)`,
       }}
     >
@@ -1937,7 +2001,11 @@ function PhotoFace({
       >
         <div
           className="relative shrink-0 overflow-hidden"
-          style={{ height: IMG_H, borderRadius: PHOTO_RADIUS }}
+          style={{
+            // From the finished frame, so the shape holds while it grows in.
+            height: photoWindowHeight(photo.orientation, padMax),
+            borderRadius: PHOTO_RADIUS,
+          }}
         >
           {hideImage ? (
             <div
@@ -1962,7 +2030,9 @@ function PhotoFace({
             transform: `translateY(${(1 - metaReveal) * -14}px)`,
           }}
         >
-          <div className="flex flex-1 flex-col gap-2">
+          {/* The left column takes whatever the fixed right one leaves, so
+              a long location has room before it has to shrink. */}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
             <InfoRow
               icon={<CameraIcon />}
               value={meta.camera}
@@ -1977,9 +2047,10 @@ function PhotoFace({
               icon={<LocationIcon />}
               value={meta.location}
               fontScale={metaFontScale}
+              fit
             />
           </div>
-          <div className="flex flex-1 flex-col items-end gap-2">
+          <div className="flex shrink-0 flex-col items-end gap-2">
             <InfoRow
               icon={<ApertureIcon />}
               value={meta.aperture}
@@ -2062,6 +2133,41 @@ function NoteFace({
   shadow: number;
   stamp?: React.ReactNode;
 }) {
+  const areaRef = useRef<HTMLDivElement>(null);
+  const blockRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const [noteSize, setNoteSize] = useState(NOTE_SIZE);
+
+  // A long note on a short (landscape) back would climb into the stamp, so
+  // the writing gets smaller until it fits below it. Measured in card
+  // units (layout ignores the card's scale), again once the font is in.
+  useLayoutEffect(() => {
+    let cancelled = false;
+    const fit = () => {
+      const area = areaRef.current;
+      const block = blockRef.current;
+      const text = textRef.current;
+      if (!area || !block || !text || cancelled) return;
+      const style = getComputedStyle(area);
+      const room =
+        area.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom);
+      let size = NOTE_SIZE;
+      for (; size > NOTE_MIN_SIZE; size -= 1) {
+        text.style.fontSize = `${size}px`;
+        if (block.offsetHeight <= room) break;
+      }
+      text.style.fontSize = "";
+      setNoteSize(size);
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    return () => {
+      cancelled = true;
+    };
+  }, [note, signature]);
+
   return (
     <>
       <div
@@ -2072,10 +2178,16 @@ function NoteFace({
       <div className="relative flex h-full w-full flex-col p-6">
         {stamp}
         {/* Written along the bottom on a slight slant, like a note scribbled
-            across the back of a print under the stamp. */}
-        <div className="flex flex-1 flex-col justify-end px-3 pb-6">
-          <div className="max-w-[84%] -rotate-[1.5deg]">
-            <InkText className="text-[25px] leading-[1.75]">{note}</InkText>
+            across the back of a print under the stamp, and never above it. */}
+        <div
+          ref={areaRef}
+          className="flex min-h-0 flex-1 flex-col justify-end px-3 pb-6"
+          style={{ paddingTop: STAMP_CLEARANCE }}
+        >
+          <div ref={blockRef} className="max-w-[84%] -rotate-[1.5deg]">
+            <div ref={textRef} style={{ fontSize: noteSize }}>
+              <InkText className="leading-[1.75]">{note}</InkText>
+            </div>
             <div className="mt-2 pl-[52%]">
               <InkText className="text-[32px] leading-none">{signature}</InkText>
             </div>
@@ -2086,26 +2198,41 @@ function NoteFace({
   );
 }
 
+/** Handwriting size on the back, and the smallest a long note shrinks to. */
+const NOTE_SIZE = 25;
+const NOTE_MIN_SIZE = 17;
+/**
+ * Space at the top of the back's writing area (inside its 24px margin)
+ * that the stamp and its postmark cover: they end about 215 units down.
+ */
+const STAMP_CLEARANCE = 192;
+
 function InfoRow({
   icon,
   value,
   fontScale,
   fixed = false,
+  fit = false,
 }: {
   icon: React.ReactNode;
   value: string;
   fontScale: number;
   fixed?: boolean;
+  /** Ends in "…" when it runs out of room (long locations). */
+  fit?: boolean;
 }) {
   return (
     <div
       className={`flex items-center gap-[7.2px] ${
-        fixed ? "w-[128px]" : "w-full"
+        fixed ? "w-[128px]" : "w-full min-w-0"
       }`}
     >
       {icon}
       <span
-        className="whitespace-nowrap font-montreal font-medium text-fullgrey"
+        title={fit ? value : undefined}
+        className={`whitespace-nowrap font-montreal font-medium text-fullgrey ${
+          fit ? "min-w-0 overflow-hidden text-ellipsis" : ""
+        }`}
         style={{ fontSize: 14 * fontScale, lineHeight: `${18 * fontScale}px` }}
       >
         {value}

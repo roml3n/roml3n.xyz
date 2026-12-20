@@ -11,10 +11,9 @@ import {
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 
-import type { PhotoMeta } from "@/app/data/photos";
+import type { PhotoMeta, PhotoOrientation } from "@/app/data/photos";
 import {
-  CARD_H,
-  CARD_IMG_H,
+  CARD_IMAGE_PAD,
   CARD_W,
   cardHeightFor,
   DESKTOP_CARD_SCALE,
@@ -23,6 +22,11 @@ import {
   type RectSnapshot,
 } from "./Postcard";
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
+import {
+  baseCardHeight,
+  globeFaceSize,
+  windowAspect,
+} from "./photoGeometry";
 import { PHOTO_GLOBE_EASE } from "./photoGlobeMotion.defaults";
 
 export type { RectSnapshot };
@@ -32,6 +36,7 @@ interface Photo {
   id: string;
   imageSrc: string;
   meta?: PhotoMeta;
+  orientation?: PhotoOrientation;
 }
 
 interface PhotoGlobeOverlayProps {
@@ -101,7 +106,10 @@ export function ArrowKeycap({ direction }: { direction: "left" | "right" }) {
 
 const MOBILE_CARD_SCALE = 1.2;
 
-function getCenterRect() {
+// Every print gets the width a portrait one can fit, so a landscape print
+// is the same width and just shorter, and swiping between the two shapes
+// keeps one scale.
+function getCenterRect(orientation: PhotoOrientation = "portrait") {
   const isMobile = window.innerWidth < 640;
 
   const maxHeight = window.innerHeight - 96;
@@ -109,12 +117,14 @@ function getCenterRect() {
     isMobile ? CARD_W * 0.8 : CARD_W * DESKTOP_CARD_SCALE,
     // Phones show the card 1.2x the old 55px-margin size; arrows are hidden there.
     isMobile ? (window.innerWidth - 110) * MOBILE_CARD_SCALE : window.innerWidth - 72,
-    (maxHeight * CARD_W) / CARD_H,
+    (maxHeight * CARD_W) / baseCardHeight("portrait"),
   );
   // Small cards get a taller frame (bigger caption + border), which can
   // push past the viewport; shrink to fit, twice is enough to converge.
   for (let i = 0; i < 2; i++) {
-    const tall = (cardHeightFor(width / CARD_W) * width) / CARD_W;
+    const tall =
+      (cardHeightFor(width / CARD_W, CARD_IMAGE_PAD, "portrait") * width) /
+      CARD_W;
 
     if (tall <= maxHeight) {
       break;
@@ -122,7 +132,9 @@ function getCenterRect() {
 
     width *= maxHeight / tall;
   }
-  const height = (cardHeightFor(width / CARD_W) * width) / CARD_W;
+  const height =
+    (cardHeightFor(width / CARD_W, CARD_IMAGE_PAD, orientation) * width) /
+    CARD_W;
 
   return {
     height,
@@ -143,13 +155,10 @@ function getCenterRect() {
 // photo) can't make it skip.
 //
 // The photo rides on top as a "cover" while the polaroid frame fades in
-// around it. The cover's box morphs from the globe card's portrait shape to
+// around it. The cover's box morphs from the globe card's shape to
 // the print's window, and the image inside is counter-scaled so the photo
 // itself never stretches.
 
-/** The globe card face, in its own pixels (see GlobeCard). */
-const FACE_W = 54;
-const FACE_H = 72;
 /** Screen-space perspective, close to the globe's camera. */
 const PERSPECTIVE = 900;
 const DEG = Math.PI / 180;
@@ -224,7 +233,10 @@ function poseFromGlobeCard(
   latitude: number,
   longitude: number,
   slot: RectSnapshot,
+  orientation: PhotoOrientation = "portrait",
 ): FlightPose {
+  // The globe card face, in its own pixels (see GlobeCard).
+  const { width: FACE_W, height: FACE_H } = globeFaceSize(orientation);
   const a = latitude * DEG;
   const b = longitude * DEG;
   // The card is turned rotateY(lon) rotateX(-lat), which foreshortens its
@@ -425,7 +437,7 @@ export function PhotoGlobeOverlay({
         left: pad,
         top: pad,
         width: centerRect.width - pad * 2,
-        height: CARD_IMG_H * cardScale,
+        height: (centerRect.width - pad * 2) * windowAspect(photo.orientation),
       }
     : null;
   const windowOnScreen =
@@ -453,10 +465,11 @@ export function PhotoGlobeOverlay({
     running.current = [];
   };
 
+  // Re-measured when a swipe lands on a photo of the other shape.
   useLayoutEffect(() => {
     setMounted(true);
-    setCenterRect(getCenterRect());
-  }, []);
+    setCenterRect(getCenterRect(photo.orientation));
+  }, [photo.orientation]);
 
   // ── Open ──────────────────────────────────────────────────────────────
   // Starts before the first paint, so the first frame already shows the card
@@ -484,6 +497,7 @@ export function PhotoGlobeOverlay({
         originLatitude,
         originLongitude,
         windowOnScreen,
+        photo.orientation,
       ),
     );
 
@@ -561,12 +575,14 @@ export function PhotoGlobeOverlay({
           returnLatitude,
           returnLongitude,
           windowOnScreen,
+          photo.orientation,
         )
       : poseFromGlobeCard(
           originRect,
           originLatitude,
           originLongitude,
           windowOnScreen,
+          photo.orientation,
         );
 
     running.current = playFlight(els, closeFlight(from, to), "forwards");
