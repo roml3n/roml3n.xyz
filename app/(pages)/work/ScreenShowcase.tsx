@@ -18,6 +18,7 @@ import { cursorLabelProps } from "@/app/components/cursor/cursorProps";
 import { playSound, preloadSounds } from "@/app/components/sound/uiSound";
 import { ArrowKeycap, NavArrow } from "@/app/components/PhotoGlobe/PhotoGlobeOverlay";
 import { PHOTO_GLOBE_EASE } from "@/app/components/PhotoGlobe/photoGlobeMotion.defaults";
+import Reveal from "@/app/components/reveal/Reveal";
 
 /*
  * App screens laid over a soft backdrop, as in the Figma frames, where every
@@ -439,6 +440,10 @@ export type ShotRowItem = {
  * A row of boxes, a little wider than the text column (1300 of 1440). Each
  * box grows by its aspect ratio, so the row shares one height; captions sit
  * 16px below. On phones the boxes stack.
+ *
+ * Boxes are unmasked from the bottom as they scroll in (only the clip moves,
+ * so the lightbox's measurements of the screens stay true) and captions come
+ * into focus after them.
  */
 export const ShotRow = ({ items }: { items: ShotRowItem[] }) => (
   <div className="relative left-1/2 flex w-[90vw] max-w-[1300px] -translate-x-1/2 flex-col gap-6 md:flex-row md:items-start md:gap-4">
@@ -448,15 +453,18 @@ export const ShotRow = ({ items }: { items: ShotRowItem[] }) => (
         className="flex min-w-0 flex-col gap-3 md:gap-4 md:[flex:var(--grow)_1_0%]"
         style={{ "--grow": box.width / box.height } as React.CSSProperties}
       >
-        <ScreenBox box={box} />
+        <Reveal kind="image">
+          <ScreenBox box={box} />
+        </Reveal>
         {caption ? (
-          <figcaption
+          <Reveal
+            as="figcaption"
             className={`px-2 font-montreal text-base leading-[20px] text-darkgrey md:text-lg md:leading-[22px] ${
               captionAlign === "right" ? "md:text-right" : ""
             }`}
           >
             {caption}
-          </figcaption>
+          </Reveal>
         ) : null}
       </figure>
     ))}

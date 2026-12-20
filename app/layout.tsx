@@ -76,7 +76,7 @@ export default async function RootLayout({
   const writingMenuPosts = await getWritingPosts(20);
 
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${ppNeueMontreal.variable} ${seasonMix.variable} antialiased scroll-smooth`}
       >
@@ -86,6 +86,13 @@ export default async function RootLayout({
             go idle after load (lazyOnload): it was the single biggest source
             of main-thread blocking on mobile, and it drains the queue when
             it arrives. */}
+        {/* Arms the scroll reveals (globals.css, "Scroll reveals") before
+            first paint, so nothing flashes in and then hides. If the page has
+            reveals but none has hooked up within 4s (JavaScript failed or is
+            very slow), it disarms them, so content is never left hidden. */}
+        <Script id="reveal-ready" strategy="beforeInteractive">
+          {`document.documentElement.classList.add('reveal-ready');setTimeout(function(){if(!window.__revealReady&&document.querySelector('[data-reveal]'))document.documentElement.classList.remove('reveal-ready')},4000);`}
+        </Script>
         <Script id="gtag-init" strategy="afterInteractive">
           {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
         </Script>

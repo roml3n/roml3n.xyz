@@ -6,6 +6,7 @@ import CaseBody, { CaseChapter } from "@/app/(pages)/work/CaseBody";
 import CaseGallery, { type CaseGalleryItem } from "@/app/(pages)/work/CaseGallery";
 import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
 import InformationArchitecture from "@/app/(pages)/work/pawa-website/InformationArchitecture";
+import Reveal from "@/app/components/reveal/Reveal";
 
 /*
  * Pawa IT: a finished case study on the shared layout (status "end"), told in
@@ -143,16 +144,20 @@ const PawaWebsite = () => {
             </>
           }
         >
-          <InformationArchitecture />
-          <Image
-            src={`${IMG}/mega-menu-interaction.webp`}
-            alt="Prototype of the mega menu opening on hover, with keyboard navigation designed in"
-            width={800}
-            height={372}
-            unoptimized
-            sizes="(min-width: 768px) 80vw, 90vw"
-            className="h-auto w-full rounded-xl bg-[#E9E9EB] md:rounded-2xl"
-          />
+          <Reveal kind="block">
+            <InformationArchitecture />
+          </Reveal>
+          <Reveal kind="image" className="overflow-hidden rounded-xl bg-[#E9E9EB] md:rounded-2xl">
+            <Image
+              src={`${IMG}/mega-menu-interaction.webp`}
+              alt="Prototype of the mega menu opening on hover, with keyboard navigation designed in"
+              width={800}
+              height={372}
+              unoptimized
+              sizes="(min-width: 768px) 80vw, 90vw"
+              className="reveal-pic block h-auto w-full"
+            />
+          </Reveal>
         </CaseChapter>
 
         <CaseChapter
