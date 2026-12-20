@@ -46,9 +46,9 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://roml3n.com"),
   title: "Roman Lenjo",
   description: "A product designer designing for humans.",
-  // Made on /og-scene (dev only). The GIF loops the TV on the hill; apps
-  // that don't animate previews show its first frame. X never animates
-  // them, so its card gets the sharper PNG still.
+  // The GIF loops the TV on the hill; apps that don't animate previews show
+  // its first frame. X never animates them, so its card gets the sharper
+  // PNG still.
   openGraph: {
     images: [
       {
