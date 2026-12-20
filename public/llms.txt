@@ -6,17 +6,16 @@
 - [Home](https://roml3n.xyz/) - Portfolio homepage with featured projects and tool stack
 - [About](https://roml3n.xyz/about) - Personal information, experience, and reading list
 - [Work](https://roml3n.xyz/work) - Portfolio of selected work and case studies
-- [Writing](https://roml3n.xyz/writing) - Blog posts and thoughts on design and product
+- [Notes](https://roml3n.xyz/notes) - Blog posts and thoughts on design and product
 - [Photos](https://roml3n.xyz/photos) - Photography gallery
 
 ## Case Studies
 - [Bigstore](https://roml3n.xyz/work/bigstore) - E-commerce redesign for The CB Group
 - [Pawa Website](https://roml3n.xyz/work/pawa-website) - Marketing website redesign for Pawa IT
-- [Tucheze](https://roml3n.xyz/work/tucheze) - Sports betting platform design for The CB Group
-- [Waya SSN](https://roml3n.xyz/work/waya-ssn) - Non-SSN signup flow for Waya financial services
+- [Waya](https://roml3n.xyz/work/waya) - U.S. mobile banking for immigrants, including account opening without an SSN
 
 ## Blog Posts
-Dynamic content from Sanity CMS - includes design thoughts, case study insights, and industry commentary.
+Static blog posts and thoughts on design and product.
 
 ## Social Media
 - [LinkedIn](https://linkedin.com/in/roml3n) - Professional network and career updates
@@ -29,7 +28,6 @@ Dynamic content from Sanity CMS - includes design thoughts, case study insights,
 ## Technical Information
 - **Framework**: Next.js 15 with TypeScript
 - **Styling**: Tailwind CSS
-- **CMS**: Sanity for blog content
 - **Deployment**: Vercel
 - **Analytics**: Vercel Analytics and Google Analytics
 - **Last Updated**: 2024-12-19

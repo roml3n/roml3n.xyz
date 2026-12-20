@@ -1,153 +1,87 @@
-"use client";
-import React from "react";
-import Image from "next/image";
-import Footer from "@/app/components/Footer";
+import CompanyMark from "@/app/components/CompanyMark";
+import CaseHero from "@/app/(pages)/work/CaseHero";
+import CaseBody, { CaseTextBlock } from "@/app/(pages)/work/CaseBody";
+import CaseGallery, { type CaseGalleryItem } from "@/app/(pages)/work/CaseGallery";
+import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
 
-//sections
-import ProjectInfo from "@/app/(pages)/work/projectInfo";
-import CaseSection from "@/app/(pages)/work/caseSection";
-import InterviewCard from "@/app/components/ui/InterviewCard";
-import WorkProblemsCard from "@/app/components/ui/WorkProblemsCard";
-import Divider from "@/app/components/ui/Divider";
-import Hero from "@/app/(pages)/work/bigstore/Hero";
-import ImagesSection from "@/app/(pages)/work/bigstore/ImagesSection";
+/*
+ * Bigstore: a finished case study on the shared layout (status "end").
+ */
+
+const IMG = "/images/work/bigstore";
+
+// Blush band from the spec, warming to Bigstore red underneath the laptop.
+const HERO_BACKGROUND = "linear-gradient(180deg, #FFF0E7 0%, #FBE2EA 100%)";
+
+// The spec's red ellipse (1286x634, 30%, blurred 106px) sitting under the
+// laptop. Drawn as a soft radial gradient rather than a blur filter: same look,
+// no full-size blur to paint.
+const HeroGlow = () => (
+  <div className="absolute left-1/2 top-[52%] h-[min(850px,70vw)] w-[min(1500px,120vw)] -translate-x-1/2 bg-[radial-gradient(50%_50%_at_50%_50%,rgba(213,51,54,0.3)_45%,rgba(213,51,54,0)_100%)]" />
+);
+
+const full = { width: 2596, height: 1342, span: "full" } as const;
+const half = { width: 1274, height: 879, span: "half" } as const;
+
+const GALLERY: CaseGalleryItem[] = [
+  { ...full, src: `${IMG}/bigstore-img-02.webp`, alt: "The redesigned product page for an iPhone 13 mini on desktop and mobile, with specs, storage options and price up front" },
+  { ...half, src: `${IMG}/bigstore-img-03.webp`, alt: "The empty cart state, with a clear way back to shopping" },
+  { ...half, src: `${IMG}/bigstore-img-04.webp`, alt: "Order cards showing processing, shipped and completed states, with review and buy-again actions" },
+  { ...full, src: `${IMG}/bigstore-img-05.webp`, alt: "Order tracking with a step-by-step delivery timeline, next to checkout with every payment option and fee shown up front" },
+  { ...half, src: `${IMG}/bigstore-img-06.webp`, alt: "Choosing a saved shipping address during checkout" },
+  { ...half, src: `${IMG}/bigstore-img-07.webp`, alt: "The no-results search state, suggesting a spelling check and a way back to shopping" },
+  { ...full, src: `${IMG}/bigstore-img-08.webp`, alt: "Product reviews with a star breakdown, filters and photos from verified buyers" },
+  { ...half, src: `${IMG}/bigstore-img-09.webp`, alt: "The cart drawer open over a product page, with a running subtotal" },
+  { ...half, src: `${IMG}/bigstore-img-10.webp`, alt: "The cart grouped by seller, with the wishlist and order history" },
+];
 
 const BigStore = () => {
   return (
-    <section className="m-auto items-center w-full gap-16">
-      <main className="flex flex-col mt-10 md:mt-24 items-center">
-        <Hero />
+    <>
+      <CaseHero
+        title="Redesigning e-commerce to boost loyalty, sales, and satisfaction"
+        company="The CB Group"
+        companyMark={<CompanyMark company="The CB Group" />}
+        period="July 2023"
+        background={HERO_BACKGROUND}
+        tone="on-light"
+        backdrop={<HeroGlow />}
+        media={{
+          src: `${IMG}/bigstore-hero.webp`,
+          alt: "The redesigned Bigstore product page for an iPhone 13 mini, on a laptop",
+          width: 2400,
+          height: 1073,
+          fit: "column",
+        }}
+      />
 
-        {/* Case Section */}
-        <section className="relative flex flex-col gap-6 w-screen bg-fullwhite py-12 items-center justify-center">
-          {/* 80% Wrapper */}
-          <div className="`wrapper` w-[90%] md:w-[80%] max-w-screen-lg mx-auto flex flex-col gap-16 -mb-12">
-            <ProjectInfo
-              Overview="Redesign Bigstore’s web app to streamline the shopping experience,
-            fixing any issues and generating more sales."
-              Role="Lead Designer"
-              Timeline="2 months"
-              Team={`Hempstone Maroria (Project Lead)\nGerald Kamau (Lead Engineer)`}
-            />
-            <Divider />
-            <CaseSection
-              title="Ask and ye shall be answered..."
-              description="I conducted four interviews, with respondents answering more than 10 open ended questions. This process helped unmask users’ pain points and frustrations with the existing website, unlocking invaluable insights that would be the driving force of the design journey."
-            >
-              <div className="flex flex-col md:flex-row w-full gap-5">
-                <InterviewCard
-                  imgSrc="/images/work/bigstore/gerald-avatar.png"
-                  name="Gerald"
-                  role="Software Engineer"
-                  quote='"The scarcity of payment options was a major inconvenience! I had to scramble and find another payment method, which slowed down the process. Offering more payment options...would definitely improve my experience."'
-                />
-                <InterviewCard
-                  imgSrc="/images/work/bigstore/beatrice-avatar.png"
-                  name="Beatrice"
-                  role="Customer Specialist"
-                  quote="&quot;It's frustrating that I can't see item reviews. Seeing other people's experiences and opinions help me build trust and makes me feel more confident about spending my money. Without reviews, I'd be hesitant to buy.&quot;"
-                />
-              </div>
-            </CaseSection>
-            <Divider />
-            <CaseSection
-              title="A few problems became clear"
-              description="The feedback collected from the research phase brought to light several key issues that needed attention."
-            >
-              <div className="grid grid-cols-1 grid-rows-3 md:grid-cols-2 md:grid-rows-2 gap-4">
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/descriptions.svg"
-                  problem="Product descriptions"
-                  description={[
-                    "Users struggled to find product features and specifications leading to confusion and hesitation to purchase.",
-                    "Low-quality or inadequate product images make it difficult to assess item details and features accurately.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/reviews.svg"
-                  problem="Product reviews"
-                  description={[
-                    "Users struggled to find product features and specifications leading to confusion and hesitation to purchase. Low-quality or inadequate product images make it difficult to assess item details and features accurately.",
-                  ]}
-                />
+      <CaseBody status="end" media={<CaseGallery items={GALLERY} />}>
+        <CaseTextBlock label="Overview">
+          <p>
+            Bigstore was an African marketplace focused on getting high quality
+            electronics into the hands of consumers at competitive, affordable
+            prices. However, shoppers were dropping off before completing
+            purchases because key information was hidden, forms were confusing,
+            and payment options were limited. Bigstore&apos;s digital experience
+            was losing customers, and the team needed a redesign that actually
+            made buying easy and enjoyable. I took on the challenge to rethink
+            the platform from the ground up, balancing usability with a fresh,
+            modern look that could drive engagement and sales.
+          </p>
+        </CaseTextBlock>
 
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/checkout.svg"
-                  problem="Checkout & payments"
-                  description={[
-                    "Confusing forms and unnecessary information requests created a frustrating and time-consuming experience.",
-                    "Users felt restricted and inconvenienced if their preferred payment methods were unavailable.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/tracking.svg"
-                  problem="Order tracking"
-                  description={[
-                    "Lack of real-time updates or detailed information leaves users anxious and unsure about their orders.",
-                    "Unclear return processes discourage purchases and create negative brand perception.",
-                  ]}
-                />
-              </div>
-            </CaseSection>
+        <CaseTextBlock label="Solution">
+          <p>
+            I redesigned product details, reviews, checkout, and order tracking
+            with clear descriptions, verified reviews, streamlined forms with
+            upfront pricing, and real-time tracking to remove friction at every
+            step.
+          </p>
+        </CaseTextBlock>
+      </CaseBody>
 
-            <div className="w-full relative pb-[72.97%]">
-              <Image
-                src="/images/work/bigstore/laptop-diagonal.png"
-                fill
-                alt="Image of bigstore"
-                className="object-cover"
-              />
-            </div>
-
-            <CaseSection title="Modern problems require modern solutions">
-              <div className="grid grid-cols-1 grid-rows-3 md:grid-cols-2 md:grid-rows-2 gap-4">
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/descriptions.svg"
-                  problem="Product descriptions"
-                  description={[
-                    "Craft clear and concise product descriptions with key features, benefits and specifications for easy scanning.",
-                    "Utilize high-quality visuals to showcase products with zoom functionality and multiple angles.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/reviews.svg"
-                  problem="Product reviews"
-                  description={[
-                    "Integrate user ratings with ability to filter to show only specific ratings.",
-                    "Encourage user reviews with photos or videos and display verified reviews prominently alongside products.",
-                  ]}
-                />
-
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/checkout.svg"
-                  problem="Checkout & payments"
-                  description={[
-                    "Eliminate unnecessary steps and consolidate requests into logical stages.",
-                    "Display all fees upfront to avoid surprises at checkout.",
-                    "Expand payment options integrating alternative payment methods for greater convenience.",
-                  ]}
-                />
-                <WorkProblemsCard
-                  imgSrc="/images/work/bigstore/tracking.svg"
-                  problem="Order tracking"
-                  description={[
-                    "Implement real-time order tracking by offering detailed updates with map tracking and estimated delivery dates to keep users informed.",
-                    "Simplify return policies by making them clear, user-friendly, and transparent to build trust and encourage purchases.",
-                  ]}
-                />
-              </div>
-            </CaseSection>
-            <div className="flex flex-col items-center">
-              {" "}
-              <ImagesSection />
-              <div className="gradient w-screen h-64 bg-gradient-to-b from-transparent to-almostwhite"></div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </section>
+      <MoreProjectsSection currentHref="/work/bigstore" />
+    </>
   );
 };
 

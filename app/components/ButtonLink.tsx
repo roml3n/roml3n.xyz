@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { externalLinkProps } from "./externalLink";
 
 type ButtonLinkProps = {
   Label?: string;
@@ -17,6 +18,7 @@ const ButtonLink: React.FC<ButtonLinkProps> = ({
       <div className="flex flex-col ">
         <Link
           href={URL}
+          {...externalLinkProps(URL)}
           className={`px-[2px] group-hover:px-[2px] z-10 rounded-full h4 relative transition-all duration-300 w-fit  ${className}`}
         >
           {Label}

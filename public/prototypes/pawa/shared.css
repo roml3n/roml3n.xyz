@@ -1,0 +1,47 @@
+/* Shared base for the Pawa case study layout prototypes */
+@font-face { font-family: "Montreal"; src: url("fonts/ppneuemontreal-book.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Montreal"; src: url("fonts/ppneuemontreal-medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Season"; src: url("fonts/SeasonMix-TRIAL-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; font-family: "Montreal", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, h4, p, figure, ol, ul { margin: 0; padding: 0; }
+a { color: inherit; }
+.serif { font-family: "Season", Georgia, serif; font-weight: 400; }
+
+/* Film grain: put .grain on any positioned element */
+.grain { position: relative; isolation: isolate; }
+.grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--grain, .35); mix-blend-mode: var(--grain-blend, multiply); border-radius: inherit;
+}
+.grain > * { position: relative; z-index: 2; }
+
+/* Reveal on scroll */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+
+/* Prototype switcher */
+.proto-switch {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 100;
+  display: flex; gap: 4px; padding: 4px; border-radius: 999px;
+  background: rgba(20,20,30,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font: 500 13px/1 "Montreal", system-ui, sans-serif; box-shadow: 0 8px 30px rgba(0,0,0,.25);
+}
+.proto-switch a { color: #fff; text-decoration: none; padding: 9px 14px; border-radius: 999px; opacity: .7; white-space: nowrap; }
+.proto-switch a[aria-current="page"] { background: #fff; color: #111; opacity: 1; }
+.proto-switch a:hover { opacity: 1; }
+
+/* Before/after slider (shared) */
+.ba { position: relative; overflow: hidden; --pos: 50%; user-select: none; touch-action: pan-y; cursor: ew-resize; }
+.ba img { width: 100%; }
+.ba .ba-after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--pos)); }
+.ba .ba-after img { height: 100%; object-fit: cover; }
+.ba .ba-handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; background: #fff; transform: translateX(-1px); box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.ba .ba-handle::after { content: "⟷"; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-size: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.ba .ba-tag { position: absolute; top: 14px; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: rgba(0,0,0,.6); color: #fff; z-index: 3; }
+.ba .ba-tag.l { left: 14px; } .ba .ba-tag.r { right: 14px; }
