@@ -61,7 +61,7 @@ const BACKDROP_NAV_VELOCITY = 0.5;
 
 type OverlayPhase = "opening" | "open" | "closing";
 
-function NavArrow({ direction }: { direction: "left" | "right" }) {
+export function NavArrow({ direction }: { direction: "left" | "right" }) {
   return (
     <svg
       viewBox="0 0 9.67 7.81"
@@ -79,7 +79,7 @@ function NavArrow({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-function ArrowKeycap({ direction }: { direction: "left" | "right" }) {
+export function ArrowKeycap({ direction }: { direction: "left" | "right" }) {
   return (
     <span className="flex size-4 items-center justify-center rounded-sm border border-b-2 border-[#DDDDDD99]">
       <svg

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Button from "@/app/components/Button";
+import CompanyMark from "@/app/components/CompanyMark";
 import CaseHero from "@/app/(pages)/work/CaseHero";
 import CaseBody, { CaseChapter } from "@/app/(pages)/work/CaseBody";
 import CaseGallery, { type CaseGalleryItem } from "@/app/(pages)/work/CaseGallery";
@@ -19,14 +20,6 @@ const HERO_BACKGROUND = "linear-gradient(180deg, #F1F4F6 0%, #D7E7EE 100%)";
 
 const HeroGlow = () => (
   <div className="absolute left-1/2 top-[52%] h-[min(850px,70vw)] w-[min(1500px,120vw)] -translate-x-1/2 bg-[radial-gradient(50%_50%_at_50%_50%,rgba(37,99,235,0.22)_45%,rgba(37,99,235,0)_100%)]" />
-);
-
-const PawaMark = () => (
-  <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#262261]">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img alt="" src="/images/hero/pawa.svg" width={36} height={36} className="size-9 max-w-none" />
-    <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0px_0.5px_4px_0px_rgba(255,255,255,0.16),inset_0px_-23px_4px_0px_rgba(0,0,0,0.13)]" />
-  </span>
 );
 
 const page = { width: 1194, span: "half" } as const;
@@ -69,7 +62,7 @@ const PawaWebsite = () => {
           </>
         }
         company="PawaIT"
-        companyMark={<PawaMark />}
+        companyMark={<CompanyMark company="PawaIT" />}
         period="August 2024"
         background={HERO_BACKGROUND}
         tone="on-light"
