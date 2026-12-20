@@ -26,7 +26,7 @@ import { createSphereLayout } from "./sphereLayout";
 import { useGlobeRotation, type GlobeRotation } from "./useGlobeRotation";
 import { usePhotoGlobeMotion } from "./PhotoGlobeMotionProvider";
 
-import type { PhotoMeta } from "@/app/data/photos";
+import type { PhotoMeta, PhotoOrientation } from "@/app/data/photos";
 import { cursorNativeProps } from "@/app/components/cursor/cursorProps";
 import { playSound, preloadSounds } from "@/app/components/sound/uiSound";
 
@@ -35,6 +35,7 @@ interface Photo {
   id: string;
   imageSrc: string;
   meta?: PhotoMeta;
+  orientation?: PhotoOrientation;
 }
 
 // The lightbox (overlay + postcard, framer-motion, the handwriting font) is
@@ -333,6 +334,7 @@ export function PhotoGlobe({
       id: next.id,
       imageSrc: next.imageSrc,
       meta: next.meta,
+      orientation: next.orientation,
       navDirection: delta,
       navigatedDuringOpen: true,
     });
@@ -383,6 +385,7 @@ export function PhotoGlobe({
       id: photo.id,
       imageSrc: photo.imageSrc,
       meta: photo.meta,
+      orientation: photo.orientation,
       navDirection: null,
       originRect: snapshotRect(face.getBoundingClientRect()),
       originLatitude: pose.latitude,
@@ -457,6 +460,7 @@ export function PhotoGlobe({
               id={photo.id}
               imageAlt={photo.alt ?? `Photo ${index + 1}`}
               imageSrc={photo.imageSrc}
+              orientation={photo.orientation}
               initialTransform={initialCards[index].transform}
               initialShadow={initialCards[index].shadow}
               initialClickable={initialCards[index].clickable}
