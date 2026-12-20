@@ -1,5 +1,6 @@
 import Image from "next/image";
 import React from "react";
+import Reveal from "@/app/components/reveal/Reveal";
 
 /*
  * Case study images: full-width shots, and runs of half-width shots laid out
@@ -10,6 +11,9 @@ import React from "react";
  * so the work gets more room than the words. On phones everything stacks in
  * the original order. Each image holds a neutral fill until it loads, so lazy
  * tiles never show as a gap.
+ *
+ * Each image is unmasked from the bottom as it scrolls in while the picture
+ * settles from a slight zoom; tiles that enter together cascade.
  */
 
 export type CaseGalleryItem = {
@@ -21,19 +25,24 @@ export type CaseGalleryItem = {
 };
 
 const Tile = ({ item, order }: { item: CaseGalleryItem; order?: number }) => (
-  <Image
-    src={item.src}
-    alt={item.alt}
-    width={item.width}
-    height={item.height}
-    sizes={
-      item.span === "full"
-        ? "(min-width: 1440px) 1300px, 90vw"
-        : "(min-width: 1440px) 642px, (min-width: 768px) 45vw, 90vw"
-    }
+  <Reveal
+    kind="image"
     style={order === undefined ? undefined : { order }}
-    className="h-auto w-full rounded-xl bg-[#E9E9EB] md:rounded-2xl"
-  />
+    className="overflow-hidden rounded-xl bg-[#E9E9EB] md:rounded-2xl"
+  >
+    <Image
+      src={item.src}
+      alt={item.alt}
+      width={item.width}
+      height={item.height}
+      sizes={
+        item.span === "full"
+          ? "(min-width: 1440px) 1300px, 90vw"
+          : "(min-width: 1440px) 642px, (min-width: 768px) 45vw, 90vw"
+      }
+      className="reveal-pic block h-auto w-full"
+    />
+  </Reveal>
 );
 
 // Each image goes to whichever column is shorter so far (by aspect ratio),

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import React from "react";
+import { splitWords } from "@/app/components/reveal/splitWords";
 
 /*
  * Full-bleed case study hero: a coloured band that runs under the floating
@@ -12,6 +13,12 @@ import React from "react";
  * tone     on-dark (light text, e.g. Waya's teal) or on-light (dark text,
  *          e.g. Bigstore's blush)
  * backdrop optional decorative layer behind everything, e.g. a coloured glow
+ *
+ * On load the title comes into focus word by word, the chip follows and the
+ * shot rises into place from the band's bottom edge (CSS keyframes in
+ * globals.css, "Scroll reveals"). As the page scrolls, the shot sinks a
+ * little slower than the page. The shot is never hidden, only moved, so it
+ * still paints first.
  */
 
 type Tone = "on-dark" | "on-light";
@@ -91,12 +98,12 @@ const CaseHero = ({
       <div className="relative mx-auto flex w-[90%] max-w-7xl flex-col items-center gap-[35px] pt-24 md:w-[80%] md:pt-32">
         <div className="flex w-full flex-col gap-6">
           <h1
-            className={`font-season text-4xl font-normal leading-[1.2] md:text-5xl md:leading-none lg:text-[3.5rem] ${colors.title}`}
+            className={`hero-title font-season text-4xl font-normal leading-[1.2] md:text-5xl md:leading-none lg:text-[3.5rem] ${colors.title}`}
           >
-            {title}
+            {splitWords(title)}
           </h1>
 
-          <div className="flex w-full items-center justify-between gap-4">
+          <div className="hero-chip flex w-full items-center justify-between gap-4">
             <div
               className={`flex w-fit items-center gap-4 whitespace-nowrap rounded-xl bg-[rgba(34,34,34,0.1)] py-1 pl-1 pr-2 font-montreal text-lg font-medium leading-[22px] ${colors.chip}`}
             >
@@ -110,17 +117,19 @@ const CaseHero = ({
           </div>
         </div>
 
-        <div className="w-full">
-          <Image
-            src={media.src}
-            alt={media.alt}
-            width={media.width}
-            height={media.height}
-            preload
-            fetchPriority="high"
-            sizes={fit.sizes}
-            className={`relative left-1/2 block max-w-none -translate-x-1/2 drop-shadow-[0_32px_177px_rgba(0,0,0,0.05)] ${fit.img}`}
-          />
+        <div className="hero-drift w-full">
+          <div className="hero-media">
+            <Image
+              src={media.src}
+              alt={media.alt}
+              width={media.width}
+              height={media.height}
+              preload
+              fetchPriority="high"
+              sizes={fit.sizes}
+              className={`relative left-1/2 block max-w-none -translate-x-1/2 drop-shadow-[0_32px_177px_rgba(0,0,0,0.05)] ${fit.img}`}
+            />
+          </div>
         </div>
       </div>
     </section>

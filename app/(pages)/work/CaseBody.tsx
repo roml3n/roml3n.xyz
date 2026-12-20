@@ -1,4 +1,5 @@
 import React from "react";
+import Reveal, { RevealEach } from "@/app/components/reveal/Reveal";
 import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
 
 /*
@@ -16,6 +17,8 @@ import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
  *
  * `media` (e.g. a CaseGallery) follows the text blocks, 48px below them.
  * Longer stories can instead be told in CaseChapters, each with its own images.
+ *
+ * Labels and paragraphs come into focus as they scroll in (Reveal).
  */
 
 export const CaseTextBlock = ({
@@ -26,11 +29,14 @@ export const CaseTextBlock = ({
   children: React.ReactNode;
 }) => (
   <div className="flex flex-col gap-1">
-    <h2 className="font-montreal text-[1.375rem] font-medium leading-[26px] text-fullgrey">
+    <Reveal
+      as="h2"
+      className="font-montreal text-[1.375rem] font-medium leading-[26px] text-fullgrey"
+    >
       {label}
-    </h2>
+    </Reveal>
     <div className="flex flex-col gap-[1lh] font-montreal text-lg leading-[22px] text-darkgrey">
-      {children}
+      <RevealEach>{children}</RevealEach>
     </div>
   </div>
 );
@@ -68,7 +74,9 @@ const CaseBody = ({
           <div className="flex flex-col gap-8">{children}</div>
           {media}
         </div>
-        <CaseStatusBar status="end" />
+        <Reveal kind="block">
+          <CaseStatusBar status="end" />
+        </Reveal>
       </div>
     );
   }
