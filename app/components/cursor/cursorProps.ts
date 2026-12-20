@@ -10,19 +10,15 @@ export const CURSOR_LABELS = [
 export type CursorLabel = (typeof CURSOR_LABELS)[number];
 
 export const companyCursorImages: Record<string, readonly string[]> = {
-  "Value Chain Factory": ["/images/hero/value-chain-factory.png"],
   "Pawa IT Solutions": [
-    "/images/work/pawa-website/pawa-hero.webp",
-    "/images/work/bigstore/bigstore-hero-red.webp",
+    "/images/hero/pawa-office-hover.webp",
+    "/images/hero/pawa-team-hover.webp",
   ],
   "Pawa IT": [
     "/images/work/pawa-website/pawa-hero.webp",
     "/images/work/bigstore/bigstore-hero-red.webp",
   ],
-  "The CB Group, Waya": [
-    "/images/work/waya/waya-hero.webp",
-    "/images/work/bigstore/bigstore-hero-red.webp",
-  ],
+  "The CB Group, Waya": ["/images/hero/waya-team-hover.webp"],
   "The CB Group": ["/images/work/bigstore/bigstore-hero-red.webp"],
   Waya: [
     "/images/work/waya/waya-hero.webp",
