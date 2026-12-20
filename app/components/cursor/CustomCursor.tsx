@@ -291,7 +291,7 @@ const CustomCursor = () => {
       />
 
       <motion.div
-        className={`absolute overflow-hidden ${pillTone}`}
+        className={`absolute overflow-hidden rounded-[6px] ${pillTone}`}
         style={{
           left: pillLeft,
           top: 0,

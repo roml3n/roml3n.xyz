@@ -1,5 +1,6 @@
 "use client";
 
+import type { WorkFormat } from "@/app/data/workProjects";
 import Image from "next/image";
 import { useReducedMotion } from "framer-motion";
 import React, { useCallback, useState } from "react";
@@ -33,6 +34,10 @@ const WorkCard = ({
   coverImage,
   coverFill,
   className = "",
+  evenTitle = false,
+  format = "case-study",
+  comingSoon = false,
+  order,
   preload = false,
 }: {
   title: string;
@@ -41,6 +46,16 @@ const WorkCard = ({
   coverImage: string;
   coverFill?: string;
   className?: string;
+  /** Keep two lines' room for the title, so cards side by side match in
+   *  height whatever their title length (More projects). */
+  evenTitle?: boolean;
+  /** A showcase says "view showcase" on hover instead of "view case study". */
+  format?: WorkFormat;
+  /** The page is a teaser: tag the card and say "coming soon" on hover. */
+  comingSoon?: boolean;
+  /** Position in the list, so a masonry grid still reads in order when its
+   *  columns collapse into one on phones. */
+  order?: number;
   /** First card above the fold: load its images early, at high priority. */
   preload?: boolean;
 }) => {
@@ -63,17 +78,22 @@ const WorkCard = ({
 
   return (
     <div
-      {...cursorLabelProps("view case study")}
+      {...cursorLabelProps(
+        comingSoon ? "coming soon" : format === "showcase" ? "view showcase" : "view case study",
+      )}
       onPointerEnter={hasInteractiveFill ? handlePointerEnter : undefined}
       onPointerLeave={hasInteractiveFill ? handlePointerLeave : undefined}
-      className={`group relative flex flex-col gap-4 col-span-4 md:col-span-4 lg:col-span-6 row-span-1 ${className}`}
+      style={order === undefined ? undefined : { order }}
+      className={`group relative flex flex-col gap-4 self-start col-span-4 md:col-span-4 lg:col-span-6 row-span-1 ${className}`}
     >
       <span
         aria-hidden={true}
         className="work-card-hover pointer-events-none absolute -inset-2 -z-10 rounded-2xl opacity-0 scale-95 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100"
       />
       <div className="flex flex-col gap-2 px-2">
-        <h4 className="h4 text-fullgrey w-full !leading-[1.2]">{title}</h4>
+        <h4 className={`h4 text-fullgrey w-full !leading-[1.2] ${evenTitle ? "md:min-h-[2.4em]" : ""}`}>
+          {title}
+        </h4>
         <div className="flex w-full items-center justify-between gap-4 font-montreal text-base font-medium leading-[19px] text-darkgrey">
           <span className="flex min-w-0 items-center gap-2">
             <CompanyMark company={company} />
@@ -81,7 +101,14 @@ const WorkCard = ({
               {company}
             </span>
           </span>
-          <span className="shrink-0 whitespace-nowrap opacity-60">{formatDate(date)}</span>
+          <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+            {comingSoon ? (
+              <span className="rounded-md bg-midgrey px-1.5 py-0.5 text-sm leading-[17px] text-fullgrey">
+                Coming soon
+              </span>
+            ) : null}
+            <span className="opacity-60">{formatDate(date)}</span>
+          </span>
         </div>
       </div>
       <div className="relative isolate w-full aspect-[16/10] overflow-hidden rounded-xl bg-midgrey">

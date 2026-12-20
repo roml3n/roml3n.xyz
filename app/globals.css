@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  /* Case studies: image rows run min(90vw, 1300px); text runs at 1120/1300
+     of that, so images always sit a little wider than the words. */
+  --case-image: min(90vw, 1300px);
+  --case-text: calc(var(--case-image) * 1120 / 1300);
   --page-transition-duration-exit: 520ms;
   --page-transition-duration-enter: 460ms;
   --page-transition-ease: cubic-bezier(0.16, 1, 0.3, 1);
