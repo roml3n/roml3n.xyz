@@ -7,6 +7,7 @@ import CaseSection, { Accent } from "@/app/(pages)/work/CaseSection";
 import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
 import { ScreenLightbox, ShotRow } from "@/app/(pages)/work/ScreenShowcase";
 import WayaBand from "./WayaBand";
+import WayaStats from "./WayaStats";
 import { ALL_BOXES, ATMS, NO_SSN, REMIT, SEND } from "./screens";
 
 /*
@@ -45,32 +46,29 @@ const Waya = () => {
             <div className="flex flex-col gap-8 md:pb-12">
               <CaseTextBlock label="Overview">
                 <p>
-                  For many, arriving in the U.S. means starting over. No credit
-                  history, established records, and often, no SSN. Traditional
-                  banks treat that as a hard stop. We saw it as a design problem
-                  worth solving.
+                  For many immigrants, arriving in the U.S. means starting over:
+                  no credit history, no records, and often no Social Security
+                  Number. Most banks treat that as a hard stop. We treated it as
+                  a design problem.
                 </p>
               </CaseTextBlock>
 
               <CaseTextBlock label="Challenge">
                 <p>
-                  New Americans and immigrants face a frustrating barrier: most
-                  banks require an SSN to open an account. Without it, people
-                  are locked out of saving, investing, or even receiving
-                  payments securely.
+                  Most U.S. banks won’t open an account without an SSN, which
+                  locks newcomers out of saving, investing, even getting paid
+                  safely.
                 </p>
                 <p>
-                  Our challenge was to rethink banking built around immigrants
-                  from the get-go, not as an afterthought. I was brought in to
-                  help shape the design of Waya, the neobank for immigrants. My
-                  work spanned designing the core mobile experience, supporting
-                  the marketing team with graphics and campaigns, and later
-                  expanded to cover a web banking experience shaped for
+                  Waya set out to be a bank built for immigrants from day one,
+                  not adapted for them later. I joined as a product designer. I
+                  owned the core mobile app, made graphics and campaigns with
+                  the marketing team, and later designed web banking for
                   immigrant-owned businesses.
                 </p>
                 <p>
-                  This is a showcase of a few things we built, with major
-                  decisions highlighted along the way.
+                  Below are four parts of the app I worked on, and the decisions
+                  behind them.
                 </p>
               </CaseTextBlock>
             </div>
@@ -86,17 +84,15 @@ const Waya = () => {
               media={<ShotRow items={REMIT.map((box) => ({ box }))} />}
             >
               <p>
-                As Waya was built by immigrants, for immigrants, remittance was
-                the biggest pain point we were trying to solve. People living in
-                the U.S. wanted to send money to their families back home in
-                Africa, with no clear or easy way to.
+                Waya was built by immigrants, for immigrants, and the first
+                problem was the one we all had: sending money home. Our users
+                wanted to support family in Africa, and every option was slow,
+                expensive or opaque.
               </p>
               <p>
-                We built remittance in the app, as a primary money transfer
-                method, with currency conversion rates and transaction fees
-                highlighted upfront so nothing is hidden. This proved to be an
-                impactful feature, and we iterated on it using feedback from
-                paid focus group sessions.
+                So remittance became a core way to move money in the app, with
+                the exchange rate and every fee shown before you send, so
+                nothing is hidden. We kept refining it with paid focus groups.
               </p>
             </CaseSection>
 
@@ -112,11 +108,10 @@ const Waya = () => {
               media={<ShotRow items={ATMS.map((box) => ({ box }))} />}
             >
               <p>
-                Waya integrated to the Allpoint™ ecosystem, and enabled account
-                holders to withdraw their money using their Waya debit cards
-                from any Allpoint™-enabled ATM. This was a major bottleneck for
-                people who received funds through Waya and wanted to have cash
-                instead, removing that bottleneck for them.
+                People paid through Waya often needed cash, and getting it out
+                was a bottleneck. We joined the Allpoint™ network, so a Waya
+                debit card now withdraws fee-free from any Allpoint ATM, and the
+                app maps the nearest ones.
               </p>
             </CaseSection>
 
@@ -133,54 +128,58 @@ const Waya = () => {
                 </>
               }
               media={
-                <ShotRow
-                  items={[
-                    {
-                      box: NO_SSN[0],
-                      caption: "Onboarding a new account would present two paths; one with an SSN, and one without.",
-                    },
-                    {
-                      box: NO_SSN[1],
-                      caption: "Uploading verification documents (Passport and filled W8-BEN form) for the Non-SSN flow.",
-                    },
-                    {
-                      box: NO_SSN[2],
-                      caption: "User details go through verification channels powered by Lineage Bank.",
-                    },
-                  ]}
-                />
+                <div className="flex flex-col gap-8 md:gap-12">
+                  <ShotRow
+                    items={[
+                      {
+                        box: NO_SSN[0],
+                        caption:
+                          "Sign-up offers two paths: with an SSN, or without one.",
+                      },
+                      {
+                        box: NO_SSN[1],
+                        caption:
+                          "Without an SSN, you upload a passport and a W-8BEN form instead.",
+                      },
+                      {
+                        box: NO_SSN[2],
+                        caption:
+                          "Lineage Bank verifies the details, usually within 24 hours.",
+                      },
+                    ]}
+                  />
+                  <WayaStats
+                    stats={[
+                      { value: "7k+", label: "sign-ups without an SSN" },
+                      {
+                        value: "2 weeks",
+                        label: "from first question to launch",
+                      },
+                      {
+                        value: "24h",
+                        label: "from upload to open account",
+                      },
+                    ]}
+                  />
+                </div>
               }
             >
               <p>
-                In the first quarter of 2024, we took on perhaps the boldest
-                challenge in Waya’s history before then, by simply posing a
-                question; how might we provide financial inclusivity for users
-                who do not have a Social Security Number?
+                In early 2024 we took on Waya’s biggest bet yet: could someone
+                without a Social Security Number open a full bank account?
               </p>
               <p>
-                For many, arriving in the U.S. means starting over. No credit
-                history, established records, and often, no Social Security
-                Number. Traditional banks treat that as a hard stop. We saw it
-                as a design problem worth solving.
+                We gave it a two-week sprint across research, design and
+                engineering. We interviewed 10 immigrants about getting access
+                to banks (and most other services), then ran workshops with
+                Mastercard and Lineage Bank to find a compliant way in. We
+                shipped the result inside the same two weeks.
               </p>
               <p>
-                As part of a 2-week sprint encompassing research, design, and
-                engineering, we interviewed 10 people to get their perspectives
-                on accessing financial (and most) services as immigrants. We
-                held workshops with the MasterCard™ and Lineage Bank™ teams to
-                discover how best we can include this underbanked minority
-                group so that they, too, can save, spend and send money freely
-                using Waya. Those workshops yielded a solid direction we went
-                with, and shipped within that same 2 weeks.
-              </p>
-              <p>
-                Users now had the option of typing in their SSN, as required by
-                US law, or, if they didn’t have it, they could upload
-                documentation showing their immigration status--their home
-                passport, and a W8-BEN form. Our partner bank, Lineage, handled
-                the verification and authentication part with their legal
-                teams, and within 24 hours, upon valid registration, the user
-                would get their Waya account created.
+                Sign-up now splits in two. People with an SSN enter it as usual.
+                People without one upload their passport and a W-8BEN form
+                instead. Lineage Bank’s team verifies the documents, and a valid
+                application becomes a Waya account within 24 hours.
               </p>
             </CaseSection>
 
@@ -200,14 +199,16 @@ const Waya = () => {
                     {
                       box: SEND[0],
                       caption:
-                        "A Waya Tag could be set up after onboarding or in settings. It could then be used as a unique identifier when sending funds.",
+                        "Pick a Waya Tag after sign-up or in settings, and anyone on Waya can pay you with it.",
                     },
                     {
                       box: SEND[1],
                       caption: (
                         <>
-                          An auto-generated QR code can also be used{" "}
-                          <span className="md:block">to quickly send Waya to Waya payments.</span>
+                          Or share your QR code:{" "}
+                          <span className="md:block">
+                            scan it to pay, Waya-to-Waya.
+                          </span>
                         </>
                       ),
                       captionAlign: "right",
@@ -217,19 +218,18 @@ const Waya = () => {
               }
             >
               <p>
-                We also added support for payments through scanning a QR code,
-                or typing in the recipient’s username, dubbed Waya Tag. This
-                enabled fast and secure payments, helping eliminate errors,
-                especially when using a QR code.
+                Between Waya users, we cut out account numbers entirely. You can
+                pay someone by their Waya Tag, a username you pick, or by
+                scanning their QR code. Nothing to mistype, and the money
+                arrives instantly.
               </p>
             </CaseSection>
 
             <section className="flex flex-col gap-8 md:pt-12">
               <p className="font-montreal text-lg leading-[22px] text-darkgrey">
-                I came away really enjoying this type of work: owning something
-                as impactful as this, staying close to the people using it, and
-                the honor of working with a talented team of people who truly
-                cared made the whole product wholesome.
+                What I took from Waya: I love owning something that matters this
+                much to the people using it, staying close to them, and building
+                it with a team that cared as much as I did.
               </p>
               <figure className="relative left-1/2 flex w-[90vw] max-w-[1300px] -translate-x-1/2 flex-col gap-3 md:gap-4">
                 <Image

@@ -130,7 +130,7 @@ export const SEND: ScreenBoxData[] = [
     vignette: [[0, 0, 64, "#ffffff"]],
     screens: [
       screen("waya-tag", "Setting up a Waya tag, a unique username friends can use to find and pay you", { x: 41.89, y: 41.39, w: 197.641, h: 427.605, radius: 29.554, shadow: LOW }),
-      screen("waya-transfer", "A Waya to Waya transfer, sent to a Waya tag", { x: 252.46, y: 22, w: 197.641, h: 427.605, radius: 29.554, shadow: LOW }),
+      screen("waya-transfer", "A Waya-to-Waya transfer, sent to a Waya Tag", { x: 252.46, y: 22, w: 197.641, h: 427.605, radius: 29.554, shadow: LOW }),
     ],
   },
   {
