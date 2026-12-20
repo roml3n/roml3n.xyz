@@ -9,20 +9,22 @@ export const CURSOR_LABELS = [
 
 export type CursorLabel = (typeof CURSOR_LABELS)[number];
 
+/** Shown at 104×72, so every file is a 416×288 thumbnail (under 25KB), not
+ *  the full-size case study image. Make new ones the same size. */
 export const companyCursorImages: Record<string, readonly string[]> = {
   "Pawa IT Solutions": [
     "/images/hero/pawa-office-hover.webp",
     "/images/hero/pawa-team-hover.webp",
   ],
   "Pawa IT": [
-    "/images/work/pawa-website/pawa-hero.webp",
-    "/images/work/bigstore/bigstore-hero-red.webp",
+    "/images/hover/pawa-hero.webp",
+    "/images/hover/bigstore-hero-red.webp",
   ],
   "The CB Group, Waya": ["/images/hero/waya-team-hover.webp"],
-  "The CB Group": ["/images/work/bigstore/bigstore-hero-red.webp"],
+  "The CB Group": ["/images/hover/bigstore-hero-red.webp"],
   Waya: [
-    "/images/work/waya/waya-hero.webp",
-    "/images/work/waya-business-cover.webp",
+    "/images/hover/waya-hero.webp",
+    "/images/hover/waya-business-cover.webp",
   ],
 };
 
