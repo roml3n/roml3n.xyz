@@ -21,10 +21,6 @@ const nextConfig: NextConfig = {
       { source: "/writing", destination: "/notes", permanent: true },
     ];
   },
-  // Static case study prototypes live in public/prototypes; serve their index pages.
-  async rewrites() {
-    return [{ source: "/prototypes/pawa", destination: "/prototypes/pawa/index.html" }];
-  },
 };
 
 export default nextConfig;

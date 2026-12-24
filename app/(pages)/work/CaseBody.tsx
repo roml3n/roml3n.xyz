@@ -16,7 +16,9 @@ import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
  * lines up with the header and More projects.
  *
  * `media` (e.g. a CaseGallery) follows the text blocks, 48px below them.
- * Longer stories can instead be told in CaseChapters, each with its own images.
+ * Longer stories are told in CaseSections or CaseSplitSections instead.
+ * `closing` replaces the bar with a story's own ending (which should then
+ * hold a CaseStatusBar itself).
  *
  * Labels and paragraphs come into focus as they scroll in (Reveal).
  */
@@ -41,30 +43,15 @@ export const CaseTextBlock = ({
   </div>
 );
 
-/** A labelled block with its images, for longer case studies told in parts.
- *  Chapters sit further apart than the blocks inside them. */
-export const CaseChapter = ({
-  label,
-  text,
-  children,
-}: {
-  label: string;
-  text: React.ReactNode;
-  children?: React.ReactNode;
-}) => (
-  <section className="flex flex-col gap-8 [&:not(:first-child)]:mt-4 md:[&:not(:first-child)]:mt-8">
-    <CaseTextBlock label={label}>{text}</CaseTextBlock>
-    {children}
-  </section>
-);
-
 const CaseBody = ({
   status,
   media,
+  closing,
   children,
 }: {
   status: CaseStatus;
   media?: React.ReactNode;
+  closing?: React.ReactNode;
   children: React.ReactNode;
 }) => {
   if (status === "end") {
@@ -74,9 +61,11 @@ const CaseBody = ({
           <div className="flex flex-col gap-8">{children}</div>
           {media}
         </div>
-        <Reveal kind="block">
-          <CaseStatusBar status="end" />
-        </Reveal>
+        {closing ?? (
+          <Reveal kind="block">
+            <CaseStatusBar status="end" />
+          </Reveal>
+        )}
       </div>
     );
   }
