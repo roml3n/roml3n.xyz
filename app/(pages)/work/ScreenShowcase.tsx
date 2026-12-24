@@ -11,7 +11,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 import { cursorLabelProps } from "@/app/components/cursor/cursorProps";
@@ -51,6 +51,17 @@ export type Screen = {
   shadow: [number, number, number, string];
   /** Where to anchor a screen that is cropped to fit its slot. */
   position?: "top" | "bottom";
+  /** false for a picture that only decorates its box: no lightbox. */
+  interactive?: boolean;
+  /** Corner radius in the lightbox, in CSS pixels. Phone screens leave it
+   *  out and get a radius in proportion to their width. */
+  openRadius?: number;
+  /** The image's `sizes` in its box and in the lightbox, for anything wider
+   *  than a phone screen. */
+  sizes?: string;
+  openSizes?: string;
+  /** Serve the file as it is, e.g. to keep an animated image moving. */
+  unoptimized?: boolean;
 };
 
 export type ScreenBoxData = {
@@ -99,6 +110,31 @@ export const ScreenBox = ({ box, className = "" }: { box: ScreenBoxData; classNa
         const key = `${box.id}-${i}`;
         const [top, bottom] = typeof s.radius === "number" ? [s.radius, s.radius] : s.radius;
         const [sx, sy, sb, sc] = s.shadow;
+        const slot: React.CSSProperties = {
+          left: `${(s.x / W) * 100}%`,
+          top: `${(s.y / H) * 100}%`,
+          width: `${(s.w / W) * 100}%`,
+          height: `${(s.h / H) * 100}%`,
+          borderRadius: `${cq(top, W)} ${cq(top, W)} ${cq(bottom, W)} ${cq(bottom, W)}`,
+          boxShadow: `${cq(sx, W)} ${cq(sy, W)} ${cq(sb, W)} 0 ${sc}`,
+        };
+        const picture = (
+          <Image
+            src={s.src}
+            alt={s.alt}
+            fill
+            unoptimized={s.unoptimized}
+            sizes={s.sizes ?? "(min-width: 1440px) 310px, 30vw"}
+            className={`object-cover ${s.position === "bottom" ? "object-bottom" : "object-top"}`}
+          />
+        );
+        if (s.interactive === false) {
+          return (
+            <div key={key} className="absolute overflow-hidden" style={slot}>
+              {picture}
+            </div>
+          );
+        }
         return (
           <button
             key={key}
@@ -108,24 +144,10 @@ export const ScreenBox = ({ box, className = "" }: { box: ScreenBoxData; classNa
             onClick={(e) => ctx?.open(key, e.currentTarget)}
             {...cursorLabelProps("view screen")}
             className="absolute overflow-hidden outline-none transition-transform duration-200 ease-out focus-visible:ring-2 focus-visible:ring-white/80 active:scale-[0.98]"
-            style={{
-              left: `${(s.x / W) * 100}%`,
-              top: `${(s.y / H) * 100}%`,
-              width: `${(s.w / W) * 100}%`,
-              height: `${(s.h / H) * 100}%`,
-              borderRadius: `${cq(top, W)} ${cq(top, W)} ${cq(bottom, W)} ${cq(bottom, W)}`,
-              boxShadow: `${cq(sx, W)} ${cq(sy, W)} ${cq(sb, W)} 0 ${sc}`,
-              // The lifted screen leaves its slot while the lightbox is open.
-              visibility: ctx?.openKey === key ? "hidden" : undefined,
-            }}
+            // The lifted screen leaves its slot while the lightbox is open.
+            style={{ ...slot, visibility: ctx?.openKey === key ? "hidden" : undefined }}
           >
-            <Image
-              src={s.src}
-              alt={s.alt}
-              fill
-              sizes="(min-width: 1440px) 310px, 30vw"
-              className={`object-cover ${s.position === "bottom" ? "object-bottom" : "object-top"}`}
-            />
+            {picture}
           </button>
         );
       })}
@@ -251,7 +273,7 @@ const Lightbox = ({
             className="fixed overflow-hidden bg-[#e9e9eb] shadow-[0_24px_60px_rgba(0,0,0,0.25)]"
             style={{
               ...target,
-              borderRadius: target.width * 0.11,
+              borderRadius: screen.openRadius ?? target.width * 0.11,
               transformOrigin: "0 0",
             }}
             onClick={(e) => {
@@ -287,7 +309,7 @@ const Lightbox = ({
               fill
               priority
               draggable={false}
-              sizes="(min-width: 768px) 440px, 80vw"
+              sizes={screen.openSizes ?? "(min-width: 768px) 440px, 80vw"}
               className="select-none object-cover object-top"
             />
           </motion.div>
@@ -349,7 +371,12 @@ export const ScreenLightbox = ({
   children: React.ReactNode;
 }) => {
   const screens = useMemo<Registered[]>(
-    () => boxes.flatMap((b) => b.screens.map((s, i) => ({ ...s, key: `${b.id}-${i}` }))),
+    () =>
+      boxes.flatMap((b) =>
+        b.screens
+          .map((s, i) => ({ ...s, key: `${b.id}-${i}` }))
+          .filter((s) => s.interactive !== false),
+      ),
     [boxes],
   );
   const [state, setState] = useState<LightboxState | null>(null);
@@ -379,6 +406,16 @@ export const ScreenLightbox = ({
       return { ...s, closing: true, returnTo: inView ? r : null };
     });
   }, [screens]);
+
+  // Opening hides the slot, which drops keyboard focus, so closing hands it
+  // back once the slot is visible again.
+  const closed = useCallback(() => {
+    const key = state && screens[state.index].key;
+    flushSync(() => setState(null));
+    document
+      .querySelector<HTMLElement>(`[data-screen-key="${key}"]`)
+      ?.focus({ preventScroll: true });
+  }, [screens, state]);
 
   const navigate = useCallback(
     (delta: 1 | -1) => {
@@ -423,7 +460,7 @@ export const ScreenLightbox = ({
           state={state}
           onNavigate={navigate}
           onClose={close}
-          onClosed={() => setState(null)}
+          onClosed={closed}
         />
       ) : null}
     </LightboxContext.Provider>
@@ -433,7 +470,7 @@ export const ScreenLightbox = ({
 export type ShotRowItem = {
   box: ScreenBoxData;
   caption?: React.ReactNode;
-  captionAlign?: "left" | "right";
+  captionAlign?: "left" | "center" | "right";
 };
 
 /**
@@ -445,8 +482,19 @@ export type ShotRowItem = {
  * so the lightbox's measurements of the screens stay true) and captions come
  * into focus after them.
  */
-export const ShotRow = ({ items }: { items: ShotRowItem[] }) => (
-  <div className="relative left-1/2 flex w-[90vw] max-w-[1300px] -translate-x-1/2 flex-col gap-6 md:flex-row md:items-start md:gap-4">
+export const ShotRow = ({
+  items,
+  tight = false,
+}: {
+  items: ShotRowItem[];
+  /** Less space between stacked boxes on phones, for grids without captions. */
+  tight?: boolean;
+}) => (
+  <div
+    className={`relative left-1/2 flex w-[90vw] max-w-[1300px] -translate-x-1/2 flex-col md:flex-row md:items-start md:gap-4 ${
+      tight ? "gap-2" : "gap-6"
+    }`}
+  >
     {items.map(({ box, caption, captionAlign }) => (
       <figure
         key={box.id}
@@ -460,7 +508,7 @@ export const ShotRow = ({ items }: { items: ShotRowItem[] }) => (
           <Reveal
             as="figcaption"
             className={`px-2 font-montreal text-base leading-[20px] text-darkgrey md:text-lg md:leading-[22px] ${
-              captionAlign === "right" ? "md:text-right" : ""
+              captionAlign === "right" ? "md:text-right" : captionAlign === "center" ? "text-center italic md:!text-base md:!leading-[19px]" : ""
             }`}
           >
             {caption}

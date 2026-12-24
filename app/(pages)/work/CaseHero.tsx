@@ -103,7 +103,7 @@ const CaseHero = ({
             {splitWords(title)}
           </h1>
 
-          <div className="hero-chip flex w-full items-center justify-between gap-4">
+          <div className="hero-chip flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div
               className={`flex w-fit items-center gap-4 whitespace-nowrap rounded-xl bg-[rgba(34,34,34,0.1)] py-1 pl-1 pr-2 font-montreal text-lg font-medium leading-[22px] ${colors.chip}`}
             >
