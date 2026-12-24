@@ -3,12 +3,12 @@ import Image from "next/image";
 import CompanyMark from "@/app/components/CompanyMark";
 import CaseHero from "@/app/(pages)/work/CaseHero";
 import CaseBody, { CaseTextBlock } from "@/app/(pages)/work/CaseBody";
+import CaseStats from "@/app/(pages)/work/CaseStats";
 import CaseSection, { Accent } from "@/app/(pages)/work/CaseSection";
 import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
 import { ScreenLightbox, ShotRow } from "@/app/(pages)/work/ScreenShowcase";
 import Reveal from "@/app/components/reveal/Reveal";
 import WayaBand from "./WayaBand";
-import WayaStats from "./WayaStats";
 import { ALL_BOXES, ATMS, NO_SSN, REMIT, SEND } from "./screens";
 
 /*
@@ -149,7 +149,7 @@ const Waya = () => {
                       },
                     ]}
                   />
-                  <WayaStats
+                  <CaseStats
                     stats={[
                       { value: "7k+", label: "sign-ups without an SSN" },
                       {
