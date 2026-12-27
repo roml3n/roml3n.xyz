@@ -30,8 +30,9 @@ import Reveal from "@/app/components/reveal/Reveal";
  * percentages and container units, so the whole box scales as one picture.
  *
  * The lightbox lifts the clicked screen out of its box and grows it to the
- * middle of the screen; the arrows (and arrow keys) step through every screen
- * on the page, in reading order.
+ * middle of the screen; the arrows (and arrow keys) step through the other
+ * screens in the same box. A box with one screen has nothing to step to, so
+ * it shows no arrows.
  */
 
 export type Screen = {
@@ -196,6 +197,8 @@ const fromTo = (from: Rect, to: Rect) => ({
 const AT_REST = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
 
 type LightboxState = {
+  /** The screens of the box that was clicked. */
+  screens: Registered[];
   index: number;
   /** The slot the first screen was lifted from. */
   origin: Rect;
@@ -206,21 +209,20 @@ type LightboxState = {
 };
 
 const Lightbox = ({
-  screens,
   state,
   onNavigate,
   onClose,
   onClosed,
 }: {
-  screens: Registered[];
   state: LightboxState;
   onNavigate: (delta: 1 | -1) => void;
   onClose: () => void;
   onClosed: () => void;
 }) => {
   const reduce = useReducedMotion();
-  const { index, closing, returnTo, direction } = state;
+  const { screens, index, closing, returnTo, direction } = state;
   const screen = screens[index];
+  const several = screens.length > 1;
   const [target, setTarget] = useState<Rect>(() => targetRect(screen));
   const firstKey = useRef(screen.key);
   const press = useRef<{ x: number; y: number } | null>(null);
@@ -316,7 +318,7 @@ const Lightbox = ({
         </AnimatePresence>
       </div>
 
-      {(["left", "right"] as const).map((side) => (
+      {(several ? (["left", "right"] as const) : []).map((side) => (
         <motion.button
           key={side}
           type="button"
@@ -343,26 +345,36 @@ const Lightbox = ({
         animate={{ opacity: closing ? 0 : 1 }}
         transition={{ duration: reduce ? 0 : 0.22, ease }}
       >
-        <span>
-          {index + 1} of {screens.length}
-        </span>
-        <span className="hidden items-center gap-1.5 md:flex">
-          · Hit
-          <span className="flex items-center gap-1">
-            <ArrowKeycap direction="left" />
-            or
-            <ArrowKeycap direction="right" />
-          </span>
-          for the next screen.
-        </span>
-        <span className="md:hidden">· Swipe for more, tap outside to close.</span>
+        {several ? (
+          <>
+            <span>
+              {index + 1} of {screens.length}
+            </span>
+            <span className="hidden items-center gap-1.5 md:flex">
+              · Hit
+              <span className="flex items-center gap-1">
+                <ArrowKeycap direction="left" />
+                or
+                <ArrowKeycap direction="right" />
+              </span>
+              for the next screen.
+            </span>
+            <span className="md:hidden">· Swipe for more, tap outside to close.</span>
+          </>
+        ) : (
+          <>
+            <span className="hidden md:inline">Click anywhere to close.</span>
+            <span className="md:hidden">Tap anywhere to close.</span>
+          </>
+        )}
       </motion.div>
     </div>,
     document.body,
   );
 };
 
-/** Wrap a case study's boxes: every screen in them opens in one lightbox. */
+/** Wrap a case study's boxes: a screen opens in a lightbox with the others in
+ *  its box. */
 export const ScreenLightbox = ({
   boxes,
   children,
@@ -370,9 +382,9 @@ export const ScreenLightbox = ({
   boxes: ScreenBoxData[];
   children: React.ReactNode;
 }) => {
-  const screens = useMemo<Registered[]>(
+  const groups = useMemo<Registered[][]>(
     () =>
-      boxes.flatMap((b) =>
+      boxes.map((b) =>
         b.screens
           .map((s, i) => ({ ...s, key: `${b.id}-${i}` }))
           .filter((s) => s.interactive !== false),
@@ -387,12 +399,13 @@ export const ScreenLightbox = ({
 
   const open = useCallback(
     (key: string, from: HTMLElement) => {
+      const screens = groups.find((group) => group.some((s) => s.key === key));
+      if (!screens) return;
       const index = screens.findIndex((s) => s.key === key);
-      if (index < 0) return;
       playSound("open");
-      setState({ index, origin: toRect(from), closing: false, returnTo: null, direction: 1 });
+      setState({ screens, index, origin: toRect(from), closing: false, returnTo: null, direction: 1 });
     },
-    [screens],
+    [groups],
   );
 
   const close = useCallback(() => {
@@ -400,36 +413,36 @@ export const ScreenLightbox = ({
       if (!s || s.closing) return s;
       playSound("close");
       // Fly back to wherever this screen's slot is now, if it is in view.
-      const slot = document.querySelector(`[data-screen-key="${screens[s.index].key}"]`);
+      const slot = document.querySelector(`[data-screen-key="${s.screens[s.index].key}"]`);
       const r = slot ? toRect(slot) : null;
       const inView = r && r.top + r.height > 0 && r.top < window.innerHeight;
       return { ...s, closing: true, returnTo: inView ? r : null };
     });
-  }, [screens]);
+  }, []);
 
   // Opening hides the slot, which drops keyboard focus, so closing hands it
   // back once the slot is visible again.
   const closed = useCallback(() => {
-    const key = state && screens[state.index].key;
+    const key = state && state.screens[state.index].key;
     flushSync(() => setState(null));
     document
       .querySelector<HTMLElement>(`[data-screen-key="${key}"]`)
       ?.focus({ preventScroll: true });
-  }, [screens, state]);
+  }, [state]);
 
   const navigate = useCallback(
     (delta: 1 | -1) => {
       setState((s) => {
-        if (!s || s.closing) return s;
+        if (!s || s.closing || s.screens.length < 2) return s;
         playSound("tick");
         return {
           ...s,
-          index: (s.index + delta + screens.length) % screens.length,
+          index: (s.index + delta + s.screens.length) % s.screens.length,
           direction: delta,
         };
       });
     },
-    [screens.length],
+    [],
   );
 
   // Keys, and the page held still underneath.
@@ -452,11 +465,10 @@ export const ScreenLightbox = ({
   }, [isOpen, close, navigate]);
 
   return (
-    <LightboxContext.Provider value={{ open, openKey: state ? screens[state.index].key : null }}>
+    <LightboxContext.Provider value={{ open, openKey: state ? state.screens[state.index].key : null }}>
       {children}
       {state ? (
         <Lightbox
-          screens={screens}
           state={state}
           onNavigate={navigate}
           onClose={close}

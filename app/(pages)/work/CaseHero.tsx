@@ -49,7 +49,7 @@ type CaseHeroProps = {
   company: string;
   /** Small square mark shown before the company name. */
   companyMark?: React.ReactNode;
-  /** Muted text after the company name, e.g. "from March 2023". */
+  /** Muted text after the company name, e.g. "Mar 2023 - Jul 2024". */
   period: string;
   /** Any CSS background for the band. */
   background: string;
