@@ -42,7 +42,7 @@ const BigStore = () => {
         title="Redesigning e-commerce to boost loyalty, sales, and satisfaction"
         company="The CB Group"
         companyMark={<CompanyMark company="The CB Group" />}
-        period="July 2023"
+        period="Jul 2023"
         background={HERO_BACKGROUND}
         tone="on-light"
         backdrop={<HeroGlow />}
