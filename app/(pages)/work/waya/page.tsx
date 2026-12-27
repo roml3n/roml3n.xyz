@@ -31,7 +31,7 @@ const Waya = () => {
         title="Designing U.S. banking to improve financial inclusivity for American immigrants"
         company="Waya"
         companyMark={<CompanyMark company="Waya" />}
-        period="from March 2023"
+        period="Mar 2023 - Jul 2024"
         background={HERO_BACKGROUND}
         media={{
           src: "/images/work/waya/waya-hero-phones.webp",

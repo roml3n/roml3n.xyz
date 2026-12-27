@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef } from "react";
 import Reveal from "@/app/components/reveal/Reveal";
 import { observeReveal } from "@/app/components/reveal/observer";
 import { liquidPath, type Box } from "./liquidPath";
+import { createBubbles, vigour } from "./soapBubbles";
 
 /*
  * A title with a liquid highlight behind its marked words (see Mark in
@@ -13,7 +14,8 @@ import { liquidPath, type Box } from "./liquidPath";
  * stays on the right words however the title wraps. The boxes sit on springs
  * and are melted into one shape (liquidPath): when a word wraps, the new
  * line's box flows out of the end of the line above, and when lines merge it
- * is drawn back in. The outline also swells towards the mouse.
+ * is drawn back in. The outline also swells towards the mouse,
+ * more the faster it moves, and a quick swipe whips bubbles off its edges (soapBubbles).
  *
  * It is drawn straight to the SVG, outside React, and only while something
  * moves. Until it is ready (or without JavaScript) the marked words carry a
@@ -23,8 +25,11 @@ import { liquidPath, type Box } from "./liquidPath";
 /** Room beside the words, and how much taller than a line each box is. */
 const PAD_X = 8;
 const PAD_Y = 1.5;
-/** How far the outline reaches towards the mouse, at most. */
-const SWELL = 13;
+/** How far the outline reaches towards the mouse, and how much further when
+ *  it moves fast. With the spring's overshoot this has to stay within the
+ *  MARGIN in liquidPath. */
+const SWELL = 16;
+const SWELL_FAST = 6;
 /** A line that moves further than this flows there; less just follows. */
 const FLOW_FROM = 14;
 /** Delay between lines when the title first appears. */
@@ -58,6 +63,7 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
   const rootRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const gradientRef = useRef<SVGLinearGradientElement>(null);
+  const bubblesRef = useRef<SVGGElement>(null);
   const layerRef = useRef<HTMLSpanElement>(null);
   const id = useId();
 
@@ -66,12 +72,22 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
     const layer = layerRef.current;
     const path = pathRef.current;
     const gradient = gradientRef.current;
-    if (!root || !layer || !path || !gradient) return;
+    const bubbleLayer = bubblesRef.current;
+    if (!root || !layer || !path || !gradient || !bubbleLayer) return;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
     const blobs: Blob[] = [];
     const mouse = { x: value(0), y: value(0), amount: value(0) };
+    const getBoxes = (): Box[] =>
+      blobs.map((b) => ({ l: b.l.at, t: b.t.at, r: b.r.at, b: b.b.at }));
+    const bubbles = createBubbles({
+      layer: bubbleLayer,
+      fill: `url(#${id})`,
+      getBoxes,
+    });
+    /** Where the mouse last was, when, and its smoothed speed. */
+    let trail: { x: number; y: number; time: number; speed: number } | null = null;
     let shown = false;
     let frame = 0;
     let last = 0;
@@ -97,7 +113,7 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
 
     const draw = () => {
       if (!blobs.length) return;
-      const boxes = blobs.map((b) => ({ l: b.l.at, t: b.t.at, r: b.r.at, b: b.b.at }));
+      const boxes = getBoxes();
       path.setAttribute(
         "d",
         liquidPath(boxes, { x: mouse.x.at, y: mouse.y.at, amount: mouse.amount.at }),
@@ -130,6 +146,12 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
       for (let i = blobs.length - 1; i >= 0; i--) {
         if (blobs[i].leaving && blobs[i].r.at - blobs[i].l.at < 2) blobs.splice(i, 1);
       }
+      if (bubbles.step(elapsed)) moving = true;
+      // A mouse that has stopped lets the swell relax.
+      if (trail && mouse.amount.to > SWELL) {
+        if (now - trail.time > 60) mouse.amount.to = SWELL;
+        moving = true;
+      }
       draw();
       frame = moving ? requestAnimationFrame(tick) : 0;
     };
@@ -146,6 +168,7 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
 
       if (still.matches) {
         blobs.length = 0;
+        bubbles.clear();
         boxes.forEach((box) =>
           blobs.push({ l: value(box.l), t: value(box.t), r: value(box.r), b: value(box.b), startAt: 0, leaving: false }),
         );
@@ -209,6 +232,26 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
       place();
     };
 
+    // Follows the mouse through every point the browser saw since the last
+    // frame, so a quick swipe isn't reduced to one or two positions.
+    const stir = (e: PointerEvent, origin: DOMRect) => {
+      const seen = e.getCoalescedEvents?.() ?? [];
+      for (const point of seen.length ? seen : [e]) {
+        const at = { x: point.clientX - origin.left, y: point.clientY - origin.top };
+        const time = point.timeStamp;
+        if (!trail || time - trail.time > 120) {
+          trail = { ...at, time, speed: 0 };
+          continue;
+        }
+        const gap = time - trail.time;
+        if (gap < 1) continue;
+        const speed = (Math.hypot(at.x - trail.x, at.y - trail.y) / gap) * 1000;
+        const smooth = trail.speed + (speed - trail.speed) * (1 - Math.exp(-gap / 20));
+        bubbles.stir(trail, at, smooth);
+        trail = { ...at, time, speed: smooth };
+      }
+    };
+
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || still.matches || !canHover.matches || !shown) return;
       const origin = root.getBoundingClientRect();
@@ -218,10 +261,14 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
         mouse.x.at = mouse.x.to;
         mouse.y.at = mouse.y.to;
       }
-      mouse.amount.to = SWELL;
+      stir(e, origin);
+      mouse.amount.to = SWELL + SWELL_FAST * vigour(trail?.speed ?? 0);
       wake();
     };
-    const onLeave = () => {
+    const onLeave = (e: PointerEvent) => {
+      // The last stretch of a swipe that ends outside the title.
+      if (trail && e.pointerType === "mouse" && !still.matches) stir(e, root.getBoundingClientRect());
+      trail = null;
       mouse.amount.to = 0;
       wake();
     };
@@ -249,12 +296,13 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
       stop();
       resize.disconnect();
       cancelAnimationFrame(frame);
+      bubbles.clear();
       still.removeEventListener("change", place);
       root.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerleave", onLeave);
       delete root.dataset.liquid;
     };
-  }, []);
+  }, [id]);
 
   return (
     <div ref={rootRef} className={`liquid-title relative isolate ${className}`}>
@@ -266,6 +314,7 @@ const LiquidTitle = ({ children, className = "" }: { children: React.ReactNode; 
               <stop offset="1" stopColor="#8FFFA4" />
             </linearGradient>
           </defs>
+          <g ref={bubblesRef} />
           <path ref={pathRef} fill={`url(#${id})`} />
         </svg>
       </span>

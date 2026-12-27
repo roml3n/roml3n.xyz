@@ -37,7 +37,7 @@ const Konversations = () => {
         }
         company="Pawa IT Solutions"
         companyMark={<CompanyMark company="Pawa IT" />}
-        period="January 2025"
+        period="Jan 2025 - Apr 2026"
         background={HERO_BACKGROUND}
         backdrop={<HeroTexture />}
         media={{

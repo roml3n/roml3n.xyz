@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { externalLinkProps } from "@/app/components/externalLink";
 import Reveal from "@/app/components/reveal/Reveal";
 
 /*
  * The full-bleed blue break between the case study's parts: a hand holding
- * the Waya card, the line the challenge comes down to, and the store badges.
+ * the Waya card, the line the challenge comes down to, and a link to the app.
  * From tablet up the band's height follows the hand (which scales with the
  * column, up to 560 wide), so the card always peeks out of the top edge. On
  * wide screens everything sits as in the spec (column 1120); below that the
@@ -12,12 +13,14 @@ import Reveal from "@/app/components/reveal/Reveal";
  * the bottom edge.
  *
  * When the band scrolls in, the hand rises into place from the bottom edge
- * and the line and badges come into focus. The band clips along its bottom
+ * and the line and badge come into focus. The band clips along its bottom
  * edge only, so the hand comes up out of the band while the card can still
  * peek over the top.
  */
 
 const IMG = "/images/work/waya";
+// Waya is no longer on the App Store.
+const PLAY_STORE = "https://play.google.com/store/apps/details?id=com.wayapay.neo.app";
 
 const WayaBand = () => (
   <Reveal
@@ -42,21 +45,20 @@ const WayaBand = () => (
         <Reveal as="p" index={2} className="font-season text-2xl leading-[1.22] text-white lg:text-[2rem]">
           A bank account shouldn’t depend on where you were born.
         </Reveal>
-        <Reveal index={4} className="flex gap-2">
-          <Image
-            src={`${IMG}/badge-google-play.png`}
-            alt="Get it on Google Play"
-            width={187}
-            height={56}
-            className="h-12 w-auto md:h-14"
-          />
-          <Image
-            src={`${IMG}/badge-app-store.png`}
-            alt="Download on the App Store"
-            width={168}
-            height={56}
-            className="h-12 w-auto md:h-14"
-          />
+        <Reveal index={4}>
+          <a
+            href={PLAY_STORE}
+            {...externalLinkProps(PLAY_STORE)}
+            className="block rounded-lg outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-transparent active:scale-[0.97]"
+          >
+            <Image
+              src={`${IMG}/badge-google-play.png`}
+              alt="Get Waya on Google Play"
+              width={187}
+              height={56}
+              className="h-12 w-auto md:h-14"
+            />
+          </a>
         </Reveal>
       </div>
       <Image

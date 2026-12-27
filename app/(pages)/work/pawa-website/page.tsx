@@ -31,7 +31,7 @@ const PawaWebsite = () => {
         }
         company="Pawa IT Solutions"
         companyMark={<CompanyMark company="Pawa IT" />}
-        period="August 2024"
+        period="Aug - Nov 2024"
         background="linear-gradient(180deg, #CFE3F2 0%, #E0EBF2 100%)"
         tone="on-light"
         action={<Button variant="primary" size="sm" label="Visit website" url="https://pawait.africa/" newTab />}
