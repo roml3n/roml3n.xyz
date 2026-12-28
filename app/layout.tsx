@@ -46,7 +46,11 @@ export const metadata: Metadata = {
   // With www: the bare domain redirects there, and link-preview crawlers don't
   // reliably follow a redirect to fetch an image.
   metadataBase: new URL("https://www.roml3n.com"),
-  title: "Roman Lenjo",
+  // Each page sets its own title; the name is added here.
+  title: {
+    default: "Roman Lenjo | Product designer",
+    template: "%s | Roman Lenjo",
+  },
   description: "A product designer designing for humans.",
   // The GIF loops the TV on the hill; apps that don't animate previews show
   // its first frame. X never animates them, so its card gets the sharper

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import React from "react";
 
 import CompanyMark from "@/app/components/CompanyMark";
@@ -29,6 +30,10 @@ import {
   WEBSITE,
   WORKFORCE,
 } from "./screens";
+
+export const metadata: Metadata = {
+  title: "Konversations: AI customer support",
+};
 
 /*
  * Konversations: an AI customer support tool for Pawa IT, from the problem

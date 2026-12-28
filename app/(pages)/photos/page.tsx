@@ -1,8 +1,12 @@
-"use client";
+import type { Metadata } from "next";
 
 import { photos } from "@/app/data/photos";
 import { PhotoGlobe } from "@/app/components/PhotoGlobe/PhotoGlobe";
 import { PhotoGlobeMotionProvider } from "@/app/components/PhotoGlobe/PhotoGlobeMotionProvider";
+
+export const metadata: Metadata = {
+  title: "Photos",
+};
 
 export default function Photos() {
   return (

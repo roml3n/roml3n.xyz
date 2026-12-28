@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 
 import CompanyMark from "@/app/components/CompanyMark";
@@ -10,6 +11,10 @@ import { ScreenLightbox, ShotRow } from "@/app/(pages)/work/ScreenShowcase";
 import Reveal from "@/app/components/reveal/Reveal";
 import WayaBand from "./WayaBand";
 import { ALL_BOXES, ATMS, NO_SSN, REMIT, SEND } from "./screens";
+
+export const metadata: Metadata = {
+  title: "Waya: banking for immigrants",
+};
 
 /*
  * Waya: the mobile banking app for immigrants, told in four numbered parts
