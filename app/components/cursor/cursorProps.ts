@@ -46,3 +46,11 @@ export const cursorNativeProps = () => {
     "data-cursor": "native",
   };
 };
+
+/** No cursor at all, for areas that draw their own (e.g. a button that follows
+ *  the pointer). */
+export const cursorHiddenProps = () => {
+  return {
+    "data-cursor": "hidden",
+  };
+};

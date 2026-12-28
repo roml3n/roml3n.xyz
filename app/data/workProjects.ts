@@ -24,6 +24,15 @@ export type WorkProject = {
 
 const projects: WorkProject[] = [
   {
+    title: "Designing an AI customer support tool that truly understands",
+    company: "Pawa IT",
+    date: "01.2025",
+    coverImage: "/images/work/konversations-cover.webp",
+    coverFill: "/images/work/fills/blue-sky.webm",
+    href: "/work/konversations",
+    featured: true,
+  },
+  {
     title: "Repositioning Pawa IT for the AI era",
     company: "Pawa IT",
     date: "08.2024",
@@ -49,16 +58,6 @@ const projects: WorkProject[] = [
     coverFill: "/images/work/fills/stripe.webm",
     href: "/work/bigstore",
     format: "showcase",
-    featured: true,
-  },
-  {
-    title: "Designing an AI customer support tool that truly understands",
-    company: "Pawa IT",
-    date: "01.2025",
-    coverImage: "/images/work/konversations-cover.webp",
-    coverFill: "/images/work/fills/blue-sky.webm",
-    href: "/work/konversations",
-    comingSoon: true,
     featured: true,
   },
 ];

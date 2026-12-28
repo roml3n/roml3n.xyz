@@ -2,7 +2,7 @@ import Reveal from "@/app/components/reveal/Reveal";
 import CountUp from "@/app/components/reveal/CountUp";
 
 /*
- * A row of headline numbers. The card borrows the image boxes' glow from its
+ * A row of three or four headline numbers. The card borrows the image boxes' glow from its
  * edges, with a darker inset shadow so it stands off the page, over a light
  * fill. `fill` and `glow` recolour it; the defaults are Waya's.
  *
@@ -29,7 +29,9 @@ const CaseStats = ({
   <Reveal
     as="dl"
     kind="block"
-    className="grid w-full grid-cols-1 gap-8 rounded-2xl px-6 py-10 sm:grid-cols-3 sm:gap-4 md:rounded-3xl md:py-9"
+    className={`grid w-full grid-cols-1 gap-8 rounded-2xl px-6 py-10 md:rounded-3xl md:py-9 ${
+      stats.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4 lg:gap-4" : "sm:grid-cols-3 sm:gap-4"
+    }`}
     style={{ backgroundColor: fill, boxShadow: glow }}
   >
     {stats.map(({ value, label }, i) => (
