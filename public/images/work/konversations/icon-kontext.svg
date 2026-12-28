@@ -1,0 +1,64 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="kontext">
+<g id="Union" filter="url(#filter0_iii_2019_919)">
+<path d="M26 2.86426C28.3658 2.86426 30.5384 3.68733 32.2504 5.06105C32.6476 5.37979 33.1322 5.58105 33.6415 5.58105H40.4189C41.5235 5.58105 42.4189 6.47649 42.4189 7.58105V7.71973C42.4189 8.8243 43.3144 9.71973 44.4189 9.71973H46C47.1046 9.71973 48 10.6152 48 11.7197V35.7197C48 36.8243 47.1046 37.7197 46 37.7197H44.4189C43.3144 37.7197 42.4189 38.6152 42.4189 39.7197V40.4189C42.4189 41.5235 41.5235 42.4189 40.4189 42.4189H33.2944C32.8129 42.4189 32.3524 42.5991 31.9663 42.8869C30.3008 44.1281 28.2369 44.8643 26 44.8643H21C18.7631 44.8643 16.6992 44.1281 15.0337 42.8869C14.6476 42.5991 14.1871 42.4189 13.7056 42.4189H7.58105C6.47649 42.4189 5.58105 41.5235 5.58105 40.4189V39.7197C5.58105 38.6152 4.68562 37.7197 3.58105 37.7197H2C0.895431 37.7197 0 36.8243 0 35.7197V11.7197C0 10.6152 0.89543 9.71973 2 9.71973H3.58105C4.68562 9.71973 5.58105 8.8243 5.58105 7.71973V7.58105C5.58105 6.47649 6.47649 5.58105 7.58105 5.58105H13.3585C13.8678 5.58105 14.3524 5.37979 14.7496 5.06105C16.4616 3.68733 18.6342 2.86426 21 2.86426H26Z" fill="url(#paint0_radial_2019_919)"/>
+</g>
+<g id="Frame">
+</g>
+<g id="Frame_2">
+<g id="Vector" filter="url(#filter1_ii_2019_919)">
+<path d="M32.75 25.75C32.7522 26.1068 32.6438 26.4554 32.4397 26.7481C32.2356 27.0407 31.9459 27.2629 31.6103 27.3841L25.9688 29.4688L23.8906 35.1147C23.7676 35.449 23.5449 35.7376 23.2527 35.9414C22.9605 36.1452 22.6128 36.2544 22.2566 36.2544C21.9003 36.2544 21.5526 36.1452 21.2604 35.9414C20.9682 35.7376 20.7456 35.449 20.6225 35.1147L18.5312 29.4688L12.8853 27.3906C12.551 27.2676 12.2625 27.0449 12.0586 26.7527C11.8548 26.4605 11.7456 26.1128 11.7456 25.7566C11.7456 25.4003 11.8548 25.0526 12.0586 24.7604C12.2625 24.4682 12.551 24.2456 12.8853 24.1225L18.5312 22.0313L20.6094 16.3853C20.7324 16.051 20.9551 15.7625 21.2473 15.5586C21.5395 15.3548 21.8872 15.2456 22.2434 15.2456C22.5997 15.2456 22.9474 15.3548 23.2396 15.5586C23.5318 15.7625 23.7544 16.051 23.8775 16.3853L25.9688 22.0313L31.6147 24.1094C31.9505 24.2317 32.2401 24.4551 32.4434 24.749C32.6468 25.0429 32.7539 25.3926 32.75 25.75ZM26.625 15.25H28.375V17C28.375 17.2321 28.4672 17.4546 28.6313 17.6187C28.7954 17.7828 29.0179 17.875 29.25 17.875C29.4821 17.875 29.7046 17.7828 29.8687 17.6187C30.0328 17.4546 30.125 17.2321 30.125 17V15.25H31.875C32.1071 15.25 32.3296 15.1578 32.4937 14.9937C32.6578 14.8296 32.75 14.6071 32.75 14.375C32.75 14.1429 32.6578 13.9204 32.4937 13.7563C32.3296 13.5922 32.1071 13.5 31.875 13.5H30.125V11.75C30.125 11.5179 30.0328 11.2954 29.8687 11.1313C29.7046 10.9672 29.4821 10.875 29.25 10.875C29.0179 10.875 28.7954 10.9672 28.6313 11.1313C28.4672 11.2954 28.375 11.5179 28.375 11.75V13.5H26.625C26.3929 13.5 26.1704 13.5922 26.0063 13.7563C25.8422 13.9204 25.75 14.1429 25.75 14.375C25.75 14.6071 25.8422 14.8296 26.0063 14.9937C26.1704 15.1578 26.3929 15.25 26.625 15.25ZM36.25 18.75H35.375V17.875C35.375 17.6429 35.2828 17.4204 35.1187 17.2563C34.9546 17.0922 34.7321 17 34.5 17C34.2679 17 34.0454 17.0922 33.8813 17.2563C33.7172 17.4204 33.625 17.6429 33.625 17.875V18.75H32.75C32.5179 18.75 32.2954 18.8422 32.1313 19.0063C31.9672 19.1704 31.875 19.3929 31.875 19.625C31.875 19.8571 31.9672 20.0796 32.1313 20.2437C32.2954 20.4078 32.5179 20.5 32.75 20.5H33.625V21.375C33.625 21.6071 33.7172 21.8296 33.8813 21.9937C34.0454 22.1578 34.2679 22.25 34.5 22.25C34.7321 22.25 34.9546 22.1578 35.1187 21.9937C35.2828 21.8296 35.375 21.6071 35.375 21.375V20.5H36.25C36.4821 20.5 36.7046 20.4078 36.8687 20.2437C37.0328 20.0796 37.125 19.8571 37.125 19.625C37.125 19.3929 37.0328 19.1704 36.8687 19.0063C36.7046 18.8422 36.4821 18.75 36.25 18.75Z" fill="url(#paint1_radial_2019_919)"/>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_iii_2019_919" x="0" y="0.864258" width="48" height="45" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1"/>
+<feGaussianBlur stdDeviation="10"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_2019_919"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-2"/>
+<feGaussianBlur stdDeviation="8.5"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0"/>
+<feBlend mode="normal" in2="effect1_innerShadow_2019_919" result="effect2_innerShadow_2019_919"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-1"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.07 0"/>
+<feBlend mode="normal" in2="effect2_innerShadow_2019_919" result="effect3_innerShadow_2019_919"/>
+</filter>
+<filter id="filter1_ii_2019_919" x="11.7456" y="8.875" width="25.3794" height="29.3794" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_2019_919"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-2"/>
+<feGaussianBlur stdDeviation="4"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.55 0"/>
+<feBlend mode="normal" in2="effect1_innerShadow_2019_919" result="effect2_innerShadow_2019_919"/>
+</filter>
+<radialGradient id="paint0_radial_2019_919" cx="0" cy="0" r="1" gradientTransform="matrix(0.857142 -41.25 96.0052 1.52735 24 44.3882)" gradientUnits="userSpaceOnUse">
+<stop stop-color="#DCDEA8"/>
+<stop offset="0.197499" stop-color="#D1FFDD"/>
+<stop offset="0.541686" stop-color="#B3E2EF"/>
+<stop offset="0.88227" stop-color="#90BEDF"/>
+</radialGradient>
+<radialGradient id="paint1_radial_2019_919" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(24.0997 10.875) rotate(89.2425) scale(25.3817 68.0648)">
+<stop stop-color="#CD82FF"/>
+<stop offset="0.609095" stop-color="#0000FF"/>
+</radialGradient>
+</defs>
+</svg>

@@ -1,0 +1,61 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame 1249187080">
+<g id="Union" filter="url(#filter0_iii_2019_782)">
+<path d="M26 2.86426C28.3658 2.86426 30.5384 3.68733 32.2504 5.06105C32.6476 5.37979 33.1322 5.58105 33.6415 5.58105H40.4189C41.5235 5.58105 42.4189 6.47649 42.4189 7.58105V7.71973C42.4189 8.8243 43.3144 9.71973 44.4189 9.71973H46C47.1046 9.71973 48 10.6152 48 11.7197V35.7197C48 36.8243 47.1046 37.7197 46 37.7197H44.4189C43.3144 37.7197 42.4189 38.6152 42.4189 39.7197V40.4189C42.4189 41.5235 41.5235 42.4189 40.4189 42.4189H33.2944C32.8129 42.4189 32.3524 42.5991 31.9663 42.8869C30.3008 44.1281 28.2369 44.8643 26 44.8643H21C18.7631 44.8643 16.6992 44.1281 15.0337 42.8869C14.6476 42.5991 14.1871 42.4189 13.7056 42.4189H7.58105C6.47649 42.4189 5.58105 41.5235 5.58105 40.4189V39.7197C5.58105 38.6152 4.68562 37.7197 3.58105 37.7197H2C0.895431 37.7197 0 36.8243 0 35.7197V11.7197C0 10.6152 0.89543 9.71973 2 9.71973H3.58105C4.68562 9.71973 5.58105 8.8243 5.58105 7.71973V7.58105C5.58105 6.47649 6.47649 5.58105 7.58105 5.58105H13.3585C13.8678 5.58105 14.3524 5.37979 14.7496 5.06105C16.4616 3.68733 18.6342 2.86426 21 2.86426H26Z" fill="url(#paint0_radial_2019_782)"/>
+</g>
+<g id="Frame">
+<g id="Vector" filter="url(#filter1_ii_2019_782)">
+<path d="M36.25 25.75C36.2496 26.8337 35.9617 27.8979 35.4157 28.8339C34.8696 29.77 34.085 30.5444 33.1419 31.0782C32.1988 31.612 31.1309 31.886 30.0473 31.8722C28.9637 31.8585 27.9032 31.5575 26.9739 31H26.4883L27.4628 34.2484C27.502 34.3791 27.5102 34.5171 27.4866 34.6514C27.463 34.7858 27.4083 34.9127 27.3269 35.0222C27.2455 35.1316 27.1396 35.2205 27.0178 35.2818C26.8959 35.343 26.7614 35.375 26.625 35.375H21.375C21.2386 35.375 21.1041 35.343 20.9822 35.2818C20.8604 35.2205 20.7545 35.1316 20.6731 35.0222C20.5917 34.9127 20.537 34.7858 20.5134 34.6514C20.4898 34.5171 20.498 34.3791 20.5372 34.2484L21.5117 31H21.0261C20.2168 31.4863 19.306 31.779 18.3649 31.8551C17.4238 31.9312 16.4778 31.7887 15.6009 31.4387C14.724 31.0887 13.9398 30.5407 13.3097 29.8376C12.6796 29.1344 12.2206 28.2951 11.9685 27.3852C11.7165 26.4752 11.6782 25.5194 11.8567 24.5922C12.0351 23.665 12.4255 22.7917 12.9974 22.0404C13.5692 21.2891 14.307 20.6801 15.1532 20.2611C15.9993 19.8421 16.9308 19.6244 17.875 19.625C17.9603 19.625 18.0445 19.625 18.1298 19.625C17.8576 18.7109 17.8026 17.7458 17.9692 16.8066C18.1358 15.8675 18.5195 14.9802 19.0896 14.2155C19.6597 13.4509 20.4005 12.8299 21.253 12.4021C22.1055 11.9744 23.0462 11.7516 24 11.7516C24.9538 11.7516 25.8945 11.9744 26.747 12.4021C27.5995 12.8299 28.3403 13.4509 28.9104 14.2155C29.4805 14.9802 29.8642 15.8675 30.0308 16.8066C30.1974 17.7458 30.1424 18.7109 29.8702 19.625C29.9544 19.625 30.0397 19.625 30.125 19.625C31.7489 19.6267 33.3058 20.2726 34.4541 21.4209C35.6024 22.5692 36.2483 24.1261 36.25 25.75Z" fill="url(#paint1_radial_2019_782)"/>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_iii_2019_782" x="0" y="0.864258" width="48" height="45" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1"/>
+<feGaussianBlur stdDeviation="10"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_2019_782"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-2"/>
+<feGaussianBlur stdDeviation="8.5"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0"/>
+<feBlend mode="normal" in2="effect1_innerShadow_2019_782" result="effect2_innerShadow_2019_782"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-1"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.07 0"/>
+<feBlend mode="normal" in2="effect2_innerShadow_2019_782" result="effect3_innerShadow_2019_782"/>
+</filter>
+<filter id="filter1_ii_2019_782" x="11.7462" y="9.7516" width="24.5038" height="27.6234" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_2019_782"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="-2"/>
+<feGaussianBlur stdDeviation="4"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.55 0"/>
+<feBlend mode="normal" in2="effect1_innerShadow_2019_782" result="effect2_innerShadow_2019_782"/>
+</filter>
+<radialGradient id="paint0_radial_2019_782" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(24 47.4569) rotate(-88.9584) scale(47.1507 96.021)">
+<stop stop-color="#F2C4C4"/>
+<stop offset="0.197499" stop-color="#FFCCBE"/>
+<stop offset="0.541686" stop-color="#FFD9AB"/>
+</radialGradient>
+<radialGradient id="paint1_radial_2019_782" cx="0" cy="0" r="1" gradientTransform="matrix(0.32399 23.6234 -65.7106 0.837614 23.6741 11.7516)" gradientUnits="userSpaceOnUse">
+<stop stop-color="#CD82FF"/>
+<stop offset="0.609095" stop-color="#0000FF"/>
+</radialGradient>
+</defs>
+</svg>
