@@ -43,7 +43,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://roml3n.com"),
+  // With www: the bare domain redirects there, and link-preview crawlers don't
+  // reliably follow a redirect to fetch an image.
+  metadataBase: new URL("https://www.roml3n.com"),
   title: "Roman Lenjo",
   description: "A product designer designing for humans.",
   // The GIF loops the TV on the hill; apps that don't animate previews show
