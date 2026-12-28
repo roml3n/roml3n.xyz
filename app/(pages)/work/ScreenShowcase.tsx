@@ -18,7 +18,20 @@ import { cursorLabelProps } from "@/app/components/cursor/cursorProps";
 import { playSound, preloadSounds } from "@/app/components/sound/uiSound";
 import { ArrowKeycap, NavArrow } from "@/app/components/PhotoGlobe/PhotoGlobeOverlay";
 import { PHOTO_GLOBE_EASE } from "@/app/components/PhotoGlobe/photoGlobeMotion.defaults";
+import PageOverlay from "@/app/components/PageOverlay";
 import Reveal from "@/app/components/reveal/Reveal";
+import { FlipScreens } from "./Flip";
+import ReelBox from "./ReelBox";
+import ReelGrid from "./ReelGrid";
+import {
+  boxRadius,
+  boxShadow,
+  fromTo,
+  screenSlot,
+  toRect,
+  vignetteShadow,
+  type Rect,
+} from "./screenGeometry";
 
 /*
  * App screens laid over a soft backdrop, as in the Figma frames, where every
@@ -33,6 +46,13 @@ import Reveal from "@/app/components/reveal/Reveal";
  * middle of the screen; the arrows (and arrow keys) step through the other
  * screens in the same box. A box with one screen has nothing to step to, so
  * it shows no arrows.
+ *
+ * Three variations, set on the box:
+ *   motion "flip"   the screens replace one another in place, like a flipbook
+ *   motion "stack"  overlapping screens: the hovered one floats to the top
+ *   reel            same-size images that slowly take turns as the cover, with
+ *                   a floating button; they spread out into a grid (ReelGrid)
+ *                   instead of the lightbox
  */
 
 export type Screen = {
@@ -52,6 +72,11 @@ export type Screen = {
   shadow: [number, number, number, string];
   /** Where to anchor a screen that is cropped to fit its slot. */
   position?: "top" | "bottom";
+  /** A CSS border on the screen, e.g. for a card cut out of an app screen. */
+  border?: string;
+  /** Fades the bottom of the box into the page's grey, this many Figma pixels
+   *  tall. It lies over this screen but under the ones after it. */
+  fade?: number;
   /** false for a picture that only decorates its box: no lightbox. */
   interactive?: boolean;
   /** Corner radius in the lightbox, in CSS pixels. Phone screens leave it
@@ -67,13 +92,24 @@ export type Screen = {
 
 export type ScreenBoxData = {
   id: string;
-  /** Backdrop image and the frame's size in Figma pixels. */
-  background: string;
+  /** Backdrop: an image, or a plain CSS colour. */
+  background?: string;
+  fill?: string;
+  /** The frame's size in Figma pixels. */
   width: number;
   height: number;
   /** Inset shadows over the screens: [x, y, blur, colour] each. */
   vignette: [number, number, number, string][];
   screens: Screen[];
+  /** How several screens share the box (see the top of this file). The first
+   *  screen of a flip or a reel is the one shown at rest. */
+  motion?: "flip" | "stack";
+  reel?: {
+    /** The button's text, e.g. "View concepts". */
+    label: string;
+    /** Milliseconds this cover changes after the others', to stagger them. */
+    offset?: number;
+  };
 };
 
 type Registered = Screen & { key: string };
@@ -83,94 +119,144 @@ type Ctx = {
   openKey: string | null;
 };
 
+/** The `sizes` of a phone screen in its box. */
+const SCREEN_SIZES = "(min-width: 1440px) 310px, 30vw";
+
 const LightboxContext = createContext<Ctx | null>(null);
 
 const ease = [...PHOTO_GLOBE_EASE] as [number, number, number, number];
-
-// Figma pixels -> container units of the box (its width is 100cqw).
-const cq = (px: number, frame: number) => `${(px / frame) * 100}cqw`;
 
 export const ScreenBox = ({ box, className = "" }: { box: ScreenBoxData; className?: string }) => {
   const ctx = useContext(LightboxContext);
   const { width: W, height: H } = box;
 
+  if (box.reel) {
+    return (
+      <ReelBox
+        box={box}
+        className={className}
+        opened={!!ctx?.openKey?.startsWith(`${box.id}-`)}
+        onOpen={(index, cover) => ctx?.open(`${box.id}-${index}`, cover)}
+      />
+    );
+  }
+
   return (
     <div
-      className={`relative overflow-hidden rounded-xl md:rounded-2xl [container-type:inline-size] ${className}`}
-      style={{ aspectRatio: `${W} / ${H}` }}
+      className={`relative isolate overflow-hidden rounded-xl md:rounded-2xl [container-type:inline-size] ${className}`}
+      style={{ aspectRatio: `${W} / ${H}`, backgroundColor: box.fill }}
     >
-      <Image
-        src={box.background}
-        alt=""
-        fill
-        sizes="(min-width: 1440px) 930px, 90vw"
-        className="pointer-events-none scale-[1.02] object-cover"
-      />
+      {box.background ? (
+        <Image
+          src={box.background}
+          alt=""
+          fill
+          sizes="(min-width: 1440px) 930px, 90vw"
+          className="pointer-events-none scale-[1.02] object-cover"
+        />
+      ) : null}
 
-      {box.screens.map((s, i) => {
-        const key = `${box.id}-${i}`;
-        const [top, bottom] = typeof s.radius === "number" ? [s.radius, s.radius] : s.radius;
-        const [sx, sy, sb, sc] = s.shadow;
-        const slot: React.CSSProperties = {
-          left: `${(s.x / W) * 100}%`,
-          top: `${(s.y / H) * 100}%`,
-          width: `${(s.w / W) * 100}%`,
-          height: `${(s.h / H) * 100}%`,
-          borderRadius: `${cq(top, W)} ${cq(top, W)} ${cq(bottom, W)} ${cq(bottom, W)}`,
-          boxShadow: `${cq(sx, W)} ${cq(sy, W)} ${cq(sb, W)} 0 ${sc}`,
-        };
-        const picture = (
-          <Image
-            src={s.src}
-            alt={s.alt}
-            fill
-            unoptimized={s.unoptimized}
-            sizes={s.sizes ?? "(min-width: 1440px) 310px, 30vw"}
-            className={`object-cover ${s.position === "bottom" ? "object-bottom" : "object-top"}`}
-          />
-        );
-        if (s.interactive === false) {
-          return (
-            <div key={key} className="absolute overflow-hidden" style={slot}>
-              {picture}
-            </div>
+      {box.motion === "flip" ? (
+        <FlipScreens box={box} />
+      ) : (
+        box.screens.map((s, i) => {
+          const key = `${box.id}-${i}`;
+          const slot = screenSlot(s, box);
+          const surface: React.CSSProperties = {
+            borderRadius: boxRadius(s, W),
+            boxShadow: boxShadow(s, W),
+            border: s.border,
+          };
+          const picture = (
+            <Image
+              src={s.src}
+              alt={s.alt}
+              fill
+              unoptimized={s.unoptimized}
+              sizes={s.sizes ?? SCREEN_SIZES}
+              className={`object-cover ${s.position === "bottom" ? "object-bottom" : "object-top"}`}
+            />
           );
-        }
-        return (
-          <button
-            key={key}
-            type="button"
-            aria-label={`View screen: ${s.alt}`}
-            data-screen-key={key}
-            onClick={(e) => ctx?.open(key, e.currentTarget)}
-            {...cursorLabelProps("view screen")}
-            className="absolute overflow-hidden outline-none transition-transform duration-200 ease-out focus-visible:ring-2 focus-visible:ring-white/80 active:scale-[0.98]"
-            // The lifted screen leaves its slot while the lightbox is open.
-            style={{ ...slot, visibility: ctx?.openKey === key ? "hidden" : undefined }}
-          >
-            {picture}
-          </button>
-        );
-      })}
+          const fade = s.fade ? (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 -bottom-px bg-[linear-gradient(to_bottom,rgba(240,240,240,0),rgba(240,240,240,0.9)_81.25%,#f0f0f0)] backdrop-blur-[4px] [mask-image:linear-gradient(to_bottom,transparent,black_35%)]"
+              style={{ height: `${(s.fade / H) * 100}%` }}
+            />
+          ) : null;
+
+          if (s.interactive === false) {
+            return (
+              <React.Fragment key={key}>
+                <div className="absolute overflow-hidden" style={{ ...slot, ...surface }}>
+                  {picture}
+                </div>
+                {fade}
+              </React.Fragment>
+            );
+          }
+
+          const button = {
+            type: "button" as const,
+            "aria-label": `View screen: ${s.alt}`,
+            "data-screen-key": key,
+            onClick: (e: React.MouseEvent<HTMLButtonElement>) => ctx?.open(key, e.currentTarget),
+            ...cursorLabelProps("view screen"),
+          };
+          // The lifted screen leaves its slot while the lightbox is open.
+          const visibility = ctx?.openKey === key ? ("hidden" as const) : undefined;
+
+          // In a stack each screen has a copy above the pile, faded out until
+          // the screen is hovered or focused. Fading the copy in, rather than
+          // switching z-index, is what makes the change of order smooth. The
+          // copy lives in the same button, so hover holds where they overlap.
+          if (box.motion === "stack") {
+            return (
+              <button
+                key={key}
+                {...button}
+                className="group absolute outline-none"
+                style={{ ...slot, visibility }}
+              >
+                <span
+                  className="absolute inset-0 overflow-hidden transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-focus-visible:-translate-y-1.5 motion-safe:group-active:scale-[0.98] motion-safe:[@media(hover:hover)]:group-hover:-translate-y-1.5"
+                  style={surface}
+                >
+                  {picture}
+                </span>
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 z-10 overflow-hidden opacity-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-focus-visible:z-20 group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-white/80 motion-safe:group-focus-visible:-translate-y-1.5 motion-safe:group-active:scale-[0.98] [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:z-20 [@media(hover:hover)]:group-hover:opacity-100 motion-safe:[@media(hover:hover)]:group-hover:-translate-y-1.5"
+                  style={surface}
+                >
+                  {React.cloneElement(picture, { alt: "" })}
+                </span>
+              </button>
+            );
+          }
+
+          return (
+            <React.Fragment key={key}>
+              <button
+                {...button}
+                className="absolute overflow-hidden outline-none transition-transform duration-200 ease-out focus-visible:ring-2 focus-visible:ring-white/80 active:scale-[0.98]"
+                style={{ ...slot, ...surface, visibility }}
+              >
+                {picture}
+              </button>
+              {fade}
+            </React.Fragment>
+          );
+        })
+      )}
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-[inherit]"
-        style={{
-          boxShadow: box.vignette
-            .map(([x, y, b, c]) => `inset ${cq(x, W)} ${cq(y, W)} ${cq(b, W)} 0 ${c}`)
-            .join(", "),
-        }}
+        className="pointer-events-none absolute inset-0 z-30 rounded-[inherit]"
+        style={{ boxShadow: vignetteShadow(box) }}
       />
     </div>
   );
-};
-
-type Rect = { left: number; top: number; width: number; height: number };
-
-const toRect = (el: Element): Rect => {
-  const r = el.getBoundingClientRect();
-  return { left: r.left, top: r.top, width: r.width, height: r.height };
 };
 
 // Where a screen sits when open: as tall as the window allows, with room
@@ -186,17 +272,11 @@ const targetRect = (s: Screen): Rect => {
   return { left: (vw - width) / 2, top: (vh - height) / 2 - 24, width, height };
 };
 
-// The transform that puts a box drawn at `to` over `from` (scaled from its
-// top left corner), so flights only ever animate transforms.
-const fromTo = (from: Rect, to: Rect) => ({
-  x: from.left - to.left,
-  y: from.top - to.top,
-  scaleX: from.width / to.width,
-  scaleY: from.height / to.height,
-});
 const AT_REST = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
 
 type LightboxState = {
+  /** The box is a reel, so its images spread into a grid. */
+  reel?: boolean;
   /** The screens of the box that was clicked. */
   screens: Registered[];
   index: number;
@@ -258,15 +338,7 @@ const Lightbox = ({
         if (!moved.current) onClose();
       }}
     >
-      <motion.div
-        aria-hidden
-        className="absolute inset-0 bg-[rgba(5,9,15,0.28)]"
-        // Fixed blur, animated opacity: the compositor never re-blurs.
-        style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: closing ? 0 : 1 }}
-        transition={{ duration: reduce ? 0 : closing ? 0.3 : 0.45, ease }}
-      />
+      <PageOverlay shown={!closing} />
 
       <div role="dialog" aria-modal="true" aria-label={`Viewing screen: ${screen.alt}`}>
         <AnimatePresence initial={false} custom={direction}>
@@ -305,6 +377,16 @@ const Lightbox = ({
               if (closing) onClosed();
             }}
           >
+            {/* The file already on the page, until the large one has loaded. */}
+            <Image
+              src={screen.src}
+              alt=""
+              fill
+              loading="eager"
+              draggable={false}
+              sizes={screen.sizes ?? SCREEN_SIZES}
+              className="select-none object-cover object-top"
+            />
             <Image
               src={screen.src}
               alt={screen.alt}
@@ -382,13 +464,14 @@ export const ScreenLightbox = ({
   boxes: ScreenBoxData[];
   children: React.ReactNode;
 }) => {
-  const groups = useMemo<Registered[][]>(
+  const groups = useMemo<{ reel?: boolean; screens: Registered[] }[]>(
     () =>
-      boxes.map((b) =>
-        b.screens
+      boxes.map((b) => ({
+        reel: !!b.reel,
+        screens: b.screens
           .map((s, i) => ({ ...s, key: `${b.id}-${i}` }))
           .filter((s) => s.interactive !== false),
-      ),
+      })),
     [boxes],
   );
   const [state, setState] = useState<LightboxState | null>(null);
@@ -399,11 +482,12 @@ export const ScreenLightbox = ({
 
   const open = useCallback(
     (key: string, from: HTMLElement) => {
-      const screens = groups.find((group) => group.some((s) => s.key === key));
-      if (!screens) return;
+      const group = groups.find(({ screens }) => screens.some((s) => s.key === key));
+      if (!group) return;
+      const { screens, reel } = group;
       const index = screens.findIndex((s) => s.key === key);
       playSound("open");
-      setState({ screens, index, origin: toRect(from), closing: false, returnTo: null, direction: 1 });
+      setState({ screens, index, reel, origin: toRect(from), closing: false, returnTo: null, direction: 1 });
     },
     [groups],
   );
@@ -426,14 +510,15 @@ export const ScreenLightbox = ({
     const key = state && state.screens[state.index].key;
     flushSync(() => setState(null));
     document
-      .querySelector<HTMLElement>(`[data-screen-key="${key}"]`)
+      .querySelector(`[data-screen-key="${key}"]`)
+      ?.closest("button")
       ?.focus({ preventScroll: true });
   }, [state]);
 
   const navigate = useCallback(
     (delta: 1 | -1) => {
       setState((s) => {
-        if (!s || s.closing || s.screens.length < 2) return s;
+        if (!s || s.closing || s.reel || s.screens.length < 2) return s;
         playSound("tick");
         return {
           ...s,
@@ -467,7 +552,17 @@ export const ScreenLightbox = ({
   return (
     <LightboxContext.Provider value={{ open, openKey: state ? state.screens[state.index].key : null }}>
       {children}
-      {state ? (
+      {state?.reel ? (
+        <ReelGrid
+          screens={state.screens}
+          cover={state.index}
+          origin={state.origin}
+          closing={state.closing}
+          returnTo={state.returnTo}
+          onClose={close}
+          onClosed={closed}
+        />
+      ) : state ? (
         <Lightbox
           state={state}
           onNavigate={navigate}
@@ -478,6 +573,22 @@ export const ScreenLightbox = ({
     </LightboxContext.Provider>
   );
 };
+
+/** A caption with a small serif title over its text. */
+export const TitledCaption = ({
+  title,
+  children,
+  className = "",
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <span className={`flex flex-col gap-2 md:gap-4 ${className}`}>
+    <span className="font-season text-2xl leading-[1.22] text-fullgrey">{title}</span>
+    <span>{children}</span>
+  </span>
+);
 
 export type ShotRowItem = {
   box: ScreenBoxData;

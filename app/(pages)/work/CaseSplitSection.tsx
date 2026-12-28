@@ -1,4 +1,5 @@
 import React from "react";
+import { sectionAnchor } from "@/app/components/scroll-indicator/sectionAnchor";
 import Reveal, { RevealEach } from "@/app/components/reveal/Reveal";
 import { splitWords } from "@/app/components/reveal/splitWords";
 import LiquidTitle from "./LiquidTitle";
@@ -35,7 +36,7 @@ const CaseSplitSection = ({
   children: React.ReactNode;
   media?: React.ReactNode;
 }) => (
-  <section className="flex flex-col gap-8">
+  <section {...sectionAnchor(title)} className="flex scroll-mt-24 flex-col gap-8">
     <div className="grid gap-6 md:grid-cols-[350fr_730fr] md:gap-x-[clamp(1.5rem,2.8vw,2.5rem)]">
       <div className="min-w-0 md:sticky md:top-24 md:self-start">
         <LiquidTitle>{splitWords(title)}</LiquidTitle>

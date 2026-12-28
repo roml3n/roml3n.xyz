@@ -63,6 +63,7 @@ const resolveCursorTarget = (target: EventTarget | null): CursorVariant => {
 
     if (mode === "native") return { kind: "native" };
     if (mode === "default") return { kind: "default" };
+    if (mode === "hidden") return { kind: "hidden" };
 
     if (mode === "company") {
       const images = (explicit.dataset.cursorImages ?? "")

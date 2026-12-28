@@ -2,6 +2,7 @@ import React from "react";
 import Image from "next/image";
 import { IconThumbUp } from "@tabler/icons-react";
 import Reveal, { RevealEach } from "@/app/components/reveal/Reveal";
+import { sectionAnchor } from "@/app/components/scroll-indicator/sectionAnchor";
 import CaseStatusBar from "@/app/(pages)/work/CaseStatusBar";
 import MetalShimmer from "@/app/(pages)/work/MetalShimmer";
 
@@ -22,14 +23,12 @@ const GLOW = `url("data:image/svg+xml,${encodeURIComponent(
 
 const Part = ({
   title,
-  className = "",
   children,
 }: {
   title: string;
-  className?: string;
   children: React.ReactNode;
 }) => (
-  <section className={`flex min-w-0 flex-col gap-6 ${className}`}>
+  <section {...sectionAnchor(title, "dark")} className="flex min-w-0 scroll-mt-24 flex-col gap-6">
     <Reveal as="h2" className="font-season text-[1.75rem] leading-[1.22] text-fullwhite md:text-[2rem]">
       {title}
     </Reveal>
@@ -41,7 +40,7 @@ const Part = ({
 );
 
 const PawaClosing = () => (
-  <div className="group relative isolate left-1/2 w-screen -translate-x-1/2 overflow-hidden rounded-[2px] bg-[#0000a0]">
+  <div data-section-tone="dark" className="group relative isolate left-1/2 w-screen -translate-x-1/2 overflow-hidden rounded-[2px] bg-[#0000a0]">
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 isolate">
       <div
         className="absolute inset-0"
@@ -86,26 +85,28 @@ const PawaClosing = () => (
             with the realities of implementation.
           </p>
         </Part>
-        <Part title="Reflection" className="md:pt-40">
-          <p>
-            As my first major project at Pawa IT, this was an opportunity to
-            work across product experience, brand, and business strategy.
-          </p>
-          <p>
-            It taught me to balance design ambition with organizational
-            realities, understanding how existing systems, team capabilities,
-            and operational priorities shape implementation decisions.
-          </p>
-          <p>
-            More importantly, it reinforced how a website can serve as a
-            strategic business tool, shaping brand perception while helping
-            prospective customers discover and engage with the right solutions.
-          </p>
-          <p>
-            I’m proud to have contributed to this chapter of Pawa IT’s
-            evolution.
-          </p>
-        </Part>
+        <div className="md:pt-40">
+          <Part title="Reflection">
+            <p>
+              As my first major project at Pawa IT, this was an opportunity to
+              work across product experience, brand, and business strategy.
+            </p>
+            <p>
+              It taught me to balance design ambition with organizational
+              realities, understanding how existing systems, team capabilities,
+              and operational priorities shape implementation decisions.
+            </p>
+            <p>
+              More importantly, it reinforced how a website can serve as a
+              strategic business tool, shaping brand perception while helping
+              prospective customers discover and engage with the right solutions.
+            </p>
+            <p>
+              I’m proud to have contributed to this chapter of Pawa IT’s
+              evolution.
+            </p>
+          </Part>
+        </div>
       </div>
       <CaseStatusBar status="end" tone="on-dark" Icon={IconThumbUp} />
     </div>

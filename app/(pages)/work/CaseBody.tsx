@@ -1,5 +1,7 @@
 import React from "react";
 import Reveal, { RevealEach } from "@/app/components/reveal/Reveal";
+import ScrollIndicator from "@/app/components/scroll-indicator/ScrollIndicator";
+import { sectionAnchor } from "@/app/components/scroll-indicator/sectionAnchor";
 import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
 
 /*
@@ -20,6 +22,9 @@ import CaseStatusBar, { type CaseStatus } from "./CaseStatusBar";
  * `closing` replaces the bar with a story's own ending (which should then
  * hold a CaseStatusBar itself).
  *
+ * A finished body always comes with the ScrollIndicator, whether or not the
+ * design shows it: pages never add it themselves.
+ *
  * Labels and paragraphs come into focus as they scroll in (Reveal).
  */
 
@@ -30,7 +35,7 @@ export const CaseTextBlock = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <div className="flex flex-col gap-1">
+  <div {...sectionAnchor(label)} className="flex scroll-mt-24 flex-col gap-1">
     <Reveal
       as="h2"
       className="font-montreal text-[1.375rem] font-medium leading-[26px] text-fullgrey"
@@ -56,17 +61,20 @@ const CaseBody = ({
 }) => {
   if (status === "end") {
     return (
-      <div className="mx-auto flex w-full flex-col gap-16 pt-6 md:max-w-[var(--case-text)] md:pt-16">
-        <div className="flex flex-col gap-12">
-          <div className="flex flex-col gap-8">{children}</div>
-          {media}
+      <>
+        <div data-sections className="mx-auto flex w-full flex-col gap-16 pt-6 md:max-w-[var(--case-text)] md:pt-16">
+          <div className="flex flex-col gap-12">
+            <div className="flex flex-col gap-8">{children}</div>
+            {media}
+          </div>
+          {closing ?? (
+            <Reveal kind="block">
+              <CaseStatusBar status="end" />
+            </Reveal>
+          )}
         </div>
-        {closing ?? (
-          <Reveal kind="block">
-            <CaseStatusBar status="end" />
-          </Reveal>
-        )}
-      </div>
+        <ScrollIndicator />
+      </>
     );
   }
 

@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 
+import PageOverlay from "@/app/components/PageOverlay";
 import type { PhotoMeta, PhotoOrientation } from "@/app/data/photos";
 import {
   CARD_IMAGE_PAD,
@@ -691,22 +692,7 @@ export function PhotoGlobeOverlay({
       onPointerDown={handleBackdropPointerDown}
       onPointerUp={handleBackdropPointerUp}
     >
-      <motion.div
-        aria-hidden="true"
-        className="absolute inset-0 bg-[rgba(5,9,15,0.28)]"
-        // The blur radius stays fixed and only opacity animates, which the
-        // compositor can do without re-blurring the page every frame.
-        style={{
-          backdropFilter: "blur(8px)",
-          WebkitBackdropFilter: "blur(8px)",
-        }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: phase === "closing" ? 0 : 1 }}
-        transition={{
-          duration: prefersReducedMotion ? 0 : phase === "closing" ? 0.3 : 0.45,
-          ease,
-        }}
-      />
+      <PageOverlay shown={phase !== "closing"} />
 
       <div
         ref={cardRef}

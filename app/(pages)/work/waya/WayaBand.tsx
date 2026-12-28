@@ -26,6 +26,7 @@ const WayaBand = () => (
   <Reveal
     as="section"
     kind="group"
+    data-section-tone="dark"
     className="relative left-1/2 w-screen -translate-x-1/2 md:mt-4 min-[1400px]:mt-12 rounded-[2px] [clip-path:inset(-100vh_-100vw_0_-100vw)]"
   >
     <Image
