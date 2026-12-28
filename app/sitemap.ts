@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://roml3n.com";
+  const baseUrl = "https://www.roml3n.com";
 
   // Static pages
   const staticPages = [
@@ -36,6 +36,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     // Work case studies
+    {
+      url: `${baseUrl}/work/konversations`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    },
     {
       url: `${baseUrl}/work/bigstore`,
       lastModified: new Date(),
