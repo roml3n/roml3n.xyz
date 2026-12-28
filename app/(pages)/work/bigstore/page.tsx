@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import CompanyMark from "@/app/components/CompanyMark";
 import CaseHero from "@/app/(pages)/work/CaseHero";
 import CaseBody, { CaseTextBlock } from "@/app/(pages)/work/CaseBody";
 import CaseGallery, { type CaseGalleryItem } from "@/app/(pages)/work/CaseGallery";
 import MoreProjectsSection from "@/app/(pages)/work/MoreProjectsSection";
+
+export const metadata: Metadata = {
+  title: "Bigstore: e-commerce redesign",
+};
 
 /*
  * Bigstore: a finished case study on the shared layout (status "end").

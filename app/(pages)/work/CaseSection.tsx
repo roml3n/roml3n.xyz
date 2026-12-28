@@ -94,7 +94,7 @@ const CaseSection = ({
                   />
                 ) : null}
                 <span
-                  className="rounded-lg px-2 py-1 font-montreal text-lg font-medium leading-[22px] text-fullwhite md:translate-y-[3px]"
+                  className="rounded-lg px-2 py-1 font-montreal text-lg font-medium leading-[22px] text-fullwhite"
                   style={{ background: tag.fill ?? "#0101DD" }}
                 >
                   {tag.label}

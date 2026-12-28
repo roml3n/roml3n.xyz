@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Button from "@/app/components/Button";
 import CompanyMark from "@/app/components/CompanyMark";
 import CaseHero from "@/app/(pages)/work/CaseHero";
@@ -11,6 +12,10 @@ import GlowFigure from "./GlowFigure";
 import PawaClosing from "./PawaClosing";
 import PillarCards from "./PillarCards";
 import { ILLUSTRATIONS, LIGHT_CONCEPT, MENU_PROTOTYPE, OLD_MENU } from "./screens";
+
+export const metadata: Metadata = {
+  title: "Pawa IT: website redesign",
+};
 
 /*
  * Pawa IT: the website redesign, told in five parts with sticky, highlighted

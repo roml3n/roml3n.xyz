@@ -99,9 +99,8 @@ const Header = ({ menuCounts }) => {
     if (id === "notes") return pathname.startsWith("/notes");
     if (id === "photos") return pathname.startsWith("/photos");
     if (id === "about") return pathname.startsWith("/about");
-    if (id === "work") {
-      return pathname.startsWith("/work");
-    }
+    // Only the index: a case study is its own place, so nothing is highlighted.
+    if (id === "work") return pathname === "/work";
     return false;
   };
 
